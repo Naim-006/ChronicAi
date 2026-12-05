@@ -3,7 +3,7 @@
 import { useState, Suspense, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, Mail, Zap } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -32,6 +32,9 @@ function GoogleIcon({ className }: { className?: string }) {
   );
 }
 
+const JUDGE_EMAIL = "mrnaim.cse@gmail.com";
+const JUDGE_PASSWORD = "w3w423dd3";
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -49,6 +52,12 @@ function LoginForm() {
       setError("Google authentication could not be completed. Please try again or sign in with your email.");
     }
   }, [searchParams]);
+
+  function handleJudgeFill() {
+    setEmail(JUDGE_EMAIL);
+    setPassword(JUDGE_PASSWORD);
+    setError(null);
+  }
 
   async function handleGoogleSignIn() {
     setError(null);
@@ -199,6 +208,18 @@ function LoginForm() {
             </div>
           )}
 
+          {/* Judge auto-fill button */}
+          <div className="rounded-2xl border border-dashed border-emerald-300 bg-emerald-50/60 dark:bg-emerald-950/30 dark:border-emerald-800/60 px-3 py-2.5">
+            <button
+              type="button"
+              onClick={handleJudgeFill}
+              className="flex w-full items-center justify-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 dark:hover:text-emerald-200 transition-colors cursor-pointer"
+            >
+              <Zap className="h-3.5 w-3.5" />
+              Judge Access — Auto-fill demo credentials
+            </button>
+          </div>
+
           <Button type="submit" size="lg" className="w-full cursor-pointer" disabled={loading || googleLoading}>
             {loading ? (
               <>
@@ -236,4 +257,4 @@ export default function LoginPage() {
       <LoginForm />
     </Suspense>
   );
-}
+            }
