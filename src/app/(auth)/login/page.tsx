@@ -3,7 +3,7 @@
 import { useState, Suspense, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Loader2, Lock, Mail, Zap } from "lucide-react";
+import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -44,6 +44,7 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [judgeMode, setJudgeMode] = useState(false);
 
   const configured = isSupabaseConfigured();
 
@@ -53,10 +54,16 @@ function LoginForm() {
     }
   }, [searchParams]);
 
-  function handleJudgeFill() {
-    setEmail(JUDGE_EMAIL);
-    setPassword(JUDGE_PASSWORD);
-    setError(null);
+  function handleJudgeToggle(checked: boolean) {
+    setJudgeMode(checked);
+    if (checked) {
+      setEmail(JUDGE_EMAIL);
+      setPassword(JUDGE_PASSWORD);
+      setError(null);
+    } else {
+      setEmail("");
+      setPassword("");
+    }
   }
 
   async function handleGoogleSignIn() {
@@ -208,17 +215,22 @@ function LoginForm() {
             </div>
           )}
 
-          {/* Judge auto-fill button */}
-          <div className="rounded-2xl border border-dashed border-emerald-300 bg-emerald-50/60 dark:bg-emerald-950/30 dark:border-emerald-800/60 px-3 py-2.5">
-            <button
-              type="button"
-              onClick={handleJudgeFill}
-              className="flex w-full items-center justify-center gap-2 text-xs font-semibold text-emerald-700 dark:text-emerald-300 hover:text-emerald-800 dark:hover:text-emerald-200 transition-colors cursor-pointer"
-            >
-              <Zap className="h-3.5 w-3.5" />
-              Judge Access — Auto-fill demo credentials
-            </button>
-          </div>
+          {/* Judge credentials toggle */}
+          <label
+            htmlFor="judge-toggle"
+            className="flex items-center gap-2.5 rounded-2xl border border-dashed border-emerald-300 bg-emerald-50/60 dark:bg-emerald-950/30 dark:border-emerald-800/60 px-3 py-2.5 cursor-pointer select-none"
+          >
+            <input
+              id="judge-toggle"
+              type="checkbox"
+              checked={judgeMode}
+              onChange={(e) => handleJudgeToggle(e.target.checked)}
+              className="h-4 w-4 shrink-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-emerald-600"
+            />
+            <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
+              Credentials for judge
+            </span>
+          </label>
 
           <Button type="submit" size="lg" className="w-full cursor-pointer" disabled={loading || googleLoading}>
             {loading ? (
@@ -257,4 +269,4 @@ export default function LoginPage() {
       <LoginForm />
     </Suspense>
   );
-            }
+}
