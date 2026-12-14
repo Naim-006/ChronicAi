@@ -1,37 +1,37 @@
 "use client";
 
+import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { motion } from "framer-motion";
+import { motion, MotionConfig, useReducedMotion } from "framer-motion";
 import {
   Activity,
   ArrowRight,
   Bell,
   Bot,
   CheckCircle2,
+  ClipboardList,
   Cpu,
-  FileText,
   FolderLock,
   HeartPulse,
   History,
   KeyRound,
-  Layers,
   Lock,
+  Moon,
   Pill,
-  Quote,
   ScanLine,
   Share2,
   ShieldCheck,
   Smartphone,
   Sparkles,
-  Stethoscope,
   Sun,
-  Moon,
-  Zap,
+  Vault,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/context/ThemeContext";
 import { cn } from "@/lib/utils";
+import { AuthCustomCursor } from "@/components/auth/AuthCustomCursor";
+import { HeroHealthCard } from "@/components/landing/HeroHealthCard";
 
 const fadeUp = {
   initial: { opacity: 0, y: 24 },
@@ -180,205 +180,74 @@ const marqueeItems = [
   "Private doctor links",
 ];
 
-function HealthRing({ percent }: { percent: number }) {
-  const radius = 32;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference - (percent / 100) * circumference;
+function HeroOrbitArt({
+  engaged,
+  parallax,
+}: {
+  engaged: boolean;
+  parallax: { x: number; y: number };
+}) {
+  const reducedMotion = useReducedMotion();
+
   return (
-    <svg viewBox="0 0 84 84" className="h-20 w-20 sm:h-24 sm:w-24 shrink-0">
-      <circle
-        cx="42"
-        cy="42"
-        r={radius}
-        fill="none"
-        stroke="currentColor"
-        className="text-slate-200 dark:text-white/10"
-        strokeWidth="8"
-      />
-      <circle
-        cx="42"
-        cy="42"
-        r={radius}
-        fill="none"
-        stroke="url(#ringGrad)"
-        strokeWidth="8"
-        strokeLinecap="round"
-        strokeDasharray={circumference}
-        strokeDashoffset={offset}
-        className="progress-ring"
-        transform="rotate(-90 42 42)"
-      />
-      <defs>
-        <linearGradient id="ringGrad" x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0%" stopColor="#10b981" />
-          <stop offset="100%" stopColor="#059669" />
-        </linearGradient>
-      </defs>
-      <text
-        x="42"
-        y="39"
-        textAnchor="middle"
-        className="fill-slate-900 dark:fill-white font-extrabold text-[18px] sm:text-[20px]"
-        style={{ fontWeight: 800, fontFamily: "var(--font-display)" }}
-      >
-        {percent}%
-      </text>
-      <text
-        x="42"
-        y="53"
-        textAnchor="middle"
-        className="fill-slate-500 dark:fill-slate-400 font-bold text-[8px] sm:text-[8.5px]"
-        style={{ fontWeight: 700 }}
-      >
-        ON TRACK
-      </text>
-    </svg>
-  );
-}
+    <div
+      aria-hidden="true"
+      className="pointer-events-none absolute -left-24 top-1/2 hidden -translate-y-1/2 lg:block"
+      style={{
+        transform: reducedMotion
+          ? undefined
+          : `translate3d(${parallax.x}px, calc(-50% + ${parallax.y}px), 0)`,
+        transition: "transform 180ms ease-out",
+      }}
+    >
+      <div className="relative h-[380px] w-[380px]">
+        <motion.div
+          animate={reducedMotion ? undefined : { rotate: 360 }}
+          transition={{
+            duration: engaged ? 18 : 34,
+            repeat: Infinity,
+            ease: "linear",
+          }}
+          className={`absolute inset-4 rounded-full border transition-colors duration-300 ${
+            engaged ? "border-emerald-400/40" : "border-emerald-400/15"
+          }`}
+        >
+          <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
+        </motion.div>
 
-function DashboardPreview() {
-  return (
-    <div className="relative mx-auto w-full max-w-sm sm:max-w-md lg:max-w-lg">
-      {/* Main dashboard showcase card */}
-      <motion.div
-        initial={{ opacity: 0, y: 30, scale: 0.98 }}
-        animate={{ opacity: 1, y: 0, scale: 1 }}
-        transition={{ duration: 0.7, delay: 0.25, ease: [0.22, 1, 0.36, 1] }}
-        className="soft-card relative w-full p-4.5 sm:p-6 rounded-2.5xl sm:rounded-3xl border border-slate-200/90 dark:border-white/10 bg-white/95 dark:bg-[#0c1527]/95 shadow-xl sm:shadow-2xl backdrop-blur-2xl"
-      >
-        {/* Top bar with patient greeting */}
-        <div className="flex items-center justify-between pb-3.5 border-b border-slate-100 dark:border-white/10">
-          <div>
-            <p className="text-[11px] sm:text-xs font-bold text-slate-500 dark:text-slate-400">
-              Good morning, Naim
-            </p>
-            <p className="font-display text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight">
-              Here is your health today
-            </p>
-          </div>
-          <span className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/60 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400">
-            <Activity className="h-4 w-4 sm:h-4.5 sm:w-4.5" />
-          </span>
+        {/* DNA Orb */}
+        <div className="absolute left-6 top-14 flex h-20 w-20 items-center justify-center rounded-full border border-emerald-400/30 bg-[#0b1f1c]/80 shadow-[0_0_28px_rgba(16,185,129,0.2)] backdrop-blur-xl">
+          <svg viewBox="0 0 48 56" className="h-12 w-10 text-emerald-300" fill="none">
+            <path
+              d="M14 6 C34 16, 34 26, 14 34 C-6 42, 34 48, 34 52"
+              stroke="currentColor"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            />
+            <path
+              d="M34 6 C14 16, 14 26, 34 34 C54 42, 14 48, 14 52"
+              stroke="#5eead4"
+              strokeWidth="2.4"
+              strokeLinecap="round"
+            />
+          </svg>
         </div>
 
-        {/* Ring & Vitals */}
-        <div className="mt-3.5 flex items-center gap-3.5 sm:gap-5">
-          <HealthRing percent={88} />
-          <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2 sm:gap-2.5">
-            <div className="rounded-xl sm:rounded-2xl bg-emerald-50/90 dark:bg-emerald-500/15 border border-emerald-200/80 dark:border-emerald-500/30 px-3 py-2 sm:px-3.5 sm:py-2.5">
-              <p className="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-emerald-700 dark:text-emerald-400">
-                Fasting glucose
-              </p>
-              <p className="font-display text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight">
-                108 <span className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">mg/dL</span>
-              </p>
-            </div>
-            <div className="rounded-xl sm:rounded-2xl bg-sky-50/90 dark:bg-sky-500/15 border border-sky-200/80 dark:border-sky-500/30 px-3 py-2 sm:px-3.5 sm:py-2.5">
-              <p className="text-[9px] sm:text-[10px] font-extrabold uppercase tracking-wider text-sky-700 dark:text-sky-400">
-                Blood pressure
-              </p>
-              <p className="font-display text-base sm:text-lg font-black text-slate-900 dark:text-white leading-tight">
-                120/78 <span className="text-[11px] sm:text-xs font-semibold text-slate-500 dark:text-slate-400">mmHg</span>
-              </p>
-            </div>
-          </div>
+        {/* Vault, Clipboard, Pills */}
+        <div className="animate-float absolute left-2 top-52 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-[#0a1a17]/85 text-emerald-300 shadow-lg backdrop-blur-md">
+          <Vault className="h-5 w-5" />
         </div>
-
-        {/* Actionable Schedule list */}
-        <div className="mt-3.5 space-y-2">
-          {[
-            { icon: Pill, label: "Metformin 500mg", sub: "Taken · 8:00 AM", done: true },
-            { icon: FileText, label: "Serum Creatinine Lab", sub: "0.84 mg/dL · Verified normal", done: true },
-            { icon: Stethoscope, label: "Prof. Dr. Quazi Salim", sub: "Follow-up visit · CMH Dhaka", done: false },
-          ].map((row) => (
-            <div
-              key={row.label}
-              className="flex items-center gap-2.5 sm:gap-3 rounded-xl sm:rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-50/80 dark:bg-white/[0.05] px-3 py-2 sm:px-3.5 sm:py-2.5 backdrop-blur-md"
-            >
-              <span
-                className={`flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-lg sm:rounded-xl border ${
-                  row.done
-                    ? "bg-emerald-50 border-emerald-200/80 text-emerald-600 dark:bg-emerald-500/15 dark:border-emerald-500/30 dark:text-emerald-400"
-                    : "bg-amber-50 border-amber-200/80 text-amber-600 dark:bg-amber-500/15 dark:border-amber-500/30 dark:text-amber-400"
-                }`}
-              >
-                <row.icon className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[11px] sm:text-xs font-bold text-slate-900 dark:text-white leading-tight">{row.label}</p>
-                <p className="text-[9.5px] sm:text-[10px] font-semibold text-slate-500 dark:text-slate-400 truncate">{row.sub}</p>
-              </div>
-              {row.done ? (
-                <CheckCircle2 className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              ) : (
-                <Bell className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-amber-500 dark:text-amber-400 shrink-0" />
-              )}
-            </div>
-          ))}
+        <div
+          className="animate-float-soft absolute bottom-6 left-16 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-[#0a1a17]/85 text-teal-300 shadow-lg backdrop-blur-md"
+          style={{ animationDelay: "0.9s" }}
+        >
+          <ClipboardList className="h-5 w-5" />
         </div>
-
-        {/* Integrated AI Answer Card (Responsive for both mobile & desktop) */}
-        <div className="mt-3.5 rounded-xl sm:rounded-2xl border border-emerald-200/80 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-950/30 p-3 sm:p-3.5 backdrop-blur-md">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <span className="flex h-5 w-5 items-center justify-center rounded-md bg-emerald-500 text-white shadow-xs">
-                <Bot className="h-3 w-3" />
-              </span>
-              <p className="text-[10px] sm:text-[11px] font-black text-emerald-900 dark:text-emerald-200">Grounded AI Analysis</p>
-            </div>
-            <span className="rounded-full bg-emerald-100 dark:bg-emerald-500/20 px-2 py-0.5 text-[8.5px] sm:text-[9px] font-bold text-emerald-800 dark:text-emerald-300">
-              Popular Lab · p.1
-            </span>
-          </div>
-          <div className="mt-1.5 flex gap-1.5">
-            <Quote className="h-3 w-3 shrink-0 text-emerald-600 dark:text-emerald-400 mt-0.5" />
-            <p className="text-[10.5px] sm:text-[11.5px] leading-snug font-semibold text-slate-800 dark:text-slate-200">
-              “Serum creatinine is 0.84 mg/dL, well within the normal adult reference range (0.70 - 1.20).”
-            </p>
-          </div>
-        </div>
-      </motion.div>
-
-      {/* Floating badges - visible on sm+ screens to add depth without cluttering mobile */}
-      <div className="hidden sm:block">
-        {/* Floating: dose logged */}
-        <div className="animate-float absolute -right-4 -top-3" style={{ animationDelay: "0.8s" }}>
-          <motion.div
-            initial={{ opacity: 0, x: 20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.7 }}
-            className="soft-card-lift flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 border border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-[#0c1527]/90 shadow-lg backdrop-blur-xl"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-400 to-teal-500 text-slate-950 font-bold shadow-xs">
-              <CheckCircle2 className="h-4 w-4" />
-            </span>
-            <div>
-              <p className="text-[11px] font-extrabold text-slate-900 dark:text-white">Dose logged</p>
-              <p className="text-[9.5px] font-semibold text-slate-500 dark:text-slate-400">
-                Metformin · 8:00 AM
-              </p>
-            </div>
-          </motion.div>
-        </div>
-
-        {/* Floating: scan uploaded */}
-        <div className="animate-float absolute -left-4 -bottom-3" style={{ animationDelay: "1.8s" }}>
-          <motion.div
-            initial={{ opacity: 0, x: -20 }}
-            animate={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.6, delay: 0.9 }}
-            className="soft-card-lift flex items-center gap-2.5 rounded-2xl px-3.5 py-2.5 border border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-[#0c1527]/90 shadow-lg backdrop-blur-xl"
-          >
-            <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-violet-500/15 border border-violet-500/30 text-violet-600 dark:text-violet-400">
-              <ScanLine className="h-4 w-4" />
-            </span>
-            <div>
-              <p className="text-[11px] font-extrabold text-slate-900 dark:text-white">Record parsed</p>
-              <p className="text-[9.5px] font-semibold text-slate-500 dark:text-slate-400">
-                12 biomarkers verified
-              </p>
-            </div>
-          </motion.div>
+        <div
+          className="animate-float absolute left-24 top-2 flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-[#0a1a17]/85 text-cyan-300 shadow-lg backdrop-blur-md"
+          style={{ animationDelay: "1.4s" }}
+        >
+          <Pill className="h-4 w-4" />
         </div>
       </div>
     </div>
@@ -387,498 +256,587 @@ function DashboardPreview() {
 
 export default function LandingPage() {
   const { resolvedTheme, toggleTheme } = useTheme();
+  const reducedMotion = useReducedMotion();
+  const [scrolled, setScrolled] = useState(false);
+  const [cardHovered, setCardHovered] = useState(false);
+  const [ctaHovered, setCtaHovered] = useState(false);
+  const [parallax, setParallax] = useState({ x: 0, y: 0 });
+  const [btnRipple, setBtnRipple] = useState<{ key: number; x: number; y: number } | null>(null);
+
+  const heroEngaged = cardHovered || ctaHovered;
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 24);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  const handleHeroMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    if (reducedMotion) return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    const nx = (e.clientX - rect.left) / rect.width - 0.5;
+    const ny = (e.clientY - rect.top) / rect.height - 0.5;
+    setParallax({ x: Math.round(nx * 14), y: Math.round(ny * 14) });
+  };
 
   return (
-    <div className="mint-wash min-h-screen overflow-x-hidden bg-[var(--background)]">
-      {/* Ambient background glows */}
-      <div className="pointer-events-none fixed inset-0 overflow-hidden">
-        <div className="animate-blob absolute -left-32 top-20 h-72 w-72 sm:h-96 sm:w-96 rounded-full bg-emerald-400/15 dark:bg-emerald-500/10 blur-3xl" />
-        <div className="animate-blob-slow absolute -right-24 top-1/3 h-72 w-72 sm:h-[28rem] sm:w-[28rem] rounded-full bg-teal-300/15 dark:bg-teal-500/10 blur-3xl" />
-        <div className="animate-blob absolute bottom-0 left-1/3 h-64 w-64 sm:h-80 sm:w-80 rounded-full bg-emerald-400/10 dark:bg-emerald-600/10 blur-3xl" style={{ animationDelay: "4s" }} />
-      </div>
+    <MotionConfig reducedMotion="user">
+      <div className="relative min-h-screen overflow-x-hidden bg-[#04100d] text-white">
+        <AuthCustomCursor roleMode="doctor" />
 
-      {/* Navigation Header */}
-      <header className="sticky top-0 z-50 border-b border-slate-200/80 dark:border-white/[0.08] bg-white/85 dark:bg-[#070d18]/90 backdrop-blur-2xl">
-        <div className="relative mx-auto flex h-14 sm:h-16 max-w-6xl items-center justify-between px-3.5 sm:px-6">
-          <Link href="/" className="flex items-center gap-2.5 shrink-0">
-            <motion.span
-              whileHover={{ rotate: 8, scale: 1.05 }}
-              className="relative flex h-8 w-11 sm:h-9 sm:w-12 shrink-0 items-center justify-center rounded-xl overflow-hidden shadow-xs bg-white border border-slate-200/80 p-0.5"
-            >
-              <Image
-                src="/logo.png"
-                alt="ChronicAI Logo"
-                width={44}
-                height={28}
-                className="object-contain w-full h-full scale-110"
-                priority
-              />
-            </motion.span>
-            <span className="font-display text-base sm:text-lg font-black tracking-tight text-slate-900 dark:text-white">
-              Chronic<span className="text-emerald-500 dark:text-emerald-400">AI</span>
-            </span>
-          </Link>
-
-          <nav className="hidden items-center gap-7 text-sm font-semibold text-slate-600 dark:text-slate-300 md:flex">
-            <a href="#features" className="transition-colors hover:text-emerald-600 dark:hover:text-emerald-400">
-              Features
-            </a>
-            <a href="#how-it-works" className="transition-colors hover:text-emerald-600 dark:hover:text-emerald-400">
-              How it works
-            </a>
-            <a href="#vision" className="transition-colors hover:text-emerald-600 dark:hover:text-emerald-400 flex items-center gap-1.5">
-              <span>Future Vision</span>
-              <span className="rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold px-1.5 py-0.5 leading-none">
-                Next
-              </span>
-            </a>
-            <a href="#safety" className="transition-colors hover:text-emerald-600 dark:hover:text-emerald-400">
-              Safety
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-1.5 sm:gap-2.5">
-            {/* Theme Toggle Button */}
-            <button
-              type="button"
-              onClick={toggleTheme}
-              className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-lg sm:rounded-xl border border-slate-200/80 dark:border-white/10 bg-slate-100/80 dark:bg-white/[0.08] text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-white/15 transition-all cursor-pointer"
-              title={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              aria-label="Toggle Theme"
-            >
-              {resolvedTheme === "dark" ? (
-                <Sun className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-amber-400" />
-              ) : (
-                <Moon className="h-3.5 w-3.5 sm:h-4 sm:w-4 text-slate-700" />
-              )}
-            </button>
-
-            <Button variant="ghost" size="sm" className="hidden sm:inline-flex text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/10 font-bold px-3 text-xs sm:text-sm" asChild>
-              <Link href="/login">Sign in</Link>
-            </Button>
-            <Button size="sm" className="rounded-full px-3.5 sm:px-5 text-xs sm:text-sm h-8 sm:h-9 bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-bold hover:brightness-110 shadow-sm shadow-emerald-500/25" asChild>
-              <Link href="/signup">Get started</Link>
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      {/* Hero Section */}
-      <section className="relative mx-auto grid max-w-6xl items-center gap-8 sm:gap-12 lg:gap-14 px-4 pb-14 pt-7 sm:px-6 sm:pb-20 sm:pt-14 lg:grid-cols-2 lg:pt-20">
-        <div className="dot-grid absolute inset-0 -z-10 opacity-30 sm:opacity-40 [mask-image:radial-gradient(ellipse_60%_60%_at_30%_40%,black,transparent)]" />
-        <div>
-          
-
-          <motion.h1
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, delay: 0.1 }}
-            className="mt-3.5 font-display text-3xl font-black leading-[1.12] tracking-tight text-slate-900 dark:text-white sm:text-5xl lg:text-[3.3rem]"
-          >
-            All your Medical need in{" "}
-            <span className="relative inline-block text-emerald-600 dark:text-emerald-400">
-              One place.
-              <svg
-                className="absolute -bottom-1 sm:-bottom-2 left-0 w-full"
-                viewBox="0 0 200 12"
-                fill="none"
-                preserveAspectRatio="none"
-              >
-                <motion.path
-                  d="M2 9C50 3 150 3 198 9"
-                  stroke="#10b981"
-                  strokeWidth="3"
-                  strokeLinecap="round"
-                  initial={{ pathLength: 0 }}
-                  animate={{ pathLength: 1 }}
-                  transition={{ duration: 0.8, delay: 0.8, ease: "easeOut" }}
-                />
-              </svg>
-            </span>
-          </motion.h1>
-
-          <motion.p
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, delay: 0.2 }}
-            className="mt-4 sm:mt-6 max-w-lg text-sm leading-relaxed text-slate-600 dark:text-slate-300 font-medium sm:text-lg"
-          >
-            ChronicAI keeps your test results, prescriptions, visits, and daily
-            vitals together. Ask questions and get answers that cite the
-            exact verified record they came from.
-          </motion.p>
-
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.65, delay: 0.3 }}
-            className="mt-7 sm:mt-9 flex flex-col gap-3 sm:flex-row"
-          >
-            <div className="w-full sm:w-auto">
-              <Button size="lg" className="h-11 sm:h-12 w-full rounded-full px-7 text-sm sm:text-base bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-bold hover:brightness-110 shadow-md shadow-emerald-500/25 sm:w-auto" asChild>
-                <Link href="/signup">
-                  Create free account
-                  <ArrowRight className="h-4 w-4 ml-1.5" />
-                </Link>
-              </Button>
-            </div>
-            <div className="w-full sm:w-auto">
-              <Button
-                variant="outline"
-                size="lg"
-                className="h-11 sm:h-12 w-full rounded-full border border-slate-200/80 dark:border-white/15 bg-white/80 dark:bg-white/[0.08] hover:bg-slate-100 dark:hover:bg-white/[0.15] text-slate-800 dark:text-white px-7 text-sm sm:text-base font-semibold backdrop-blur-md shadow-xs sm:w-auto"
-                asChild
-              >
-                <a href="#how-it-works">See how it works</a>
-              </Button>
-            </div>
-          </motion.div>
-
-          {/* Trust Badges - Clean responsive grid on mobile, inline on desktop */}
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            transition={{ duration: 0.8, delay: 0.45 }}
-            className="mt-6 sm:mt-8 grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-2 sm:gap-4 text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-300"
-          >
-            <span className="flex items-center gap-1.5 rounded-full bg-slate-100/90 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 px-3 py-1.5">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>Encrypted vault</span>
-            </span>
-            <span className="flex items-center gap-1.5 rounded-full bg-slate-100/90 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 px-3 py-1.5">
-              <ScanLine className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>Grounded citations</span>
-            </span>
-            <span className="col-span-2 sm:col-span-1 flex items-center justify-center sm:justify-start gap-1.5 rounded-full bg-slate-100/90 dark:bg-white/5 border border-slate-200/70 dark:border-white/10 px-3 py-1.5">
-              <HeartPulse className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400 shrink-0" />
-              <span>100% Patient privacy</span>
-            </span>
-          </motion.div>
-        </div>
-
-        {/* Hero Interactive Preview */}
-        <div className="w-full pt-2 sm:pt-0">
-          <DashboardPreview />
-        </div>
-      </section>
-
-      {/* Marquee with smooth edge gradient fade */}
-      <section className="relative border-y border-slate-200/80 dark:border-white/[0.08] bg-white/70 dark:bg-[#070d18]/80 py-3 sm:py-4 backdrop-blur-xl [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-        <div className="flex overflow-hidden">
-          <div className="animate-marquee flex shrink-0 items-center gap-6 sm:gap-8 pr-6 sm:pr-8">
-            {[...marqueeItems, ...marqueeItems].map((item, i) => (
-              <span
-                key={i}
-                className="flex items-center gap-6 sm:gap-8 whitespace-nowrap text-xs sm:text-sm font-semibold text-slate-600 dark:text-slate-300"
-              >
-                {item}
-                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
-              </span>
-            ))}
-          </div>
-        </div>
-      </section>
-
-      {/* Features Section */}
-      <section id="features" className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-        <motion.div {...fadeUp} className="mx-auto max-w-2xl text-center">
-          <span className="inline-flex rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/80 dark:border-emerald-500/30 px-3.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-            What you get
-          </span>
-          <h2 className="mt-3 font-display text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-4xl">
-            Everything your health produces,{" "}
-            <span className="text-emerald-600 dark:text-emerald-400">in one app</span>
-          </h2>
-          <p className="mt-3 text-sm text-slate-600 dark:text-slate-400 font-medium sm:text-base">
-            No more digging through folders of PDFs. No more guessing what your
-            last test said.
-          </p>
-        </motion.div>
-
-        <motion.div
-          {...stagger}
-          className="mt-10 sm:mt-12 grid gap-3.5 sm:gap-4 grid-cols-1 sm:grid-cols-2 lg:grid-cols-3"
+        {/* 1. Sticky Glass Navbar */}
+        <header
+          className={cn(
+            "sticky top-0 z-40 border-b transition-all duration-300 [backdrop-filter:blur(18px)_saturate(140%)]",
+            scrolled
+              ? "border-white/12 bg-[#04100d]/92 shadow-lg shadow-black/30"
+              : "border-white/[0.06] bg-[#04100d]/60"
+          )}
         >
-          {features.map((feature) => (
-            <motion.div
-              key={feature.title}
-              {...fadeUpChild}
-              className="soft-card group relative overflow-hidden p-5 sm:p-6 rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/85 dark:bg-white/[0.05] backdrop-blur-xl shadow-xs hover:shadow-md transition-all"
-            >
-              <div className="pointer-events-none absolute -right-10 -top-10 h-24 w-24 rounded-full bg-emerald-50 dark:bg-emerald-500/10 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-              <span className="relative mb-3.5 inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-xl sm:rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/60 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400 transition-colors group-hover:bg-emerald-100 dark:group-hover:bg-emerald-500/25">
-                <feature.icon className="h-4.5 w-4.5 sm:h-5 sm:w-5" />
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-4 sm:px-6">
+            <Link href="/" className="flex shrink-0 items-center gap-2.5">
+              <div className="relative flex h-9 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-white p-0.5 shadow-xs">
+                <Image
+                  src="/logo.png"
+                  alt="ChronicAI Logo"
+                  width={48}
+                  height={30}
+                  className="h-full w-full scale-110 object-contain"
+                  priority
+                />
+              </div>
+              <span className="font-display text-lg font-extrabold tracking-tight text-white">
+                Chronic<span className="text-emerald-400">AI</span>
               </span>
-              <h3 className="relative font-display text-base font-extrabold text-slate-900 dark:text-white">{feature.title}</h3>
-              <p className="relative mt-1.5 text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-400 font-medium">
-                {feature.description}
-              </p>
-            </motion.div>
-          ))}
-        </motion.div>
-      </section>
+            </Link>
 
-      {/* How it works Section */}
-      <section id="how-it-works" className="relative border-y border-slate-200/80 dark:border-white/[0.08] bg-white/60 dark:bg-[#070d18]/60 backdrop-blur-2xl">
-        <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+            <nav className="hidden items-center gap-6 text-xs font-semibold text-white/70 md:flex">
+              <a href="#features" className="transition-colors hover:text-emerald-300">
+                Features
+              </a>
+              <a href="#how-it-works" className="transition-colors hover:text-emerald-300">
+                How it works
+              </a>
+              <a
+                href="#vision"
+                className="flex items-center gap-1.5 transition-colors hover:text-emerald-300"
+              >
+                Future Vision
+                <span className="rounded-full border border-emerald-400/35 bg-emerald-400/15 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-300">
+                  Next
+                </span>
+              </a>
+              <a href="#safety" className="transition-colors hover:text-emerald-300">
+                Safety
+              </a>
+            </nav>
+
+            <div className="flex items-center gap-2">
+              <Link
+                href="/login"
+                onMouseEnter={() => setCtaHovered(true)}
+                onMouseLeave={() => setCtaHovered(false)}
+                className="rounded-xl px-3 py-2 text-xs font-semibold text-white/80 transition-colors hover:text-white"
+              >
+                Sign In
+              </Link>
+
+              <Link
+                href="/signup"
+                onMouseEnter={() => setCtaHovered(true)}
+                onMouseLeave={() => setCtaHovered(false)}
+                className="group relative inline-flex h-9 items-center justify-center overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-teal-300 px-4 text-xs font-extrabold text-slate-950 shadow-[0_0_20px_rgba(16,185,129,0.3)] transition-all hover:brightness-110 active:scale-[0.97]"
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -translate-x-full -skew-x-12 bg-white/40 transition-transform duration-500 group-hover:translate-x-[350%]"
+                />
+                Get started
+              </Link>
+            </div>
+          </div>
+        </header>
+
+        {/* 2. Hero Section */}
+        <section
+          onMouseMove={handleHeroMouseMove}
+          onMouseLeave={() => setParallax({ x: 0, y: 0 })}
+          className="relative overflow-hidden pb-12 pt-10 sm:pt-16 lg:pt-20"
+        >
+          {/* Ambient radial meshes */}
+          <div className="pointer-events-none absolute inset-0 overflow-hidden">
+            <div className="animate-blob absolute -left-24 -top-24 h-96 w-96 rounded-full bg-emerald-500/20 blur-[120px]" />
+            <div className="animate-blob-slow absolute right-1/4 top-1/4 h-96 w-96 rounded-full bg-teal-400/12 blur-[130px]" />
+            <div className="dot-grid-light absolute inset-0 opacity-25 [mask-image:radial-gradient(ellipse_75%_75%_at_50%_40%,black,transparent)]" />
+          </div>
+
+          <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
+            {/* Hero Left */}
+            <div className="relative">
+              <HeroOrbitArt engaged={heroEngaged} parallax={parallax} />
+
+              <div className="relative z-10">
+                <h1 className="font-display text-4xl font-black leading-[1.08] tracking-tight text-white sm:text-5xl lg:text-[3.4rem]">
+                  <motion.span
+                    initial={reducedMotion ? false : { opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.45, ease: "easeOut" }}
+                    className="block"
+                  >
+                    All your medical needs
+                  </motion.span>
+                  <motion.span
+                    initial={reducedMotion ? false : { opacity: 0, y: 14 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.45, delay: 0.14, ease: "easeOut" }}
+                    className="mt-1 inline-block"
+                  >
+                    in{" "}
+                    <span className="relative inline-block text-emerald-400">
+                      one place.
+                      {/* Animated underline */}
+                      <svg
+                        viewBox="0 0 220 14"
+                        className="absolute -bottom-2 left-0 h-3 w-full"
+                        fill="none"
+                        aria-hidden="true"
+                      >
+                        <motion.path
+                          d="M3 9 Q 110 2 217 8"
+                          stroke="#34d399"
+                          strokeWidth="4"
+                          strokeLinecap="round"
+                          initial={reducedMotion ? { pathLength: 1 } : { pathLength: 0 }}
+                          animate={{ pathLength: 1 }}
+                          transition={{ duration: 0.6, delay: 0.45, ease: "easeOut" }}
+                        />
+                      </svg>
+                    </span>
+                  </motion.span>
+                </h1>
+
+                <motion.p
+                  initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: 0.28 }}
+                  className="mt-6 max-w-lg text-sm leading-relaxed text-white/65 sm:text-base"
+                >
+                  ChronicAI keeps your test results, prescriptions, visits, and daily
+                  vitals together. Ask questions and get answers that cite the exact
+                  verified record they came from.
+                </motion.p>
+
+                {/* Two CTA Buttons */}
+                <motion.div
+                  initial={reducedMotion ? false : { opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.45, delay: 0.36 }}
+                  className="mt-7 flex flex-wrap items-center gap-3"
+                >
+                  <Link
+                    href="/signup"
+                    onMouseEnter={() => setCtaHovered(true)}
+                    onMouseLeave={() => setCtaHovered(false)}
+                    onClick={(e) => {
+                      const rect = e.currentTarget.getBoundingClientRect();
+                      setBtnRipple({
+                        key: Date.now(),
+                        x: e.clientX - rect.left,
+                        y: e.clientY - rect.top,
+                      });
+                    }}
+                    className="group relative inline-flex h-12 items-center justify-center gap-2 overflow-hidden rounded-full bg-gradient-to-r from-emerald-400 to-teal-300 px-6 text-sm font-extrabold text-slate-950 shadow-[0_0_28px_rgba(16,185,129,0.35)] transition-all hover:brightness-110 active:scale-[0.97]"
+                  >
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute inset-y-0 left-0 w-1/3 -translate-x-full -skew-x-12 bg-white/45 transition-transform duration-500 group-hover:translate-x-[350%]"
+                    />
+                    {btnRipple && !reducedMotion && (
+                      <motion.span
+                        key={btnRipple.key}
+                        initial={{ scale: 0, opacity: 0.5 }}
+                        animate={{ scale: 4, opacity: 0 }}
+                        transition={{ duration: 0.45 }}
+                        style={{ left: btnRipple.x, top: btnRipple.y }}
+                        className="pointer-events-none absolute h-8 w-8 -translate-x-1/2 -translate-y-1/2 rounded-full bg-white/50"
+                      />
+                    )}
+                    <span>Create free account</span>
+                    <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5" />
+                  </Link>
+
+                  <a
+                    href="#how-it-works"
+                    className="inline-flex h-12 items-center justify-center rounded-full border border-white/15 bg-white/[0.06] px-6 text-sm font-semibold text-white backdrop-blur-md transition-all hover:border-emerald-400/40 hover:bg-white/[0.1] active:scale-[0.97]"
+                  >
+                    See how it works
+                  </a>
+                </motion.div>
+
+                {/* Three Trust Chips */}
+                <motion.div
+                  initial={reducedMotion ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.45, delay: 0.46 }}
+                  className="mt-7 flex flex-wrap items-center gap-2.5"
+                >
+                  {[
+                    { icon: Lock, label: "Encrypted vault" },
+                    { icon: Sparkles, label: "Grounded citations" },
+                    { icon: ShieldCheck, label: "100% Patient privacy" },
+                  ].map(({ icon: Icon, label }) => (
+                    <span
+                      key={label}
+                      className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.04] px-3 py-1.5 text-[11px] font-semibold text-white/75"
+                    >
+                      <Icon className="h-3.5 w-3.5 text-emerald-400" />
+                      {label}
+                    </span>
+                  ))}
+                </motion.div>
+              </div>
+            </div>
+
+            {/* Hero Right: Static Demo Health Card */}
+            <HeroHealthCard engaged={heroEngaged} onHoverChange={setCardHovered} />
+          </div>
+
+          {/* 3. Feature Ticker (loops seamlessly and pauses on hover) */}
+          <div className="relative mt-16 border-y border-white/[0.08] bg-white/[0.02] py-3.5 overflow-hidden">
+            <div className="group flex w-max">
+              <div
+                className="flex shrink-0 items-center gap-8 pr-8 group-hover:[animation-play-state:paused]"
+                style={{
+                  animation: reducedMotion ? "none" : "marquee-scroll 26s linear infinite",
+                }}
+              >
+                {[...marqueeItems, ...marqueeItems].map((item, idx) => (
+                  <span
+                    key={`${item}-${idx}`}
+                    className="inline-flex items-center gap-3 text-xs font-semibold text-white/60"
+                  >
+                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                    {item}
+                  </span>
+                ))}
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* Features Section */}
+        <section id="features" className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
           <motion.div {...fadeUp} className="mx-auto max-w-2xl text-center">
-            <span className="inline-flex rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/80 dark:border-emerald-500/30 px-3.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300">
-              How it works
+            <span className="inline-flex rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-bold text-emerald-300">
+              What you get
             </span>
-            <h2 className="mt-3 font-display text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-4xl">
-              Three steps, then it runs itself
+            <h2 className="mt-3 font-display text-2xl font-black tracking-tight text-white sm:text-4xl">
+              Everything your health produces,{" "}
+              <span className="text-emerald-400">in one app</span>
             </h2>
+            <p className="mt-3 text-sm font-medium text-white/60 sm:text-base">
+              No more digging through folders of PDFs. No more guessing what your
+              last test said.
+            </p>
           </motion.div>
 
           <motion.div
             {...stagger}
-            className="relative mt-10 sm:mt-14 grid gap-6 md:grid-cols-3 md:gap-8"
+            className="mt-10 grid grid-cols-1 gap-4 sm:mt-12 sm:grid-cols-2 lg:grid-cols-3"
           >
-            <div className="absolute left-0 right-0 top-7 hidden border-t-2 border-dashed border-emerald-300/60 dark:border-emerald-500/20 md:block" />
-            {steps.map((item, idx) => (
+            {features.map((feature) => (
               <motion.div
-                key={item.step}
+                key={feature.title}
                 {...fadeUpChild}
-                className="relative flex md:block items-start gap-4 text-left p-4 sm:p-5 md:p-0 rounded-2xl border md:border-none border-slate-200/70 dark:border-white/10 bg-white/50 dark:bg-white/[0.03] md:bg-transparent"
+                className="group relative overflow-hidden rounded-3xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur-xl transition-all hover:border-emerald-400/35"
               >
-                <span className="relative z-10 flex h-11 w-11 sm:h-14 sm:w-14 shrink-0 items-center justify-center rounded-xl sm:rounded-2xl border border-emerald-200 dark:border-white/10 bg-white dark:bg-[#0c1527] font-display text-lg sm:text-xl font-black text-emerald-600 dark:text-emerald-400 shadow-sm md:shadow-md">
-                  {item.step}
+                <span className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-300">
+                  <feature.icon className="h-5 w-5" />
                 </span>
-                <div className="flex-1 min-w-0">
-                  <h3 className="md:mt-5 font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white">{item.title}</h3>
-                  <p className="mt-1 sm:mt-2 text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-400 font-medium">
-                    {item.description}
-                  </p>
-                </div>
+                <h3 className="font-display text-base font-extrabold text-white">
+                  {feature.title}
+                </h3>
+                <p className="mt-1.5 text-xs leading-relaxed text-white/60 sm:text-sm">
+                  {feature.description}
+                </p>
               </motion.div>
             ))}
           </motion.div>
-        </div>
-      </section>
+        </section>
 
-      {/* Future Vision & Highlighter Section (Beyond MVP) */}
-      <section id="vision" className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
-        {/* Ambient background glows */}
-        <div className="pointer-events-none absolute -left-20 top-1/4 h-80 w-80 rounded-full bg-emerald-400/10 dark:bg-emerald-500/10 blur-3xl" />
-        <div className="pointer-events-none absolute -right-20 bottom-1/4 h-80 w-80 rounded-full bg-teal-400/10 dark:bg-teal-500/10 blur-3xl" />
-
-        <motion.div {...fadeUp} className="mx-auto max-w-3xl text-center">
-          <div className="inline-flex items-center gap-2 rounded-full bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-300/80 dark:border-emerald-500/30 px-3.5 py-1 text-xs font-bold text-emerald-700 dark:text-emerald-300 shadow-xs">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500" />
-            </span>
-            <span>Current MVP v1.0 · The Vision Beyond</span>
-          </div>
-
-          <h2 className="mt-4 font-display text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-4xl lg:text-5xl">
-            This MVP is just day one.{" "}
-            <span className="bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-500 bg-clip-text text-transparent">
-              We are building something much bigger.
-            </span>
-          </h2>
-          <p className="mt-4 text-xs sm:text-base leading-relaxed text-slate-600 dark:text-slate-300 font-medium">
-            ChronicAI currently proves what is possible with unified medical vaults and grounded record retrieval. We are actively engineering a complete personal health intelligence ecosystem: native medically-trained AI models, automated OCR triage, one-time doctor emergency access codes, and native mobile apps.
-          </p>
-        </motion.div>
-
-        {/* Future Highlights Grid */}
-        <motion.div
-          {...stagger}
-          className="mt-12 sm:mt-16 grid gap-4 sm:gap-5 grid-cols-1 md:grid-cols-2 lg:grid-cols-3"
+        {/* How it works Section */}
+        <section
+          id="how-it-works"
+          className="relative border-y border-white/[0.08] bg-[#071412]/70 backdrop-blur-2xl"
         >
-          {futureHighlights.map((card) => {
-            const Icon = card.icon;
-            return (
-              <motion.div
-                key={card.title}
-                {...fadeUpChild}
-                className="group relative overflow-hidden rounded-2xl sm:rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/85 dark:bg-slate-900/60 p-5 sm:p-6 backdrop-blur-xl shadow-xs hover:shadow-lg hover:border-emerald-500/40 dark:hover:border-emerald-500/30 transition-all duration-300 flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between gap-2 mb-4">
-                    <span className="inline-flex h-10 w-10 sm:h-11 sm:w-11 items-center justify-center rounded-xl sm:rounded-2xl bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/60 dark:border-emerald-500/30 text-emerald-600 dark:text-emerald-400 transition-transform group-hover:scale-105">
-                      <Icon className="h-5 w-5" />
-                    </span>
-                    <span
-                      className={cn(
-                        "rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider",
-                        card.badgeColor
-                      )}
-                    >
-                      {card.badge}
-                    </span>
-                  </div>
+          <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+            <motion.div {...fadeUp} className="mx-auto max-w-2xl text-center">
+              <span className="inline-flex rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-bold text-emerald-300">
+                How it works
+              </span>
+              <h2 className="mt-3 font-display text-2xl font-black tracking-tight text-white sm:text-4xl">
+                Three steps, then it runs itself
+              </h2>
+            </motion.div>
 
-                  <span className="text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400/90 block mb-1">
-                    {card.tag}
+            <motion.div
+              {...stagger}
+              className="relative mt-10 grid gap-6 sm:mt-14 md:grid-cols-3 md:gap-8"
+            >
+              <div className="absolute left-0 right-0 top-7 hidden border-t-2 border-dashed border-emerald-500/20 md:block" />
+              {steps.map((item) => (
+                <motion.div
+                  key={item.step}
+                  {...fadeUpChild}
+                  className="relative flex items-start gap-4 rounded-2xl border border-white/10 bg-white/[0.03] p-5 text-left md:block md:border-none md:bg-transparent md:p-0"
+                >
+                  <span className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-emerald-400/25 bg-[#0a1d19] font-display text-xl font-black text-emerald-400 shadow-md sm:h-14 sm:w-14">
+                    {item.step}
                   </span>
-                  <h3 className="font-display text-base sm:text-lg font-bold text-slate-900 dark:text-white leading-snug">
-                    {card.title}
-                  </h3>
-                  <p className="mt-2 text-xs sm:text-sm leading-relaxed text-slate-600 dark:text-slate-400 font-medium">
-                    {card.description}
-                  </p>
-                </div>
-
-                <div className="mt-5 pt-3.5 border-t border-slate-100 dark:border-white/5 flex items-center justify-between text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
-                  <span>Part of our active roadmap</span>
-                  <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
-                </div>
-              </motion.div>
-            );
-          })}
-        </motion.div>
-
-        {/* Vision Manifesto Callout Banner */}
-        <motion.div
-          {...fadeUp}
-          className="mt-8 sm:mt-10 rounded-2.5xl sm:rounded-3xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 via-teal-500/5 to-emerald-500/10 p-5 sm:p-7 backdrop-blur-xl flex flex-col sm:flex-row items-center justify-between gap-4 text-center sm:text-left"
-        >
-          <div>
-            <span className="inline-block text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400 mb-1">
-              Next-Aged Smart Healthcare Is Coming
-            </span>
-            <p className="text-xs sm:text-sm font-semibold text-slate-800 dark:text-slate-200">
-              Store your health records once — let autonomous intelligence safeguard your health, track medications, and alert you for life.
-            </p>
+                  <div className="min-w-0 flex-1">
+                    <h3 className="font-display text-base font-bold text-white sm:text-lg md:mt-5">
+                      {item.title}
+                    </h3>
+                    <p className="mt-1.5 text-xs leading-relaxed text-white/60 sm:text-sm">
+                      {item.description}
+                    </p>
+                  </div>
+                </motion.div>
+              ))}
+            </motion.div>
           </div>
-          <div className="shrink-0">
+        </section>
+
+        {/* Future Vision Section */}
+        <section id="vision" className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
+          <motion.div {...fadeUp} className="mx-auto max-w-3xl text-center">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-bold text-emerald-300">
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
+              </span>
+              <span>Current MVP v1.0 · The Vision Beyond</span>
+            </div>
+
+            <h2 className="mt-4 font-display text-2xl font-black tracking-tight text-white sm:text-4xl lg:text-5xl">
+              This MVP is just day one.{" "}
+              <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 bg-clip-text text-transparent">
+                We are building something much bigger.
+              </span>
+            </h2>
+            <p className="mt-4 text-xs leading-relaxed text-white/65 sm:text-base">
+              ChronicAI currently proves what is possible with unified medical vaults and
+              grounded record retrieval. We are actively engineering a complete personal
+              health intelligence ecosystem.
+            </p>
+          </motion.div>
+
+          <motion.div
+            {...stagger}
+            className="mt-12 grid grid-cols-1 gap-5 sm:mt-16 md:grid-cols-2 lg:grid-cols-3"
+          >
+            {futureHighlights.map((card) => {
+              const Icon = card.icon;
+              return (
+                <motion.div
+                  key={card.title}
+                  {...fadeUpChild}
+                  className="group flex flex-col justify-between rounded-3xl border border-white/10 bg-white/[0.04] p-6 backdrop-blur-xl transition-all duration-300 hover:border-emerald-500/35"
+                >
+                  <div>
+                    <div className="mb-4 flex items-center justify-between gap-2">
+                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-300">
+                        <Icon className="h-5 w-5" />
+                      </span>
+                      <span
+                        className={cn(
+                          "rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                          card.badgeColor
+                        )}
+                      >
+                        {card.badge}
+                      </span>
+                    </div>
+                    <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                      {card.tag}
+                    </span>
+                    <h3 className="font-display text-lg font-bold leading-snug text-white">
+                      {card.title}
+                    </h3>
+                    <p className="mt-2 text-xs leading-relaxed text-white/60 sm:text-sm">
+                      {card.description}
+                    </p>
+                  </div>
+                  <div className="mt-5 flex items-center justify-between border-t border-white/10 pt-3.5 text-[11px] font-bold text-emerald-400">
+                    <span>Part of our active roadmap</span>
+                    <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                  </div>
+                </motion.div>
+              );
+            })}
+          </motion.div>
+
+          <motion.div
+            {...fadeUp}
+            className="mt-10 flex flex-col items-center justify-between gap-4 rounded-3xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 via-teal-500/5 to-emerald-500/10 p-6 text-center backdrop-blur-xl sm:flex-row sm:text-left"
+          >
+            <div>
+              <span className="mb-1 inline-block text-[10px] font-black uppercase tracking-widest text-emerald-400">
+                Next-Aged Smart Healthcare Is Coming
+              </span>
+              <p className="text-xs font-semibold text-white/85 sm:text-sm">
+                Store your health records once — let autonomous intelligence safeguard your
+                health, track medications, and alert you for life.
+              </p>
+            </div>
             <Button
               size="sm"
-              className="rounded-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-xs px-5 h-9"
+              className="h-9 shrink-0 rounded-full bg-emerald-500 px-5 text-xs font-bold text-slate-950 hover:bg-emerald-400"
               asChild
             >
               <Link href="/signup">
                 Experience MVP Now
-                <ArrowRight className="h-3 w-3 ml-1.5" />
+                <ArrowRight className="ml-1.5 h-3 w-3" />
               </Link>
             </Button>
-          </div>
-        </motion.div>
-      </section>
+          </motion.div>
+        </section>
 
-      {/* Safety Section */}
-      <section id="safety" className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
-        <motion.div
-          {...fadeUp}
-          className="forest-surface relative overflow-hidden rounded-2.5xl sm:rounded-[2rem] px-5 py-9 sm:px-12 sm:py-14"
-        >
-          <div className="dot-grid-light absolute inset-0 opacity-50" />
-          <div className="pointer-events-none absolute -right-20 -top-20 h-64 w-64 rounded-full bg-emerald-500/25 blur-3xl" />
-          <div className="pointer-events-none absolute -bottom-24 -left-16 h-64 w-64 rounded-full bg-teal-400/15 blur-3xl" />
-          <div className="relative grid items-center gap-8 lg:grid-cols-2 lg:gap-10">
-            <div>
-              <span className="inline-flex rounded-full bg-emerald-500/20 border border-emerald-400/30 px-3 py-1 text-[11px] font-bold text-emerald-300">
-                Security & Privacy First
-              </span>
-              <h2 className="mt-3 font-display text-2xl font-black tracking-tight text-white sm:text-4xl">
-                Built so you stay in charge
-              </h2>
-              <p className="mt-3 text-xs sm:text-sm leading-relaxed text-slate-300 font-medium">
-                Health data is sensitive. ChronicAI is designed around that —
-                you decide what gets stored, what the AI can see, and who gets
-                access.
-              </p>
-              <ul className="mt-5 space-y-2.5 sm:space-y-3.5">
+        {/* Safety Section */}
+        <section id="safety" className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+          <motion.div
+            {...fadeUp}
+            className="relative overflow-hidden rounded-[2rem] border border-emerald-500/25 bg-[#071916]/90 px-6 py-10 sm:px-12 sm:py-14"
+          >
+            <div className="dot-grid-light absolute inset-0 opacity-35" />
+            <div className="relative grid items-center gap-8 lg:grid-cols-2 lg:gap-10">
+              <div>
+                <span className="inline-flex rounded-full border border-emerald-400/30 bg-emerald-500/20 px-3 py-1 text-[11px] font-bold text-emerald-300">
+                  Security &amp; Privacy First
+                </span>
+                <h2 className="mt-3 font-display text-2xl font-black tracking-tight text-white sm:text-4xl">
+                  Built so you stay in charge
+                </h2>
+                <p className="mt-3 text-xs leading-relaxed text-white/65 sm:text-sm">
+                  Health data is sensitive. ChronicAI is designed around that — you
+                  decide what gets stored, what the AI can see, and who gets access.
+                </p>
+                <ul className="mt-5 space-y-3">
+                  {[
+                    "AI only answers from your own records, with citations",
+                    "Red-flag symptoms get an emergency warning, not a chat reply",
+                    "You review every extracted value before it is saved",
+                    "Doctor links expire automatically — no permanent access",
+                  ].map((point) => (
+                    <li key={point} className="flex items-start gap-2.5 text-xs text-white/80 sm:text-sm">
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                      <span>{point}</span>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 {[
-                  "AI only answers from your own records, with citations",
-                  "Red-flag symptoms get an emergency warning, not a chat reply",
-                  "You review every extracted value before it is saved",
-                  "Doctor links expire automatically — no permanent access",
-                ].map((point) => (
-                  <li key={point} className="flex items-start gap-2.5 text-xs sm:text-sm text-slate-200">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                    <span>{point}</span>
-                  </li>
+                  { icon: FolderLock, title: "Encrypted vault", text: "Files stored encrypted, readable only by you." },
+                  { icon: ShieldCheck, title: "Row-level security", text: "Database rules make sure users only see their own data." },
+                  { icon: Bot, title: "Cited answers", text: "Every AI answer links back to the document it used." },
+                  { icon: Bell, title: "Emergency alerts", text: "Danger signs are flagged before anything else." },
+                ].map((card) => (
+                  <div
+                    key={card.title}
+                    className="rounded-2xl border border-white/10 bg-white/[0.04] p-5 backdrop-blur-md"
+                  >
+                    <card.icon className="h-5 w-5 text-emerald-400" />
+                    <p className="mt-2.5 text-xs font-bold text-white sm:text-sm">{card.title}</p>
+                    <p className="mt-1 text-[11px] leading-relaxed text-white/60 sm:text-xs">
+                      {card.text}
+                    </p>
+                  </div>
                 ))}
-              </ul>
+              </div>
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
-              {[
-                { icon: FolderLock, title: "Encrypted vault", text: "Files stored encrypted, readable only by you." },
-                { icon: ShieldCheck, title: "Row-level security", text: "Database rules make sure users only see their own data." },
-                { icon: Bot, title: "Cited answers", text: "Every AI answer links back to the document it used." },
-                { icon: Bell, title: "Emergency alerts", text: "Danger signs are flagged before anything else." },
-              ].map((card) => (
-                <div
-                  key={card.title}
-                  className="rounded-xl sm:rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5 backdrop-blur-md"
-                >
-                  <card.icon className="h-4.5 w-4.5 sm:h-5 sm:w-5 text-emerald-400" />
-                  <p className="mt-2.5 text-xs sm:text-sm font-bold text-white">{card.title}</p>
-                  <p className="mt-1 text-[11px] sm:text-xs leading-relaxed text-slate-300">{card.text}</p>
-                </div>
-              ))}
-            </div>
-          </div>
-        </motion.div>
-      </section>
+          </motion.div>
+        </section>
 
-      {/* CTA Section */}
-      <section className="relative mx-auto max-w-6xl px-4 pb-16 sm:pb-24 sm:px-6">
-        <motion.div
-          {...fadeUp}
-          className="relative overflow-hidden rounded-2.5xl sm:rounded-[2rem] border border-emerald-200/80 dark:border-white/10 bg-gradient-to-br from-emerald-50 via-white to-teal-50 dark:from-[#0c192c] dark:via-[#091122] dark:to-[#061520] px-5 py-11 sm:px-12 sm:py-16 text-center shadow-sm backdrop-blur-xl"
-        >
-          <div className="pointer-events-none absolute -top-16 left-1/2 h-56 w-[36rem] -translate-x-1/2 rounded-full bg-emerald-300/30 dark:bg-emerald-500/10 blur-3xl" />
-          <div className="relative">
-            <h2 className="font-display text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-4xl">
+        {/* CTA Section */}
+        <section className="relative mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24">
+          <motion.div
+            {...fadeUp}
+            className="relative overflow-hidden rounded-[2rem] border border-emerald-500/25 bg-gradient-to-br from-[#0a211d] via-[#071513] to-[#081c20] px-6 py-12 text-center shadow-lg sm:px-12 sm:py-16"
+          >
+            <h2 className="font-display text-2xl font-black tracking-tight text-white sm:text-4xl">
               Stop digging through folders of health papers.
             </h2>
-            <p className="mx-auto mt-3 max-w-lg text-xs sm:text-base text-slate-600 dark:text-slate-300 font-medium">
+            <p className="mx-auto mt-3 max-w-lg text-xs text-white/65 sm:text-base">
               Create your account and add your first record in a few minutes.
             </p>
-            <div className="mt-6 sm:mt-8 flex flex-col items-center justify-center gap-2.5 sm:flex-row">
-              <div className="w-full sm:w-auto">
-                <Button size="lg" className="h-11 sm:h-12 w-full rounded-full px-8 sm:w-auto bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 font-bold hover:brightness-110 shadow-md shadow-emerald-500/25 text-sm sm:text-base" asChild>
-                  <Link href="/signup">
-                    Get started free
-                    <ArrowRight className="h-4 w-4 ml-1.5" />
-                  </Link>
-                </Button>
-              </div>
-              <div className="w-full sm:w-auto">
-                <Button
-                  variant="outline"
-                  size="lg"
-                  className="h-11 sm:h-12 w-full rounded-full border border-slate-200/80 dark:border-white/15 bg-white/80 dark:bg-white/[0.08] hover:bg-slate-100 dark:hover:bg-white/[0.15] text-slate-800 dark:text-white px-8 sm:w-auto font-semibold backdrop-blur-md text-sm sm:text-base"
-                  asChild
-                >
-                  <Link href="/login">I already have an account</Link>
-                </Button>
-              </div>
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <Button
+                size="lg"
+                className="h-12 w-full rounded-full bg-gradient-to-r from-emerald-400 to-teal-300 px-8 text-sm font-extrabold text-slate-950 shadow-md shadow-emerald-500/25 hover:brightness-110 sm:w-auto"
+                asChild
+              >
+                <Link href="/signup">
+                  Get started free
+                  <ArrowRight className="ml-1.5 h-4 w-4" />
+                </Link>
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                className="h-12 w-full rounded-full border-white/15 bg-white/[0.06] px-8 text-sm font-semibold text-white hover:bg-white/[0.12] sm:w-auto"
+                asChild
+              >
+                <Link href="/login">I already have an account</Link>
+              </Button>
             </div>
-          </div>
-        </motion.div>
-      </section>
+          </motion.div>
+        </section>
 
-      {/* Footer */}
-      <footer className="relative border-t border-slate-200/80 dark:border-white/[0.08] bg-white/70 dark:bg-[#070d18]/80 py-8 sm:py-10 backdrop-blur-xl">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-center sm:text-left text-xs text-slate-500 dark:text-slate-400 sm:flex-row sm:px-6">
-          <div className="flex items-center gap-2">
-            <div className="relative flex h-6 w-9 shrink-0 items-center justify-center rounded-md overflow-hidden bg-white border border-slate-200/80 p-0.5">
-              <Image
-                src="/logo.png"
-                alt="ChronicAI"
-                width={32}
-                height={20}
-                className="object-contain w-full h-full scale-110"
-              />
+        {/* Footer */}
+        <footer className="relative border-t border-white/[0.08] bg-[#04100d]/90 py-8 backdrop-blur-xl sm:py-10">
+          <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-4 text-center text-xs text-white/50 sm:flex-row sm:px-6 sm:text-left">
+            <div className="flex items-center gap-2">
+              <div className="relative flex h-6 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-white/15 bg-white p-0.5">
+                <Image
+                  src="/logo.png"
+                  alt="ChronicAI"
+                  width={32}
+                  height={20}
+                  className="h-full w-full scale-110 object-contain"
+                />
+              </div>
+              <span className="font-display font-extrabold text-white">
+                Chronic<span className="text-emerald-400">AI</span>
+              </span>
+              <span className="hidden sm:inline">· All your health records, one calm place.</span>
             </div>
-            <span className="font-display font-extrabold text-slate-900 dark:text-white">
-              Chronic<span className="text-emerald-500 dark:text-emerald-400">AI</span>
-            </span>
-            <span className="hidden sm:inline">· All your health records, one calm place.</span>
+            <div className="flex flex-wrap items-center gap-4">
+              <Link
+                href="/docs"
+                className="text-[11px] font-medium text-white/50 transition-colors hover:text-emerald-400"
+              >
+                Developer API &amp; Docs
+              </Link>
+              <p className="text-[11px] font-medium">
+                Not a substitute for professional medical advice.
+              </p>
+            </div>
           </div>
-          <div className="flex flex-wrap items-center gap-4">
-            <Link href="/docs" className="text-[11px] text-slate-400 dark:text-slate-500 hover:text-emerald-500 font-medium transition-colors">
-              Developer API & Docs
-            </Link>
-            <p className="font-medium text-[11px]">Not a substitute for professional medical advice.</p>
-          </div>
-        </div>
-      </footer>
-    </div>
+        </footer>
+
+        <style jsx global>{`
+          @keyframes marquee-scroll {
+            0% {
+              transform: translate3d(0, 0, 0);
+            }
+            100% {
+              transform: translate3d(-50%, 0, 0);
+            }
+          }
+        `}</style>
+      </div>
+    </MotionConfig>
   );
 }
