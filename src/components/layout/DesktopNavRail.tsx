@@ -14,6 +14,7 @@ import {
   ShieldCheck,
   Stethoscope,
   User,
+  UserCheck,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { PortalGlassSidebar } from "./PortalGlassSidebar";
@@ -64,6 +65,7 @@ export function DesktopNavRail() {
           { name: "Medical Timeline", href: "/timeline", icon: Clock },
           { name: "Chronic Care", href: "/chronic-care", icon: ShieldCheck },
           { name: "Health Screenings", href: "/screenings", icon: HeartPulse },
+          { name: "Healthcare Provider", href: "/doctors", icon: UserCheck },
         ],
       }}
       showPortalSwitch={Boolean(isDoctor)}
