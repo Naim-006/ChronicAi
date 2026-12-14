@@ -19,9 +19,9 @@ export async function POST() {
     await Promise.all([
       admin
         .from("access_grants")
-        .update({ is_active: false, updated_at: new Date().toISOString() })
+        .update({ revoked_at: new Date().toISOString() })
         .eq("patient_id", user.id)
-        .eq("is_active", true),
+        .is("revoked_at", null),
       admin
         .from("access_requests")
         .update({ status: "expired" })

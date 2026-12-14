@@ -2,7 +2,15 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const DEFAULT_SCOPE = ["summary", "conditions", "medications", "labs", "consultations"];
+const DEFAULT_SCOPE = [
+  "profile",
+  "medications",
+  "metrics",
+  "documents",
+  "adherence",
+  "timeline",
+  "consultations",
+];
 
 export async function POST(req: NextRequest) {
   try {
@@ -84,10 +92,9 @@ export async function POST(req: NextRequest) {
       const grantPayload = {
         patient_id: identifier.user_id,
         doctor_id: doctor.id,
-        granted_scope: requestedScope,
-        is_active: true,
+        scope: requestedScope,
+        revoked_at: null,
         expires_at: expiresAt,
-        updated_at: new Date().toISOString(),
       };
 
       const { error: grantErr } = existingGrant
