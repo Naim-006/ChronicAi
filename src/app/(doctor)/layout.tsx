@@ -147,7 +147,7 @@ export default function DoctorPortalLayout({
               <DoctorMobileTopBar />
             </div>
 
-            <main className="mx-auto w-full max-w-6xl flex-1 page-transition print:p-0 print:m-0 print:max-w-none px-3 sm:px-6 lg:px-8 py-3 sm:py-6 pb-28 sm:pb-24 lg:pb-12">
+            <main className="w-full flex-1 page-transition print:p-0 print:m-0 print:max-w-none px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 sm:pb-24 lg:pb-10">
               {children}
             </main>
 
