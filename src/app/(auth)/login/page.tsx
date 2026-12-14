@@ -69,7 +69,7 @@ function RoleSwitch({
     <div
       role="tablist"
       aria-label="Choose sign-in type"
-      className="relative grid grid-cols-2 gap-1 rounded-2xl border border-slate-200/80 bg-slate-100/80 p-1 dark:border-white/10 dark:bg-black/30"
+      className="relative grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-black/30 p-1"
     >
       {options.map(({ id, label, icon: Icon }) => {
         const active = id === "doctor" ? isDoctor : !isDoctor;
@@ -90,9 +90,7 @@ function RoleSwitch({
             }}
             className={cn(
               "relative z-10 flex h-9 cursor-pointer items-center justify-center gap-1.5 overflow-hidden rounded-xl text-xs font-bold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70",
-              active
-                ? "text-slate-900 dark:text-white"
-                : "text-slate-500 hover:text-slate-900 dark:text-white/55 dark:hover:text-white"
+              active ? "text-white" : "text-white/55 hover:text-white"
             )}
           >
             {active && (
@@ -105,10 +103,10 @@ function RoleSwitch({
                   duration: reducedMotion ? 0 : undefined,
                 }}
                 className={cn(
-                  "absolute inset-0 -z-10 rounded-xl border bg-white shadow-xs dark:bg-transparent",
+                  "absolute inset-0 -z-10 rounded-xl border",
                   isDoctor
-                    ? "border-emerald-300 dark:border-emerald-400/40 dark:bg-emerald-500/20 dark:shadow-[0_0_16px_rgba(16,185,129,0.22)]"
-                    : "border-cyan-300 dark:border-cyan-400/40 dark:bg-cyan-500/20 dark:shadow-[0_0_16px_rgba(34,211,238,0.22)]"
+                    ? "border-emerald-400/40 bg-emerald-500/20 shadow-[0_0_16px_rgba(16,185,129,0.22)]"
+                    : "border-cyan-400/40 bg-cyan-500/20 shadow-[0_0_16px_rgba(34,211,238,0.22)]"
                 )}
               />
             )}
@@ -126,18 +124,6 @@ function RoleSwitch({
 
             <Icon className="h-3.5 w-3.5" />
             <span>{label}</span>
-            {active && (
-              <span
-                className={cn(
-                  "ml-0.5 rounded-full px-1.5 py-0.5 text-[8px] font-extrabold uppercase tracking-wider",
-                  isDoctor
-                    ? "bg-emerald-100 text-emerald-700 dark:bg-emerald-400/20 dark:text-emerald-300"
-                    : "bg-cyan-100 text-cyan-700 dark:bg-cyan-400/20 dark:text-cyan-300"
-                )}
-              >
-                Active
-              </span>
-            )}
           </button>
         );
       })}
@@ -393,12 +379,12 @@ function LoginForm() {
           }
         }}
         className={cn(
-          "relative overflow-hidden rounded-[24px] border bg-white/95 p-6 text-slate-900 shadow-2xl shadow-slate-200/70 [backdrop-filter:blur(24px)_saturate(140%)] transition-all duration-300 dark:bg-[#0b1817]/82 dark:text-white dark:shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] sm:p-7",
+          "relative overflow-hidden rounded-[24px] border bg-[#0b1817]/82 p-6 text-white shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] [backdrop-filter:blur(24px)_saturate(140%)] transition-all duration-300 sm:p-7",
           isCardEngaged
             ? isDoctorLogin
-              ? "-translate-y-1 border-emerald-400/70 shadow-emerald-500/15 dark:border-emerald-400/50 dark:shadow-[0_28px_72px_-16px_rgba(16,185,129,0.28)]"
-              : "-translate-y-1 border-cyan-400/70 shadow-cyan-500/15 dark:border-cyan-400/50 dark:shadow-[0_28px_72px_-16px_rgba(34,211,238,0.28)]"
-            : "border-slate-200/90 dark:border-white/12"
+              ? "-translate-y-1 border-emerald-400/50 shadow-[0_28px_72px_-16px_rgba(16,185,129,0.28)]"
+              : "-translate-y-1 border-cyan-400/50 shadow-[0_28px_72px_-16px_rgba(34,211,238,0.28)]"
+            : "border-white/12"
         )}
       >
         {/* Subtle border light sweep when card is hovered/focused */}
@@ -436,25 +422,20 @@ function LoginForm() {
             className="mt-5 space-y-1.5 text-center"
           >
             <div className="flex flex-wrap items-center justify-center gap-2">
-              <h2 className="font-display text-xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
-                {isDoctorLogin ? "Doctor portal sign-in" : "Welcome back"}
+              <h2 className="font-display text-xl font-extrabold tracking-tight text-white sm:text-2xl">
+                {isDoctorLogin ? "Doctor sign in" : "Patient sign in"}
               </h2>
-              <span
-                className={cn(
-                  "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold",
-                  isDoctorLogin
-                    ? "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-400/15 dark:text-emerald-300"
-                    : "border-cyan-200 bg-cyan-50 text-cyan-700 dark:border-cyan-400/35 dark:bg-cyan-400/15 dark:text-cyan-300"
-                )}
-              >
-                <ShieldCheck className="h-3 w-3" />
-                {isDoctorLogin ? "BMDC Verified Workspace" : "Personal Health Vault"}
-              </span>
+              {isDoctorLogin && (
+                <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
+                  <ShieldCheck className="h-3 w-3" />
+                  BMDC verified
+                </span>
+              )}
             </div>
-            <p className="text-xs text-slate-500 dark:text-white/55">
+            <p className="text-xs text-white/75">
               {isDoctorLogin
-                ? "Use the account linked to your BMDC verification."
-                : "Sign in to your personal health vault."}
+                ? "Sign in with your BMDC-verified account."
+                : "Sign in to see your health records."}
             </p>
           </motion.div>
         </AnimatePresence>
@@ -466,10 +447,10 @@ function LoginForm() {
                 type="button"
                 onClick={handleGoogleSignIn}
                 disabled={googleLoading || loading}
-                className="flex h-10 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-slate-200 bg-white px-4 text-xs font-bold text-slate-800 shadow-xs transition-all hover:border-slate-300 hover:bg-slate-50 active:scale-[0.98] disabled:opacity-50 dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:border-white/25 dark:hover:bg-white/[0.1]"
+                className="flex h-10 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/[0.06] px-4 text-xs font-bold text-white transition-all hover:border-white/25 hover:bg-white/[0.1] active:scale-[0.98] disabled:opacity-50"
               >
                 {googleLoading ? (
-                  <Loader2 className="h-4 w-4 animate-spin text-cyan-600 dark:text-cyan-300" />
+                  <Loader2 className="h-4 w-4 animate-spin text-cyan-300" />
                 ) : (
                   <GoogleIcon className="h-4 w-4 shrink-0" />
                 )}
@@ -477,22 +458,22 @@ function LoginForm() {
               </button>
 
               <div className="my-4 flex items-center gap-3">
-                <div className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
-                <span className="text-[10px] font-semibold uppercase tracking-wider text-slate-400 dark:text-white/40">
+                <div className="h-px flex-1 bg-white/15" />
+                <span className="text-[10px] font-semibold uppercase tracking-wider text-white/65">
                   Or continue with email
                 </span>
-                <div className="h-px flex-1 bg-slate-200 dark:bg-white/10" />
+                <div className="h-px flex-1 bg-white/15" />
               </div>
             </>
           )}
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
             <div className="space-y-1.5">
-              <label htmlFor="email" className="text-xs font-semibold text-slate-700 dark:text-white/70">
+              <label htmlFor="email" className="text-xs font-semibold text-white/70">
                 Email
               </label>
               <div className="relative">
-                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-white/40" />
+                <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
                 <Input
                   id="email"
                   type="email"
@@ -502,17 +483,17 @@ function LoginForm() {
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
                   required
-                  className="h-10 rounded-xl border-slate-200 bg-slate-50/70 pl-10 text-xs text-slate-900 placeholder:text-slate-400 focus-visible:border-emerald-500 dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:placeholder:text-white/35 dark:focus-visible:border-emerald-400/60"
+                  className="h-10 rounded-xl border-white/15 bg-white/[0.06] pl-10 text-xs text-white placeholder:text-white/35 focus-visible:border-emerald-400/60"
                 />
               </div>
             </div>
 
             <div className="space-y-1.5">
-              <label htmlFor="password" className="text-xs font-semibold text-slate-700 dark:text-white/70">
+              <label htmlFor="password" className="text-xs font-semibold text-white/70">
                 Password
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-white/40" />
+                <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/40" />
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
@@ -524,19 +505,19 @@ function LoginForm() {
                   onKeyUp={(e) => setCapsLock(e.getModifierState?.("CapsLock") ?? false)}
                   onBlur={() => setCapsLock(false)}
                   required
-                  className="h-10 rounded-xl border-slate-200 bg-slate-50/70 pl-10 pr-10 text-xs text-slate-900 placeholder:text-slate-400 focus-visible:border-emerald-500 dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:placeholder:text-white/35 dark:focus-visible:border-emerald-400/60"
+                  className="h-10 rounded-xl border-white/15 bg-white/[0.06] pl-10 pr-10 text-xs text-white placeholder:text-white/35 focus-visible:border-emerald-400/60"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 transition-colors hover:text-slate-700 dark:text-white/45 dark:hover:text-white"
+                  className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-white/45 transition-colors hover:text-white"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
                 </button>
               </div>
               {capsLock && (
-                <p className="flex items-center gap-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-300">
+                <p className="flex items-center gap-1.5 text-[11px] font-medium text-amber-300">
                   <AlertCircle className="h-3 w-3" />
                   Caps Lock is on
                 </p>
@@ -546,9 +527,9 @@ function LoginForm() {
             {error && (
               <div
                 role="alert"
-                className="flex items-start gap-2 rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-700 dark:border-rose-500/40 dark:bg-rose-950/50 dark:text-rose-200"
+                className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-950/50 px-3.5 py-2.5 text-xs text-rose-200"
               >
-                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-500 dark:text-rose-400" />
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
                 <span>{error}</span>
               </div>
             )}
@@ -559,8 +540,8 @@ function LoginForm() {
               className={cn(
                 "flex cursor-pointer select-none items-center gap-2.5 rounded-xl border border-dashed px-3 py-2 transition-colors",
                 judgeMode
-                  ? "border-emerald-400 bg-emerald-50 dark:border-emerald-400/60 dark:bg-emerald-500/15"
-                  : "border-slate-300 bg-slate-50/70 hover:border-slate-400 dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-white/25"
+                  ? "border-emerald-400/60 bg-emerald-500/15"
+                  : "border-white/15 bg-white/[0.04] hover:border-white/25"
               )}
             >
               <input
@@ -568,12 +549,12 @@ function LoginForm() {
                 type="checkbox"
                 checked={judgeMode}
                 onChange={(e) => handleJudgeToggle(e.target.checked)}
-                className="h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 accent-emerald-600 dark:border-white/30 dark:accent-emerald-400"
+                className="h-4 w-4 shrink-0 cursor-pointer rounded border-white/30 accent-emerald-400"
               />
-              <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-200">
+              <span className="text-xs font-semibold text-emerald-200">
                 Credentials for judge
               </span>
-              <span className="ml-auto font-mono text-[10px] text-slate-400 dark:text-white/45">
+              <span className="ml-auto font-mono text-[10px] text-white/70">
                 auto-fill
               </span>
             </label>
@@ -614,7 +595,7 @@ function LoginForm() {
                     transition={{ duration: 0.15 }}
                     className="inline-flex items-center gap-1.5"
                   >
-                    {isDoctorLogin ? "Sign in to Doctor Portal" : "Sign in"}
+                    <span>Sign in</span>
                     <ArrowRight className="h-3.5 w-3.5 transition-transform duration-150 group-hover:translate-x-0.5" />
                   </motion.span>
                 )}
@@ -623,34 +604,32 @@ function LoginForm() {
           </form>
 
           <div className="mt-5 space-y-2 text-center">
-            <p className="text-xs text-slate-500 dark:text-white/60">
+            <p className="text-xs text-white/75">
               Don&apos;t have an account?{" "}
               <Link
                 href={isDoctorLogin ? "/signup?role=doctor" : "/signup"}
                 className={cn(
                   "font-semibold hover:underline",
-                  isDoctorLogin
-                    ? "text-emerald-600 dark:text-emerald-300"
-                    : "text-cyan-600 dark:text-cyan-300"
+                  isDoctorLogin ? "text-emerald-300" : "text-cyan-300"
                 )}
               >
                 {isDoctorLogin ? "Create a doctor account" : "Create one free"}
               </Link>
             </p>
 
-            <p className="text-[11px] leading-relaxed text-slate-500 dark:text-white/45">
+            <p className="text-[11px] leading-relaxed text-white/70">
               By signing in, you agree to our{" "}
               {legalDocs.termsUrl ? (
                 <a
                   href={legalDocs.termsUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-semibold text-emerald-600 hover:underline dark:text-emerald-300"
+                  className="font-semibold text-emerald-300 hover:underline"
                 >
                   Terms &amp; Conditions
                 </a>
               ) : (
-                <span className="font-semibold text-slate-700 dark:text-white/70">Terms &amp; Conditions</span>
+                <span className="font-semibold text-white/90">Terms &amp; Conditions</span>
               )}{" "}
               and{" "}
               {legalDocs.privacyUrl ? (
@@ -658,19 +637,14 @@ function LoginForm() {
                   href={legalDocs.privacyUrl}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-semibold text-emerald-600 hover:underline dark:text-emerald-300"
+                  className="font-semibold text-emerald-300 hover:underline"
                 >
                   Privacy Policy
                 </a>
               ) : (
-                <span className="font-semibold text-slate-700 dark:text-white/70">Privacy Policy</span>
+                <span className="font-semibold text-white/90">Privacy Policy</span>
               )}
               .
-            </p>
-
-            <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-slate-500 dark:text-white/45">
-              <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-              Secured · encrypted
             </p>
           </div>
         </div>
@@ -683,11 +657,11 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="rounded-[24px] border border-slate-200/80 bg-white/95 p-12 text-center text-slate-900 backdrop-blur-xl dark:border-white/12 dark:bg-[#0b1817]/82 dark:text-white">
+        <div className="rounded-[24px] border border-white/12 bg-[#0b1817]/82 p-12 text-center text-white backdrop-blur-xl">
           <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/15">
-            <Loader2 className="h-5 w-5 animate-spin text-emerald-600 dark:text-emerald-400" />
+            <Loader2 className="h-5 w-5 animate-spin text-emerald-400" />
           </div>
-          <p className="mt-3 text-xs font-medium text-slate-500 dark:text-white/60">
+          <p className="mt-3 text-xs font-medium text-white/60">
             Loading secure sign-in…
           </p>
         </div>

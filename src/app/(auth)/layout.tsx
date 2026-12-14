@@ -24,18 +24,18 @@ import { DnaOrbScene } from "@/components/auth/DnaOrbScene";
 const highlights = [
   {
     icon: FileLock2,
-    title: "Every record, one safe vault",
-    text: "Prescriptions, lab panels and scans — encrypted, indexed and searchable.",
+    title: "Your records, organized",
+    text: "Prescriptions, lab reports and scans in one place.",
   },
   {
     icon: Bot,
-    title: "A copilot grounded in your data",
-    text: "Every answer cites the exact document it came from. No guesswork.",
+    title: "Ask about your reports",
+    text: "Answers show which document they came from.",
   },
   {
     icon: Activity,
-    title: "Trends that speak early",
-    text: "Longitudinal vitals with calm, non-alarmist, guideline-aligned guidance.",
+    title: "See changes over time",
+    text: "Track sugar, blood pressure and other readings.",
   },
 ];
 
@@ -66,19 +66,19 @@ function AuthShell({ children }: { children: React.ReactNode }) {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-gradient-to-br from-slate-50 via-emerald-50/40 to-teal-50/30 text-slate-900 transition-colors duration-300 dark:bg-none dark:bg-[#04100d] dark:text-white">
+      <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-[#04100d] text-white">
         {/* Ambient cosmic clinical background */}
         <div className="pointer-events-none fixed inset-0 overflow-hidden">
-          <div className="animate-blob absolute -left-24 -top-24 h-96 w-96 rounded-full bg-emerald-400/20 blur-[120px] dark:bg-emerald-500/20" />
-          <div className="animate-blob-slow absolute right-1/4 top-1/3 h-96 w-96 rounded-full bg-teal-400/15 blur-[130px] dark:bg-teal-400/12" />
-          <div className="animate-blob absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-cyan-400/15 blur-[120px] dark:bg-cyan-500/12" />
-          <div className="dot-grid-light absolute inset-0 opacity-20 dark:opacity-30 [mask-image:radial-gradient(ellipse_75%_75%_at_40%_40%,black,transparent)]" />
+          <div className="animate-blob absolute -left-24 -top-24 h-96 w-96 rounded-full bg-emerald-500/20 blur-[120px]" />
+          <div className="animate-blob-slow absolute right-1/4 top-1/3 h-96 w-96 rounded-full bg-teal-400/12 blur-[130px]" />
+          <div className="animate-blob absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-cyan-500/12 blur-[120px]" />
+          <div className="dot-grid-light absolute inset-0 opacity-30 [mask-image:radial-gradient(ellipse_75%_75%_at_40%_40%,black,transparent)]" />
         </div>
 
         {/* Top Bar */}
         <header className="relative z-20 flex items-center justify-between px-5 pt-5 sm:px-8 lg:px-10">
           <Link href="/" className="flex w-fit items-center gap-3">
-            <span className="relative flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white p-1 shadow-md shadow-emerald-500/10 dark:border-white/15 dark:shadow-emerald-500/20">
+            <span className="relative flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-white p-1 shadow-lg shadow-emerald-500/20">
               <Image
                 src="/logo.png"
                 alt="ChronicAI Logo"
@@ -88,33 +88,18 @@ function AuthShell({ children }: { children: React.ReactNode }) {
                 priority
               />
             </span>
-            <span className="font-display text-lg font-black tracking-tight text-slate-900 dark:text-white">
-              Chronic<span className="text-emerald-600 dark:text-emerald-400">AI</span>
+            <span className="font-display text-lg font-black tracking-tight text-white">
+              Chronic<span className="text-emerald-400">AI</span>
             </span>
           </Link>
 
-          <div className="flex items-center gap-3">
-            <button
-              type="button"
-              onClick={toggleTheme}
-              aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200/80 bg-white/80 text-slate-600 shadow-xs transition-colors hover:bg-slate-100 hover:text-slate-900 dark:border-white/15 dark:bg-white/[0.06] dark:text-white/70 dark:hover:bg-white/10 dark:hover:text-white"
-            >
-              {resolvedTheme === "dark" ? (
-                <Sun className="h-4 w-4 text-amber-400" />
-              ) : (
-                <Moon className="h-4 w-4" />
-              )}
-            </button>
-
-            <Link
-              href="/"
-              className="hidden items-center gap-1.5 text-xs font-semibold text-slate-600 transition-colors hover:text-emerald-600 dark:text-white/60 dark:hover:text-emerald-300 sm:inline-flex"
-            >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              Back to home
-            </Link>
-          </div>
+          <Link
+            href="/"
+            className="hidden items-center gap-1.5 text-xs font-semibold text-white/60 transition-colors hover:text-emerald-300 sm:inline-flex"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to home
+          </Link>
         </header>
 
         {/* Main 3-Column Stage (Login card first on mobile) */}
@@ -125,33 +110,27 @@ function AuthShell({ children }: { children: React.ReactNode }) {
               isCardEngaged ? "lg:opacity-75" : "opacity-100"
             }`}
           >
-            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-[0.16em] text-emerald-700 dark:border-emerald-400/25 dark:bg-emerald-400/10 dark:text-emerald-300">
-              <Sparkles className="h-3 w-3" />
-              Lifelong health intelligence
-            </span>
-
-            <h1 className="mt-4 max-w-md font-display text-3xl font-black leading-[1.12] tracking-tight text-slate-900 dark:text-white xl:text-[2.5rem]">
-              Your entire medical life,{" "}
-              <span className="bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-500 bg-clip-text text-transparent dark:from-emerald-300 dark:via-teal-200 dark:to-emerald-400">
-                in one calm place.
+            <h1 className="max-w-md font-display text-3xl font-black leading-[1.12] tracking-tight text-white xl:text-[2.5rem]">
+              All your health records,{" "}
+              <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-emerald-400 bg-clip-text text-transparent">
+                in one place.
               </span>
             </h1>
-            <p className="mt-3 max-w-md text-xs leading-relaxed text-slate-600 dark:text-white/60 sm:text-sm">
-              Synthesized, grounded and patient-first. ChronicAI turns scattered
-              reports into a living, searchable health story you actually own.
+            <p className="mt-3 max-w-md text-xs leading-relaxed text-white/75 sm:text-sm">
+              Keep your reports and prescriptions together, and find them when you need them.
             </p>
 
             <ul className="mt-6 space-y-3.5">
               {highlights.map(({ icon: Icon, title, text }) => (
                 <li key={title} className="group flex gap-3">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-slate-200/80 bg-white/80 text-emerald-600 shadow-xs transition-colors group-hover:border-emerald-400/60 group-hover:bg-emerald-50 dark:border-white/10 dark:bg-white/[0.06] dark:text-emerald-300 dark:group-hover:border-emerald-400/40 dark:group-hover:bg-emerald-400/10">
+                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-emerald-300 transition-colors group-hover:border-emerald-400/40 group-hover:bg-emerald-400/10">
                     <Icon className="h-4 w-4" />
                   </span>
                   <span>
-                    <span className="block text-[13px] font-bold text-slate-900 dark:text-white/90">
+                    <span className="block text-[13px] font-bold text-white/95">
                       {title}
                     </span>
-                    <span className="mt-0.5 block max-w-xs text-[11px] leading-relaxed text-slate-500 dark:text-white/50">
+                    <span className="mt-0.5 block max-w-xs text-[11px] leading-relaxed text-white/75">
                       {text}
                     </span>
                   </span>
@@ -161,63 +140,57 @@ function AuthShell({ children }: { children: React.ReactNode }) {
 
             {/* Demo Preview Cards (HbA1c + Today's doses) */}
             <div className="mt-6 grid max-w-md grid-cols-2 gap-3">
-              <div className="animate-float rounded-2xl border border-slate-200/80 bg-white/85 p-3.5 shadow-lg shadow-slate-200/60 backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.05] dark:shadow-black/25">
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-slate-500 dark:text-white/60">HbA1c</span>
-                  <BadgeCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+              <div className="animate-float rounded-2xl border border-white/10 bg-white/[0.05] p-3.5 shadow-xl shadow-black/25 backdrop-blur-xl">
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="text-[11px] font-semibold text-white/80">HbA1c</span>
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded-full border border-white/15 bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold text-white/75">
+                      Sample
+                    </span>
+                    <BadgeCheck className="h-3.5 w-3.5 text-emerald-400" />
+                  </div>
                 </div>
                 <div className="mt-1 flex items-baseline gap-1">
-                  <span className="font-display text-2xl font-black text-slate-900 dark:text-white">6.8</span>
-                  <span className="text-xs text-slate-500 dark:text-white/50">%</span>
+                  <span className="font-display text-2xl font-black">6.8</span>
+                  <span className="text-xs text-white/70">%</span>
                 </div>
-                <p className="mt-0.5 text-[10px] font-medium text-emerald-700 dark:text-emerald-300">
+                <p className="mt-0.5 text-[10px] font-medium text-emerald-300">
                   Within ADA target
                 </p>
                 <Sparkline />
               </div>
 
               <div
-                className="animate-float-soft rounded-2xl border border-slate-200/80 bg-white/85 p-3.5 shadow-lg shadow-slate-200/60 backdrop-blur-xl dark:border-white/10 dark:bg-white/[0.05] dark:shadow-black/25"
+                className="animate-float-soft rounded-2xl border border-white/10 bg-white/[0.05] p-3.5 shadow-xl shadow-black/25 backdrop-blur-xl"
                 style={{ animationDelay: "1.2s" }}
               >
-                <div className="flex items-center justify-between">
-                  <span className="text-[11px] font-semibold text-slate-500 dark:text-white/60">
+                <div className="flex items-center justify-between gap-1.5">
+                  <span className="text-[11px] font-semibold text-white/80">
                     Today&apos;s doses
                   </span>
-                  <Pill className="h-3.5 w-3.5 text-teal-600 dark:text-teal-300" />
+                  <div className="flex items-center gap-1.5">
+                    <span className="rounded-full border border-white/15 bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold text-white/75">
+                      Sample
+                    </span>
+                    <Pill className="h-3.5 w-3.5 text-teal-300" />
+                  </div>
                 </div>
                 <div className="mt-1 flex items-baseline gap-1">
-                  <span className="font-display text-2xl font-black text-slate-900 dark:text-white">3/3</span>
-                  <span className="text-xs text-slate-500 dark:text-white/50">taken</span>
+                  <span className="font-display text-2xl font-black">3/3</span>
+                  <span className="text-xs text-white/70">taken</span>
                 </div>
                 <div className="mt-2 flex gap-1.5">
                   {[0, 1, 2].map((i) => (
                     <span
                       key={i}
-                      className="h-1.5 flex-1 rounded-full bg-emerald-500/80 dark:bg-emerald-400/80"
+                      className="h-1.5 flex-1 rounded-full bg-emerald-400/80"
                     />
                   ))}
                 </div>
-                <p className="mt-2 text-[10px] font-medium text-slate-500 dark:text-white/45">
+                <p className="mt-2 text-[10px] font-medium text-white/70">
                   Adherence 100% this week
                 </p>
               </div>
-            </div>
-
-            {/* Trust Badges */}
-            <div className="mt-6 flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-slate-200/80 pt-4 text-[11px] font-medium text-slate-500 dark:border-white/10 dark:text-white/45">
-              <span className="inline-flex items-center gap-1.5">
-                <ShieldCheck className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                Row-level isolated
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <Lock className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                AES-256 at rest
-              </span>
-              <span className="inline-flex items-center gap-1.5">
-                <HeartPulse className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                Built for chronic care
-              </span>
             </div>
           </aside>
 
@@ -292,9 +265,8 @@ function AuthShell({ children }: { children: React.ReactNode }) {
         </main>
 
         {/* Footer Disclaimer */}
-        <footer className="relative z-10 px-6 pb-5 text-center text-[11px] leading-relaxed text-slate-500 dark:text-white/45">
-          Your data is encrypted and never sold. ChronicAI is not a substitute for
-          professional medical advice.
+        <footer className="relative z-10 px-6 pb-5 text-center text-[11px] leading-relaxed text-white/70">
+          ChronicAI does not replace medical advice from a doctor.
         </footer>
       </div>
     </MotionConfig>

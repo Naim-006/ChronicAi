@@ -142,10 +142,10 @@ export default function DoctorFollowUpsPage() {
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
             <Calendar className="h-6 w-6 text-emerald-600" />
-            Follow-up Tracking & Care Adherence
+            Follow-ups
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Monitor patient review intervals, track upcoming laboratory investigations, and prompt overdue patients.
+            Upcoming and overdue patient check-ins.
           </p>
         </div>
 
@@ -155,7 +155,7 @@ export default function DoctorFollowUpsPage() {
           className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
         >
           <Stethoscope className="h-3.5 w-3.5 mr-1.5" />
-          New Consultation Note
+          New prescription
         </Button>
       </div>
 
@@ -248,8 +248,8 @@ export default function DoctorFollowUpsPage() {
           <div className="rounded-2xl border border-slate-200/80 dark:border-border/60 bg-white/80 dark:bg-card/80 p-8 backdrop-blur-md">
             <EmptyState
               icon={Calendar}
-              title="No Follow-ups Found"
-              description="No follow-up review appointments match the selected filter. Schedule a follow-up date during clinical note drafting to populate this tracker."
+              title="No follow-ups yet"
+              description="Scheduled follow-ups will appear here."
             />
           </div>
         ) : (
