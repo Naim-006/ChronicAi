@@ -2,24 +2,19 @@
 
 import Link from "next/link";
 import Image from "next/image";
-import { motion, MotionConfig, useReducedMotion } from "framer-motion";
+import { usePathname } from "next/navigation";
+import { AnimatePresence, motion, MotionConfig, useReducedMotion } from "framer-motion";
 import {
   Activity,
   ArrowLeft,
   BadgeCheck,
   Bot,
   FileLock2,
-  HeartPulse,
-  Lock,
-  Moon,
   Pill,
-  ShieldCheck,
-  Sparkles,
-  Sun,
 } from "lucide-react";
-import { useTheme } from "@/context/ThemeContext";
 import { AuthSceneProvider, useAuthScene } from "@/components/auth/AuthSceneContext";
 import { DnaOrbScene } from "@/components/auth/DnaOrbScene";
+import { AuthCustomCursor } from "@/components/auth/AuthCustomCursor";
 
 const highlights = [
   {
@@ -60,13 +55,14 @@ function Sparkline() {
 }
 
 function AuthShell({ children }: { children: React.ReactNode }) {
-  const { resolvedTheme, toggleTheme } = useTheme();
+  const pathname = usePathname();
   const { isCardEngaged, roleMode, pulseKey } = useAuthScene();
   const reducedMotion = useReducedMotion();
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-[#04100d] text-white">
+        <AuthCustomCursor roleMode={roleMode} />
         {/* Ambient cosmic clinical background */}
         <div className="pointer-events-none fixed inset-0 overflow-hidden">
           <div className="animate-blob absolute -left-24 -top-24 h-96 w-96 rounded-full bg-emerald-500/20 blur-[120px]" />
@@ -260,7 +256,19 @@ function AuthShell({ children }: { children: React.ReactNode }) {
               />
             </div>
 
-            <div className="relative z-10 w-full max-w-md">{children}</div>
+            <div className="relative z-10 w-full max-w-md">
+              <AnimatePresence mode="wait">
+                <motion.div
+                  key={pathname}
+                  initial={reducedMotion ? false : { opacity: 0, y: 8, scale: 0.99 }}
+                  animate={{ opacity: 1, y: 0, scale: 1 }}
+                  exit={reducedMotion ? undefined : { opacity: 0, y: -8, scale: 0.99 }}
+                  transition={{ duration: 0.2, ease: "easeOut" }}
+                >
+                  {children}
+                </motion.div>
+              </AnimatePresence>
+            </div>
           </div>
         </main>
 
