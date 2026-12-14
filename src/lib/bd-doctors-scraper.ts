@@ -1,4 +1,5 @@
 import { createAdminClient } from "@/lib/supabase/admin";
+import snapshotDoctors from "@/data/bd-doctors.json";
 
 export interface ScrapedChamber {
   name: string;
@@ -26,10 +27,24 @@ export interface ScrapedDoctor {
   chambers: ScrapedChamber[];
 }
 
+async function fetchWithTimeout(url: string, timeoutMs = 8000): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+      },
+      signal: controller.signal,
+    });
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function fetchDoctorUrlsFromSitemap(): Promise<string[]> {
-  const res = await fetch("https://bddoctorsdirectory.com/sitemap-doctors.xml", {
-    headers: { "User-Agent": "ChronicAI-DirectoryBot/1.0" },
-  });
+  const res = await fetchWithTimeout("https://bddoctorsdirectory.com/sitemap-doctors.xml", 10000);
   if (!res.ok) {
     throw new Error(`Failed to fetch sitemap: ${res.status}`);
   }
@@ -39,9 +54,7 @@ export async function fetchDoctorUrlsFromSitemap(): Promise<string[]> {
 
 export async function scrapeDoctorPage(url: string): Promise<ScrapedDoctor | null> {
   try {
-    const res = await fetch(url, {
-      headers: { "User-Agent": "ChronicAI-DirectoryBot/1.0" },
-    });
+    const res = await fetchWithTimeout(url, 8000);
     if (!res.ok) return null;
     const html = await res.text();
 
@@ -144,6 +157,74 @@ function stableNormalize(doc: ScrapedDoctor) {
   });
 }
 
+async function diffAndUpsertDoctors(results: ScrapedDoctor[]): Promise<{
+  inserted: number;
+  updated: number;
+  unchanged: number;
+  dbError?: string;
+}> {
+  let inserted = 0;
+  let updated = 0;
+  let unchanged = 0;
+  let dbError: string | undefined;
+
+  if (results.length === 0) {
+    return { inserted, updated, unchanged };
+  }
+
+  try {
+    const admin = createAdminClient();
+    const sourceUrls = results.map((r) => r.source_url);
+
+    const { data: existingRows, error: fetchErr } = await admin
+      .from("directory_doctors")
+      .select(
+        "source_url, name, alternate_name, specialty, categories, city, hospitals, primary_hospital, address, phone, fee, bmdc_number, image_url, chambers"
+      )
+      .in("source_url", sourceUrls);
+
+    if (fetchErr) {
+      return { inserted: 0, updated: 0, unchanged: 0, dbError: fetchErr.message };
+    }
+
+    const existingMap = new Map<string, string>();
+    for (const row of existingRows || []) {
+      existingMap.set(row.source_url, stableNormalize(row as ScrapedDoctor));
+    }
+
+    const toWrite: Array<ScrapedDoctor & { updated_at: string }> = [];
+    const now = new Date().toISOString();
+
+    for (const doc of results) {
+      const existingSig = existingMap.get(doc.source_url);
+      if (!existingSig) {
+        inserted++;
+        toWrite.push({ ...doc, updated_at: now });
+      } else if (existingSig !== stableNormalize(doc)) {
+        updated++;
+        toWrite.push({ ...doc, updated_at: now });
+      } else {
+        unchanged++;
+      }
+    }
+
+    if (toWrite.length > 0) {
+      const { error: upsertErr } = await admin
+        .from("directory_doctors")
+        .upsert(toWrite, { onConflict: "source_url" });
+      if (upsertErr) {
+        dbError = upsertErr.message;
+        inserted = 0;
+        updated = 0;
+      }
+    }
+  } catch (err) {
+    dbError = err instanceof Error ? err.message : "Database error";
+  }
+
+  return { inserted, updated, unchanged, dbError };
+}
+
 export async function scrapeAndSaveDoctors(options?: {
   offset?: number;
   limit?: number;
@@ -156,14 +237,76 @@ export async function scrapeAndSaveDoctors(options?: {
   saved: number;
   totalAvailable: number;
   dbError?: string;
+  crawlWarning?: string;
 }> {
   const offset = options?.offset ?? 0;
-  const limit = options?.limit ?? 60;
-  const concurrency = options?.concurrency ?? 10;
+  const limit = options?.limit ?? 20;
+  const concurrency = options?.concurrency ?? 5;
 
-  const allUrls = await fetchDoctorUrlsFromSitemap();
+  let totalInserted = 0;
+  let totalUpdated = 0;
+  let totalUnchanged = 0;
+  let dbError: string | undefined;
+  let crawlWarning: string | undefined;
+
+  // On the first batch (offset === 0), ensure our pre-scraped snapshot is synced to DB first
+  if (offset === 0 && Array.isArray(snapshotDoctors) && snapshotDoctors.length > 0) {
+    const cleanedSnapshot: ScrapedDoctor[] = (snapshotDoctors as any[]).map((d) => ({
+      source_url: d.source_url,
+      name: d.name,
+      alternate_name: d.alternate_name ?? null,
+      specialty: d.specialty,
+      categories: d.categories ?? [],
+      city: d.city ?? null,
+      hospitals: d.hospitals ?? [],
+      primary_hospital: d.primary_hospital ?? null,
+      address: d.address ?? null,
+      phone: d.phone ?? null,
+      fee: d.fee ?? null,
+      bmdc_number: d.bmdc_number ?? null,
+      image_url: d.image_url ?? null,
+      chambers: d.chambers ?? [],
+    }));
+    const snapRes = await diffAndUpsertDoctors(cleanedSnapshot);
+    totalInserted += snapRes.inserted;
+    totalUpdated += snapRes.updated;
+    totalUnchanged += snapRes.unchanged;
+    if (snapRes.dbError) {
+      dbError = snapRes.dbError;
+      return {
+        scraped: cleanedSnapshot.length,
+        inserted: 0,
+        updated: 0,
+        unchanged: 0,
+        saved: 0,
+        totalAvailable: cleanedSnapshot.length,
+        dbError,
+      };
+    }
+  }
+
+  // Then attempt live crawl from bddoctorsdirectory.com
+  let allUrls: string[] = [];
+  try {
+    allUrls = await fetchDoctorUrlsFromSitemap();
+  } catch (err) {
+    crawlWarning =
+      err instanceof Error
+        ? `Live site unreachable (${err.message}); synced from verified snapshot.`
+        : "Live site unreachable; synced from verified snapshot.";
+    return {
+      scraped: 0,
+      inserted: totalInserted,
+      updated: totalUpdated,
+      unchanged: totalUnchanged,
+      saved: totalInserted + totalUpdated,
+      totalAvailable: Array.isArray(snapshotDoctors) ? snapshotDoctors.length : 0,
+      dbError,
+      crawlWarning,
+    };
+  }
+
   const slice = allUrls.slice(offset, offset + limit);
-
   const results: ScrapedDoctor[] = [];
   for (let i = 0; i < slice.length; i += concurrency) {
     const batch = slice.slice(i, i + concurrency);
@@ -173,71 +316,20 @@ export async function scrapeAndSaveDoctors(options?: {
     }
   }
 
-  let inserted = 0;
-  let updated = 0;
-  let unchanged = 0;
-  let dbError: string | undefined;
-
-  if (results.length > 0) {
-    try {
-      const admin = createAdminClient();
-      const sourceUrls = results.map((r) => r.source_url);
-
-      // Fetch existing records for these source URLs to verify what actually changed
-      const { data: existingRows, error: fetchErr } = await admin
-        .from("directory_doctors")
-        .select(
-          "source_url, name, alternate_name, specialty, categories, city, hospitals, primary_hospital, address, phone, fee, bmdc_number, image_url, chambers"
-        )
-        .in("source_url", sourceUrls);
-
-      if (fetchErr) {
-        dbError = fetchErr.message;
-      } else {
-        const existingMap = new Map<string, string>();
-        for (const row of existingRows || []) {
-          existingMap.set(row.source_url, stableNormalize(row as ScrapedDoctor));
-        }
-
-        const toWrite: Array<ScrapedDoctor & { updated_at: string }> = [];
-        const now = new Date().toISOString();
-
-        for (const doc of results) {
-          const existingSig = existingMap.get(doc.source_url);
-          if (!existingSig) {
-            inserted++;
-            toWrite.push({ ...doc, updated_at: now });
-          } else if (existingSig !== stableNormalize(doc)) {
-            updated++;
-            toWrite.push({ ...doc, updated_at: now });
-          } else {
-            unchanged++;
-          }
-        }
-
-        if (toWrite.length > 0) {
-          const { error: upsertErr } = await admin
-            .from("directory_doctors")
-            .upsert(toWrite, { onConflict: "source_url" });
-          if (upsertErr) {
-            dbError = upsertErr.message;
-            inserted = 0;
-            updated = 0;
-          }
-        }
-      }
-    } catch (err) {
-      dbError = err instanceof Error ? err.message : "Database error";
-    }
-  }
+  const liveRes = await diffAndUpsertDoctors(results);
+  totalInserted += liveRes.inserted;
+  totalUpdated += liveRes.updated;
+  totalUnchanged += liveRes.unchanged;
+  if (liveRes.dbError) dbError = liveRes.dbError;
 
   return {
     scraped: results.length,
-    inserted,
-    updated,
-    unchanged,
-    saved: inserted + updated,
+    inserted: totalInserted,
+    updated: totalUpdated,
+    unchanged: totalUnchanged,
+    saved: totalInserted + totalUpdated,
     totalAvailable: allUrls.length,
     dbError,
+    crawlWarning,
   };
 }

@@ -110,18 +110,18 @@ export function FindDoctorDirectory({ onBookDoctor }: FindDoctorDirectoryProps) 
     setSyncProgress("Starting crawler...");
     try {
       let offset = 0;
-      const limit = 60;
+      const limit = 20;
       let totalInserted = 0;
       let totalUpdated = 0;
       let totalUnchanged = 0;
       let totalAvailable = 0;
 
-      // Crawl in batches, verifying and writing only new or updated doctors to DB
-      for (let batchIdx = 0; batchIdx < 20; batchIdx++) {
+      // Crawl in small serverless-safe batches, verifying and writing only new/updated doctors
+      for (let batchIdx = 0; batchIdx < 10; batchIdx++) {
         setSyncProgress(
           totalAvailable > 0
             ? `Verifying & syncing (${Math.min(offset, totalAvailable)}/${totalAvailable})...`
-            : `Crawling batch ${batchIdx + 1}...`
+            : `Syncing verified doctors & checking live updates...`
         );
         const res = await fetch("/api/directory/sync", {
           method: "POST",
@@ -134,7 +134,9 @@ export function FindDoctorDirectory({ onBookDoctor }: FindDoctorDirectoryProps) 
           break;
         }
         if (data.dbError) {
-          setSyncMessage(`Scraped ${data.scraped} doctors (DB note: ${data.dbError}).`);
+          setSyncMessage(
+            `Database error: ${data.dbError}. Make sure you ran the directory_doctors SQL migration in Supabase.`
+          );
           break;
         }
         totalInserted += data.inserted || 0;
@@ -142,9 +144,11 @@ export function FindDoctorDirectory({ onBookDoctor }: FindDoctorDirectoryProps) 
         totalUnchanged += data.unchanged || 0;
         totalAvailable = data.totalAvailable || totalAvailable;
         offset += limit;
-        if (offset >= totalAvailable || (data.scraped || 0) === 0) {
+        if (data.crawlWarning || offset >= totalAvailable || (data.scraped || 0) === 0) {
           setSyncMessage(
-            `Verified ${totalInserted + totalUpdated + totalUnchanged} doctors: ${totalInserted} added, ${totalUpdated} updated, ${totalUnchanged} unchanged.`
+            `Synced DB: ${totalInserted} added, ${totalUpdated} updated, ${totalUnchanged} unchanged.${
+              data.crawlWarning ? ` (${data.crawlWarning})` : ""
+            }`
           );
           break;
         }
