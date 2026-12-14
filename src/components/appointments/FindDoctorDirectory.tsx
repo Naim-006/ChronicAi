@@ -1,0 +1,387 @@
+"use client";
+
+import React, { useCallback, useEffect, useState } from "react";
+import {
+  Building2,
+  CalendarPlus,
+  ChevronLeft,
+  ChevronRight,
+  Loader2,
+  MapPin,
+  Phone,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Stethoscope,
+  X,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+
+export interface DirectoryDoctor {
+  id: string;
+  source_url: string;
+  name: string;
+  alternate_name: string | null;
+  specialty: string;
+  categories: string[];
+  city: string | null;
+  hospitals: string[];
+  primary_hospital: string | null;
+  address: string | null;
+  phone: string | null;
+  fee: string | null;
+  bmdc_number: string | null;
+  image_url: string | null;
+}
+
+interface FindDoctorDirectoryProps {
+  onBookDoctor: (doctor: DirectoryDoctor) => void;
+}
+
+export function FindDoctorDirectory({ onBookDoctor }: FindDoctorDirectoryProps) {
+  const [doctors, setDoctors] = useState<DirectoryDoctor[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [syncing, setSyncing] = useState(false);
+  const [syncMessage, setSyncMessage] = useState<string | null>(null);
+
+  const [q, setQ] = useState("");
+  const [city, setCity] = useState("");
+  const [specialty, setSpecialty] = useState("");
+  const [hospital, setHospital] = useState("");
+  const [page, setPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const [totalPages, setTotalPages] = useState(1);
+
+  const [cities, setCities] = useState<string[]>([]);
+  const [specialties, setSpecialties] = useState<string[]>([]);
+  const [hospitals, setHospitals] = useState<string[]>([]);
+
+  const fetchDoctors = useCallback(async () => {
+    setLoading(true);
+    try {
+      const params = new URLSearchParams();
+      if (q.trim()) params.set("q", q.trim());
+      if (city) params.set("city", city);
+      if (specialty) params.set("specialty", specialty);
+      if (hospital) params.set("hospital", hospital);
+      params.set("page", String(page));
+      params.set("limit", "12");
+
+      const res = await fetch(`/api/directory/doctors?${params.toString()}`);
+      const data = await res.json();
+      if (res.ok) {
+        setDoctors(data.doctors || []);
+        setTotal(data.total || 0);
+        setTotalPages(data.totalPages || 1);
+        if (data.filters) {
+          setCities(data.filters.cities || []);
+          setSpecialties(data.filters.specialties || []);
+          setHospitals(data.filters.hospitals || []);
+        }
+      }
+    } finally {
+      setLoading(false);
+    }
+  }, [q, city, specialty, hospital, page]);
+
+  useEffect(() => {
+    const timer = setTimeout(fetchDoctors, 200);
+    return () => clearTimeout(timer);
+  }, [fetchDoctors]);
+
+  const handleSync = async () => {
+    setSyncing(true);
+    setSyncMessage(null);
+    try {
+      const res = await fetch("/api/directory/sync", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ offset: 0, limit: 50 }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setSyncMessage(data?.error || "Sync failed.");
+      } else if (data.dbError) {
+        setSyncMessage(`Scraped ${data.scraped} doctors (DB note: ${data.dbError}).`);
+      } else {
+        setSyncMessage(`Synced ${data.saved} doctors from bddoctorsdirectory.com.`);
+        await fetchDoctors();
+      }
+    } catch {
+      setSyncMessage("Could not sync directory.");
+    } finally {
+      setSyncing(false);
+    }
+  };
+
+  const clearFilters = () => {
+    setQ("");
+    setCity("");
+    setSpecialty("");
+    setHospital("");
+    setPage(1);
+  };
+
+  const hasFilters = Boolean(q || city || specialty || hospital);
+
+  return (
+    <div className="space-y-4">
+      {/* Search & Filter Panel */}
+      <div className="soft-card space-y-3 p-4 sm:p-5">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h2 className="text-sm font-extrabold text-[var(--foreground)]">
+              Find a Specialist Doctor
+            </h2>
+            <p className="text-xs text-[var(--muted-foreground)]">
+              Search verified doctors across Bangladesh by location, specialty, or hospital.
+            </p>
+          </div>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={handleSync}
+            disabled={syncing}
+            className="cursor-pointer self-start rounded-xl text-xs font-semibold sm:self-auto"
+          >
+            {syncing ? (
+              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+            ) : (
+              <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
+            )}
+            {syncing ? "Crawling…" : "Sync Directory"}
+          </Button>
+        </div>
+
+        {syncMessage && (
+          <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
+            {syncMessage}
+          </p>
+        )}
+
+        {/* Search Input */}
+        <div className="relative">
+          <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted-foreground)]" />
+          <Input
+            type="search"
+            placeholder="Search by doctor name, specialty, hospital, or area…"
+            value={q}
+            onChange={(e) => {
+              setQ(e.target.value);
+              setPage(1);
+            }}
+            className="pl-10"
+          />
+        </div>
+
+        {/* Multi-Filter Row */}
+        <div className="grid gap-2.5 sm:grid-cols-3">
+          <select
+            aria-label="Filter by location"
+            value={city}
+            onChange={(e) => {
+              setCity(e.target.value);
+              setPage(1);
+            }}
+            className="h-10 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium text-[var(--foreground)] dark:bg-[var(--card)]"
+          >
+            <option value="">All Locations ({cities.length})</option>
+            {cities.map((c) => (
+              <option key={c} value={c}>
+                {c}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by specialty"
+            value={specialty}
+            onChange={(e) => {
+              setSpecialty(e.target.value);
+              setPage(1);
+            }}
+            className="h-10 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium text-[var(--foreground)] dark:bg-[var(--card)]"
+          >
+            <option value="">All Specialties ({specialties.length})</option>
+            {specialties.map((s) => (
+              <option key={s} value={s}>
+                {s}
+              </option>
+            ))}
+          </select>
+
+          <select
+            aria-label="Filter by hospital"
+            value={hospital}
+            onChange={(e) => {
+              setHospital(e.target.value);
+              setPage(1);
+            }}
+            className="h-10 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium text-[var(--foreground)] dark:bg-[var(--card)]"
+          >
+            <option value="">All Hospitals ({hospitals.length})</option>
+            {hospitals.map((h) => (
+              <option key={h} value={h}>
+                {h}
+              </option>
+            ))}
+          </select>
+        </div>
+
+        <div className="flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+          <span>
+            Showing <strong>{doctors.length}</strong> of <strong>{total}</strong> doctors
+          </span>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={clearFilters}
+              className="inline-flex cursor-pointer items-center gap-1 font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
+            >
+              <X className="h-3 w-3" />
+              Clear filters
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Doctor Cards Grid */}
+      {loading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-7 w-7 animate-spin text-emerald-600" />
+        </div>
+      ) : doctors.length === 0 ? (
+        <div className="soft-card py-12 text-center">
+          <Stethoscope className="mx-auto mb-2 h-8 w-8 text-[var(--muted-foreground)]" />
+          <p className="text-sm font-bold text-[var(--foreground)]">No doctors match your filters</p>
+          <p className="mt-1 text-xs text-[var(--muted-foreground)]">
+            Try clearing a filter or searching a different specialty or hospital.
+          </p>
+        </div>
+      ) : (
+        <div className="grid gap-3.5 sm:grid-cols-2 lg:grid-cols-3">
+          {doctors.map((doc) => {
+            const initials = doc.name
+              .replace(/^(Prof\.|Professor|Dr\.|Assoc\.|Asst\.)\s+/gi, "")
+              .split(" ")
+              .map((n) => n[0])
+              .join("")
+              .slice(0, 2)
+              .toUpperCase();
+
+            return (
+              <article
+                key={doc.id || doc.source_url}
+                className="soft-card flex flex-col justify-between gap-3.5 p-4 transition-all hover:border-emerald-300 dark:hover:border-emerald-700"
+              >
+                <div className="space-y-2.5">
+                  <div className="flex items-start gap-3">
+                    <div className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-xs font-extrabold text-white">
+                      {doc.image_url ? (
+                        <img src={doc.image_url} alt={doc.name} className="h-full w-full object-cover" />
+                      ) : (
+                        initials || "DR"
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <h3 className="line-clamp-2 text-sm font-extrabold text-[var(--foreground)]">
+                        {doc.name}
+                      </h3>
+                      <p className="mt-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
+                        {doc.specialty}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="space-y-1 text-[11px] text-[var(--muted-foreground)]">
+                    {doc.primary_hospital && (
+                      <p className="flex items-start gap-1.5">
+                        <Building2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                        <span className="line-clamp-1 font-medium text-[var(--foreground)]">
+                          {doc.primary_hospital}
+                        </span>
+                      </p>
+                    )}
+                    {(doc.city || doc.address) && (
+                      <p className="flex items-start gap-1.5">
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0 text-slate-400" />
+                        <span className="line-clamp-2">
+                          {doc.city ? `${doc.city}${doc.address ? ` · ${doc.address}` : ""}` : doc.address}
+                        </span>
+                      </p>
+                    )}
+                    {doc.phone && (
+                      <p className="flex items-center gap-1.5">
+                        <Phone className="h-3.5 w-3.5 shrink-0 text-slate-400" />
+                        <span className="truncate">{doc.phone}</span>
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex items-center justify-between gap-2 border-t border-[var(--border)]/80 pt-3">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    {doc.fee && (
+                      <span className="rounded-lg bg-emerald-50 px-2 py-0.5 text-[10px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                        {doc.fee}
+                      </span>
+                    )}
+                    {doc.bmdc_number && (
+                      <span className="inline-flex items-center gap-1 rounded-lg bg-slate-100 px-2 py-0.5 font-mono text-[10px] font-semibold text-slate-600 dark:bg-slate-800 dark:text-slate-300">
+                        <ShieldCheck className="h-3 w-3 text-emerald-500" />
+                        {doc.bmdc_number}
+                      </span>
+                    )}
+                  </div>
+
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => onBookDoctor(doc)}
+                    className="cursor-pointer rounded-xl bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700"
+                  >
+                    <CalendarPlus className="mr-1.5 h-3.5 w-3.5" />
+                    Book
+                  </Button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Pagination */}
+      {totalPages > 1 && (
+        <div className="flex items-center justify-center gap-2 pt-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+            className="rounded-xl text-xs"
+          >
+            <ChevronLeft className="h-4 w-4" />
+            Prev
+          </Button>
+          <span className="text-xs font-semibold text-[var(--muted-foreground)]">
+            Page {page} of {totalPages}
+          </span>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+            className="rounded-xl text-xs"
+          >
+            Next
+            <ChevronRight className="h-4 w-4" />
+          </Button>
+        </div>
+      )}
+    </div>
+  );
+}

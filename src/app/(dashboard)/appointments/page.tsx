@@ -37,11 +37,13 @@ import {
   deleteAppointment,
 } from "@/lib/supabase/services/appointments";
 import { useRealtimeTables } from "@/hooks/useRealtime";
+import { FindDoctorDirectory, DirectoryDoctor } from "@/components/appointments/FindDoctorDirectory";
 
 export default function AppointmentsPage() {
   const { effectiveUserId } = useAuth();
   const [appointments, setAppointments] = useState<Appointment[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [portalMode, setPortalMode] = useState<"find" | "appointments">("find");
   const [activeTab, setActiveTab] = useState<"today" | "all" | "past">("today");
   const [search, setSearch] = useState("");
   const [showAddModal, setShowAddModal] = useState(false);
@@ -271,12 +273,20 @@ export default function AppointmentsPage() {
     return matchesSearch;
   });
 
+  const handleBookFromDirectory = (doc: DirectoryDoctor) => {
+    setDocName(doc.name);
+    setSpecialty(doc.specialty);
+    setLoc(doc.primary_hospital || doc.address || doc.city || "");
+    setReason("Specialist consultation");
+    setShowAddModal(true);
+  };
+
   const upcomingCount = appointments.filter((a) => a.status === "upcoming").length;
 
   return (
     <div className="space-y-5">
       <PageHeader
-        title="Appointments"
+        title="Find Doctor & Appointments"
         actions={
           <Button onClick={() => setShowAddModal(true)} size="sm">
             <Plus className="h-3.5 w-3.5" />
@@ -285,6 +295,34 @@ export default function AppointmentsPage() {
         }
         className="lg:mb-2"
       />
+
+      {/* Top Mode Switcher: Find Doctor vs My Appointments */}
+      <div className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-1 sm:max-w-md">
+        <button
+          type="button"
+          onClick={() => setPortalMode("find")}
+          className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition-all ${
+            portalMode === "find"
+              ? "bg-emerald-600 text-white shadow-xs"
+              : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+          }`}
+        >
+          <Search className="h-3.5 w-3.5" />
+          Find a Doctor
+        </button>
+        <button
+          type="button"
+          onClick={() => setPortalMode("appointments")}
+          className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition-all ${
+            portalMode === "appointments"
+              ? "bg-emerald-600 text-white shadow-xs"
+              : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+          }`}
+        >
+          <Calendar className="h-3.5 w-3.5" />
+          My Appointments ({upcomingCount})
+        </button>
+      </div>
 
       {notification && (
         <div className="flex items-center justify-between gap-3 rounded-2xl border border-emerald-200 bg-emerald-50 dark:bg-emerald-950/60 dark:border-emerald-800 p-3.5 text-xs font-bold text-emerald-900 dark:text-emerald-300 shadow-sm animate-in fade-in">
@@ -302,7 +340,11 @@ export default function AppointmentsPage() {
         </div>
       )}
 
-      {/* Forest hero with tabs — desktop softens to a card strip */}
+      {portalMode === "find" ? (
+        <FindDoctorDirectory onBookDoctor={handleBookFromDirectory} />
+      ) : (
+        <>
+          {/* Forest hero with tabs — desktop softens to a card strip */}
       <section className="soft-card overflow-hidden p-0">
         <div className="forest-surface px-5 py-4 sm:px-6">
           <div className="flex items-center gap-1 overflow-x-auto hide-scrollbar">
@@ -507,6 +549,8 @@ export default function AppointmentsPage() {
           ))
         )}
       </div>
+        </>
+      )}
 
       {showAddModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/40 p-4 backdrop-blur-sm">
