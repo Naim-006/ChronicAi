@@ -702,6 +702,27 @@ export type Database = {
         };
         Relationships: [];
       };
+      accounts: {
+        Row: {
+          user_id: string;
+          account_type: "patient" | "doctor";
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          account_type?: "patient" | "doctor";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          user_id?: string;
+          account_type?: "patient" | "doctor";
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       doctor_profiles: {
         Row: {
           id: string;
@@ -711,9 +732,12 @@ export type Database = {
           specialty: string;
           qualifications: string | null;
           chamber_info: Json;
-          verification_status: "pending" | "verified" | "suspended";
+          verification_status: "pending" | "verified" | "rejected" | "suspended";
           is_active: boolean;
           verified_at: string | null;
+          rejection_reason: string | null;
+          reviewed_at: string | null;
+          reviewed_by: string | null;
           created_at: string;
         };
         Insert: {
@@ -724,9 +748,12 @@ export type Database = {
           specialty: string;
           qualifications?: string | null;
           chamber_info?: Json;
-          verification_status?: "pending" | "verified" | "suspended";
+          verification_status?: "pending" | "verified" | "rejected" | "suspended";
           is_active?: boolean;
           verified_at?: string | null;
+          rejection_reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
           created_at?: string;
         };
         Update: {
@@ -737,9 +764,12 @@ export type Database = {
           specialty?: string;
           qualifications?: string | null;
           chamber_info?: Json;
-          verification_status?: "pending" | "verified" | "suspended";
+          verification_status?: "pending" | "verified" | "rejected" | "suspended";
           is_active?: boolean;
           verified_at?: string | null;
+          rejection_reason?: string | null;
+          reviewed_at?: string | null;
+          reviewed_by?: string | null;
           created_at?: string;
         };
         Relationships: [];
