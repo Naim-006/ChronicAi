@@ -43,16 +43,23 @@ interface DoctorNavItem {
 
 const doctorNavSections: { title: string; items: DoctorNavItem[] }[] = [
   {
-    title: "Doctor Portal",
+    title: "Clinical Core",
     items: [
-      { name: "Scan & View", href: "/doctor/dashboard", icon: Home },
-      { name: "History", href: "/doctor/patients", icon: FolderHeart },
+      { name: "Doctor Dashboard", href: "/doctor/dashboard", icon: Home },
+      {
+        name: "Live Queue",
+        href: "/doctor/queue",
+        icon: Users,
+        badge: "Live",
+      },
     ],
   },
   {
-    title: "Account",
+    title: "Care & Records",
     items: [
-      { name: "Profile & BMDC", href: "/doctor/profile", icon: BadgeCheck },
+      { name: "Patients", href: "/doctor/patients", icon: FolderHeart },
+      { name: "Prescriptions", href: "/doctor/consultations", icon: FileText },
+      { name: "Follow-ups", href: "/doctor/follow-ups", icon: Calendar },
     ],
   },
 ];
@@ -132,20 +139,7 @@ export function DoctorNavRail() {
     };
   }, []);
 
-  const getLocalizedName = (href: string, fallback: string) => {
-    switch (href) {
-      case "/doctor/dashboard":
-        return t("doctor.nav.dashboard", fallback);
-      case "/doctor/queue":
-        return t("doctor.nav.queue", fallback);
-      case "/doctor/consultations":
-        return t("doctor.nav.consultations", fallback);
-      case "/doctor/follow-ups":
-        return t("doctor.nav.followups", fallback);
-      default:
-        return fallback;
-    }
-  };
+  const getLocalizedName = (_href: string, fallback: string) => fallback;
 
   let itemStaggerIndex = 0;
 
@@ -224,7 +218,6 @@ export function DoctorNavRail() {
                     <span className="rounded-md border border-emerald-300/50 bg-emerald-100/80 px-1.5 py-0.2 text-[9px] font-extrabold uppercase tracking-[0.16em] text-emerald-700 dark:border-emerald-600/40 dark:bg-emerald-950/80 dark:text-emerald-300">
                       CLINICAL
                     </span>
-                    <span className="text-[9px] font-semibold text-slate-400">MD</span>
                   </div>
                 </motion.div>
               )}
@@ -259,14 +252,6 @@ export function DoctorNavRail() {
 
             {doctorNavSections.map((section) => (
               <div key={section.title}>
-                {!isCollapsed && (
-                  <div className="mb-1 px-2.5">
-                    <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                      {section.title}
-                    </span>
-                  </div>
-                )}
-
                 <div className="space-y-0.5">
                   {section.items.map((item) => {
                     const staggerDelay = reducedMotion ? 0 : itemStaggerIndex * 0.03;
@@ -399,8 +384,54 @@ export function DoctorNavRail() {
             ))}
           </div>
 
-          {/* Pinned Footer Block: Doctor Profile Card */}
+          {/* Pinned Footer Block: Portal Switch + Doctor Profile Card */}
           <div className="mt-auto shrink-0 border-t border-slate-200/60 dark:border-white/[0.06] p-3 space-y-2">
+            {/* Segmented Toggle: Doctor | Patient with sliding thumb */}
+            {!isCollapsed ? (
+              <div
+                role="group"
+                aria-label="Portal Switch"
+                className="relative grid grid-cols-2 gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1 dark:border-white/[0.08] dark:bg-white/[0.03]"
+              >
+                <button
+                  type="button"
+                  aria-pressed="true"
+                  className="relative z-10 flex h-7 items-center justify-center gap-1.5 rounded-lg text-[11px] font-bold text-emerald-700 dark:text-emerald-300"
+                >
+                  <motion.span
+                    layoutId="portal-switch-thumb"
+                    transition={{
+                      type: "spring",
+                      stiffness: 450,
+                      damping: 35,
+                      duration: reducedMotion ? 0 : undefined,
+                    }}
+                    className="absolute inset-0 -z-10 rounded-lg bg-emerald-500/15 ring-1 ring-emerald-500/30 dark:bg-[#0c2924]"
+                  />
+                  <Stethoscope className="h-3 w-3" />
+                  Doctor
+                </button>
+                <button
+                  type="button"
+                  aria-pressed="false"
+                  onClick={() => router.push("/dashboard")}
+                  className="relative z-10 flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-[11px] font-semibold text-slate-600 transition-colors duration-150 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400/70 dark:text-slate-400 dark:hover:text-purple-300"
+                >
+                  <UserRound className="h-3 w-3" />
+                  Patient
+                </button>
+              </div>
+            ) : (
+              <Link
+                href="/dashboard"
+                title="Switch to Patient Mode"
+                aria-label="Switch to Patient Mode"
+                className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-100/70 text-slate-600 transition-colors duration-150 hover:border-purple-400/50 hover:text-purple-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400/70 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-400 dark:hover:text-purple-300"
+              >
+                <ArrowLeftRight className="h-4 w-4" />
+              </Link>
+            )}
+
             {/* Doctor Card + Popover */}
             <div ref={profilePopoverRef} className="relative">
               <AnimatePresence>

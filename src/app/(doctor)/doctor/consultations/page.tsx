@@ -435,12 +435,12 @@ function ConsultationsContent() {
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white flex items-center gap-2">
             <Stethoscope className="h-6 w-6 text-emerald-600" />
-            {mode === "writer" ? "Consultation Note & E-Prescription" : "Consultation History & E-Prescriptions"}
+            {mode === "writer" ? "New prescription" : "Prescriptions"}
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
             {mode === "writer"
-              ? "Draft structured clinical observations, cross-check allergens, prescribe medications, and sync directly to patient app."
-              : "Past patient consultations, prescribed regimens, and printable electronic prescription records."}
+              ? "Write notes and prescribe medicines."
+              : "Past notes and prescriptions."}
           </p>
         </div>
 
@@ -454,7 +454,7 @@ function ConsultationsContent() {
             className="bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm"
           >
             <Plus className="h-3.5 w-3.5 mr-1" />
-            New Consultation Note
+            New prescription
           </Button>
         ) : (
           <Button
@@ -467,7 +467,7 @@ function ConsultationsContent() {
             className="text-slate-600 dark:text-slate-300"
           >
             <ArrowLeft className="h-3.5 w-3.5 mr-1" />
-            Back to Consultations
+            Back
           </Button>
         )}
       </div>
@@ -526,9 +526,9 @@ function ConsultationsContent() {
             <div className="rounded-2xl border border-slate-200/80 dark:border-border/60 bg-white/80 dark:bg-card/80 p-8 backdrop-blur-md">
               <EmptyState
                 icon={FileText}
-                title="No Recorded Consultations"
-                description="Completed patient consultation notes and published e-prescriptions will be archived here. Call a patient from the queue or click 'New Consultation Note' to begin."
-                actionLabel="Draft First Note"
+                title="No prescriptions yet"
+                description="Prescriptions you write will appear here."
+                actionLabel="New prescription"
                 onAction={() => setMode("writer")}
               />
             </div>
