@@ -22,7 +22,15 @@ const SPECIALTIES = [
 
 export default function DoctorRegisterPage() {
   const router = useRouter();
-  const { user, profile, isDoctor, isPendingDoctor, refreshDoctorProfile } = useAuth();
+  const {
+    user,
+    profile,
+    accountType,
+    isDoctor,
+    hasDoctorApplication,
+    refreshDoctorProfile,
+    signOut,
+  } = useAuth();
 
   const [fullName, setFullName] = useState(
     profile?.full_name ? `Dr. ${profile.full_name.replace(/^Dr\.\s*/i, "")}` : "Dr. "
@@ -36,12 +44,51 @@ export default function DoctorRegisterPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // If already registered or verified
+  // A patient account can never become a doctor. Show why, and point them to
+  // creating a separate doctor account instead of silently redirecting.
+  if (accountType === "patient") {
+    return (
+      <div className="mx-auto max-w-lg py-12 sm:py-20">
+        <div className="rounded-3xl border border-amber-200/80 bg-white/90 p-8 text-center shadow-xl backdrop-blur-xl dark:border-amber-900/50 dark:bg-card/90 dark:shadow-black/30">
+          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-amber-100 text-amber-600 dark:bg-amber-950/80 dark:text-amber-400">
+            <ShieldCheck className="h-7 w-7" />
+          </div>
+          <h1 className="mt-4 text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
+            This is a patient account
+          </h1>
+          <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-slate-500 dark:text-slate-400">
+            Doctor accounts are completely separate from patient accounts. An email can only
+            belong to one account type, so you&apos;ll need a separate doctor account with a
+            different email address.
+          </p>
+          <div className="mt-6 flex flex-col items-center justify-center gap-2 sm:flex-row">
+            <Link
+              href={`/auth/signout?next=${encodeURIComponent("/signup?role=doctor")}`}
+              className="w-full sm:w-auto"
+            >
+              <Button className="w-full rounded-xl bg-emerald-600 text-white hover:bg-emerald-700">
+                <Stethoscope className="mr-1.5 h-4 w-4" />
+                Sign out &amp; create doctor account
+              </Button>
+            </Link>
+            <Link href="/dashboard" className="w-full sm:w-auto">
+              <Button variant="outline" className="w-full rounded-xl">
+                <ArrowLeft className="mr-1.5 h-4 w-4" />
+                Back to patient dashboard
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // If already applied or verified, move them to the correct stage.
   if (isDoctor) {
     router.push("/doctor/dashboard");
     return null;
   }
-  if (isPendingDoctor) {
+  if (hasDoctorApplication) {
     router.push("/doctor/pending");
     return null;
   }
@@ -81,7 +128,18 @@ export default function DoctorRegisterPage() {
 
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(json.error || "Failed to register doctor profile");
+        const raw = String(json.error || "");
+        if (/bmdc_number/i.test(raw) && /(unique|duplicate)/i.test(raw)) {
+          throw new Error(
+            "A doctor with this BMDC registration number already exists. Sign in to that doctor account instead."
+          );
+        }
+        if (/doctor_account_required/i.test(raw)) {
+          throw new Error(
+            "Only doctor accounts can register. Please create a doctor account first."
+          );
+        }
+        throw new Error(raw || "Failed to register doctor profile");
       }
 
       await refreshDoctorProfile();
@@ -96,13 +154,14 @@ export default function DoctorRegisterPage() {
   return (
     <div className="mx-auto max-w-2xl py-6 sm:py-10">
       <div className="mb-6 flex items-center justify-between">
-        <Link
-          href="/dashboard"
-          className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800 dark:hover:text-white transition-colors"
+        <button
+          type="button"
+          onClick={signOut}
+          className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 transition-colors hover:text-slate-800 dark:hover:text-white"
         >
           <ArrowLeft className="h-4 w-4" />
-          Back to Patient Portal
-        </Link>
+          Sign out
+        </button>
         <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
           ChronicAI Clinical
         </span>

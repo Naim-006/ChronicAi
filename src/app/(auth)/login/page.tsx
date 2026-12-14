@@ -3,11 +3,22 @@
 import { useState, Suspense, useEffect } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
-import { Eye, EyeOff, Loader2, Lock, Mail } from "lucide-react";
+import {
+  AlertCircle,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Mail,
+  ShieldCheck,
+  Stethoscope,
+  UserRound,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -35,6 +46,49 @@ function GoogleIcon({ className }: { className?: string }) {
 const JUDGE_EMAIL = "mrnaim.cse@gmail.com";
 const JUDGE_PASSWORD = "w3w423dd3";
 
+function RoleSwitch({
+  isDoctor,
+  onChange,
+}: {
+  isDoctor: boolean;
+  onChange: (mode: "patient" | "doctor") => void;
+}) {
+  const options = [
+    { id: "patient" as const, label: "Patient", icon: UserRound },
+    { id: "doctor" as const, label: "Doctor", icon: Stethoscope },
+  ];
+
+  return (
+    <div
+      role="tablist"
+      aria-label="Choose sign-in type"
+      className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--secondary)] p-1"
+    >
+      {options.map(({ id, label, icon: Icon }) => {
+        const active = id === "doctor" ? isDoctor : !isDoctor;
+        return (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(id)}
+            className={cn(
+              "flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition-all duration-200",
+              active
+                ? "bg-[var(--card)] text-emerald-700 shadow-sm ring-1 ring-black/5 dark:text-emerald-300 dark:ring-white/10"
+                : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+            )}
+          >
+            <Icon className="h-3.5 w-3.5" />
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -45,14 +99,39 @@ function LoginForm() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [judgeMode, setJudgeMode] = useState(false);
+  const [capsLock, setCapsLock] = useState(false);
 
   const configured = isSupabaseConfigured();
 
+  // Only allow same-origin, absolute-path redirects (e.g. /doctor/dashboard)
+  const requestedRedirect = searchParams.get("redirectTo");
+  const safeRedirect =
+    requestedRedirect && requestedRedirect.startsWith("/") && !requestedRedirect.startsWith("//")
+      ? requestedRedirect
+      : null;
+  const isDoctorLogin = safeRedirect?.startsWith("/doctor") ?? false;
+
   useEffect(() => {
-    if (searchParams.get("error") === "oauth_failed") {
-      setError("Google authentication could not be completed. Please try again or sign in with your email.");
+    const err = searchParams.get("error");
+    if (err === "oauth_failed") {
+      setError(
+        "Google sign-in could not be completed. Please try again, or use email and password."
+      );
+    } else if (err === "account_exists") {
+      setError(
+        "An account with this email already exists. Sign in with the original method for that account. If you need a doctor account, use a different email."
+      );
     }
   }, [searchParams]);
+
+  function switchMode(mode: "patient" | "doctor") {
+    if ((mode === "doctor") === isDoctorLogin) return;
+    setError(null);
+    router.replace(
+      mode === "doctor" ? `/login?redirectTo=${encodeURIComponent("/doctor/dashboard")}` : "/login",
+      { scroll: false }
+    );
+  }
 
   function handleJudgeToggle(checked: boolean) {
     setJudgeMode(checked);
@@ -78,7 +157,9 @@ function LoginForm() {
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?redirectTo=/dashboard`,
+          redirectTo: `${window.location.origin}/auth/callback?redirectTo=${encodeURIComponent(
+            safeRedirect || "/dashboard"
+          )}`,
           queryParams: {
             access_type: "offline",
             prompt: "consent",
@@ -109,7 +190,7 @@ function LoginForm() {
     setLoading(true);
     try {
       const supabase = createClient();
-      const { error: authError } = await supabase.auth.signInWithPassword({
+      const { data: authData, error: authError } = await supabase.auth.signInWithPassword({
         email,
         password,
       });
@@ -121,7 +202,83 @@ function LoginForm() {
         );
         return;
       }
-      router.push("/dashboard");
+
+      // Route verified clinicians straight to the Doctor Portal
+      const userId = authData?.user?.id;
+
+      // 1. Resolve the authoritative account type (patient vs doctor).
+      let resolvedAccountType: "patient" | "doctor" | null = null;
+      let doctor: {
+        verification_status: "pending" | "verified" | "rejected" | "suspended";
+        is_active: boolean;
+      } | null = null;
+
+      if (userId) {
+        try {
+          const { data: acct } = await supabase
+            .from("accounts")
+            .select("account_type")
+            .eq("user_id", userId)
+            .maybeSingle();
+          if (acct?.account_type) resolvedAccountType = acct.account_type;
+        } catch {
+          // accounts table may not exist yet — fall back below
+        }
+
+        try {
+          const { data: dp } = await supabase
+            .from("doctor_profiles")
+            .select("verification_status, is_active")
+            .eq("user_id", userId)
+            .maybeSingle();
+          doctor = dp ?? null;
+        } catch {
+          // Doctor portal tables may not be provisioned yet
+        }
+      }
+
+      if (!resolvedAccountType) {
+        resolvedAccountType = doctor ? "doctor" : "patient";
+      }
+
+      // 2. A patient account may never use the doctor sign-in.
+      if (isDoctorLogin && resolvedAccountType !== "doctor") {
+        await supabase.auth.signOut();
+        setError(
+          "This email belongs to a patient account. Doctor accounts are separate — please use the Patient tab."
+        );
+        setLoading(false);
+        return;
+      }
+
+      // 3. Route by account type and doctor review status.
+      let target: string;
+      if (resolvedAccountType === "doctor") {
+        if (doctor?.verification_status === "verified" && doctor.is_active) {
+          target = "/doctor/dashboard";
+        } else if (!doctor) {
+          target = "/doctor/register";
+        } else {
+          target = "/doctor/pending";
+        }
+      } else {
+        target = "/dashboard";
+      }
+
+      // 4. Honour an explicit redirect only when it is consistent with the role.
+      if (safeRedirect) {
+        const wantsDoctorPath = safeRedirect.startsWith("/doctor");
+        const wantsAdminPath = safeRedirect.startsWith("/admin");
+        if (wantsAdminPath) {
+          target = safeRedirect;
+        } else if (resolvedAccountType === "doctor" && wantsDoctorPath) {
+          target = safeRedirect;
+        } else if (resolvedAccountType === "patient" && !wantsDoctorPath) {
+          target = safeRedirect;
+        }
+      }
+
+      router.push(target);
       router.refresh();
     } catch {
       setError("Something went wrong. Please try again.");
@@ -131,36 +288,58 @@ function LoginForm() {
   }
 
   return (
-    <Card className="shadow-[var(--shadow-medium)]">
-      <CardHeader className="space-y-1.5 text-center">
-        <CardTitle className="font-display text-2xl font-bold">Welcome back</CardTitle>
-        <CardDescription>
-          Sign in to your personal health vault
-        </CardDescription>
-      </CardHeader>
-      <CardContent>
-        {/* Continue with Google */}
-        <button
-          type="button"
-          onClick={handleGoogleSignIn}
-          disabled={googleLoading || loading}
-          className="flex h-11 w-full items-center justify-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 text-xs font-bold text-[var(--foreground)] shadow-xs transition-all hover:bg-[var(--secondary)] hover:border-slate-300 dark:hover:border-slate-700 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
-        >
-          {googleLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
-          ) : (
-            <GoogleIcon className="h-4 w-4 shrink-0" />
-          )}
-          <span>{googleLoading ? "Connecting to Google…" : "Continue with Google"}</span>
-        </button>
+    <Card className="overflow-hidden rounded-[1.75rem] border-slate-200/80 shadow-[var(--shadow-lift)] dark:border-white/10">
+      <div className="h-1.5 w-full bg-gradient-to-r from-emerald-500 via-teal-400 to-cyan-400" />
 
-        {/* Divider */}
-        <div className="relative my-4 flex items-center justify-center">
-          <div className="w-full border-t border-[var(--border)]" />
-          <span className="absolute bg-[var(--card)] px-3 text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wider">
-            Or continue with email
-          </span>
+      <CardHeader className="space-y-3.5 px-6 pb-2 pt-6 sm:px-7">
+        <RoleSwitch isDoctor={isDoctorLogin} onChange={switchMode} />
+        <div className="space-y-1.5 text-center">
+          <CardTitle className="font-display text-2xl font-bold">
+            {isDoctorLogin ? "Doctor portal sign-in" : "Welcome back"}
+          </CardTitle>
+          <CardDescription className="text-[13px]">
+            {isDoctorLogin
+              ? "Use the account linked to your BMDC verification."
+              : "Sign in to your personal health vault."}
+          </CardDescription>
         </div>
+      </CardHeader>
+
+      <CardContent className="px-6 pb-6 sm:px-7">
+        {!isDoctorLogin ? (
+          <>
+            {/* Continue with Google (patient accounts only) */}
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              disabled={googleLoading || loading}
+              className="flex h-11 w-full cursor-pointer items-center justify-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 text-xs font-bold text-[var(--foreground)] shadow-sm transition-all hover:border-slate-300 hover:bg-[var(--secondary)] hover:shadow active:scale-[0.99] disabled:opacity-50 dark:hover:border-slate-700"
+            >
+              {googleLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+              ) : (
+                <GoogleIcon className="h-4 w-4 shrink-0" />
+              )}
+              <span>{googleLoading ? "Connecting to Google…" : "Continue with Google"}</span>
+            </button>
+
+            {/* Divider */}
+            <div className="relative my-4 flex items-center justify-center">
+              <div className="w-full border-t border-[var(--border)]" />
+              <span className="absolute bg-[var(--card)] px-3 text-[11px] font-semibold uppercase tracking-wider text-[var(--muted-foreground)]">
+                Or continue with email
+              </span>
+            </div>
+          </>
+        ) : (
+          <div className="mb-4 flex items-start gap-2 rounded-2xl border border-emerald-200/70 bg-emerald-50/70 px-3.5 py-2.5 text-[11px] font-medium text-emerald-800 dark:border-emerald-800/60 dark:bg-emerald-950/30 dark:text-emerald-300">
+            <Stethoscope className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+            <span>
+              Doctor sign-in uses the email and password you registered with. Google sign-in is for
+              patient accounts only (one email = one account type).
+            </span>
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
@@ -173,7 +352,8 @@ function LoginForm() {
                 id="email"
                 type="email"
                 autoComplete="email"
-                placeholder="you@example.com"
+                inputMode="email"
+                placeholder={isDoctorLogin ? "doctor@clinic.com" : "you@example.com"}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -195,61 +375,96 @@ function LoginForm() {
                 placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
+                onKeyDown={(e) => setCapsLock(e.getModifierState?.("CapsLock") ?? false)}
+                onKeyUp={(e) => setCapsLock(e.getModifierState?.("CapsLock") ?? false)}
+                onBlur={() => setCapsLock(false)}
                 required
                 className="pl-10 pr-10"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)] cursor-pointer"
+                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-[var(--muted-foreground)] transition-colors hover:text-[var(--foreground)]"
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
               </button>
             </div>
+            {capsLock && (
+              <p className="flex items-center gap-1.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
+                <AlertCircle className="h-3 w-3" />
+                Caps Lock is on
+              </p>
+            )}
           </div>
 
           {error && (
-            <div className="rounded-2xl border border-red-200 bg-red-50 dark:bg-red-950/40 dark:border-red-900/50 px-4 py-3 text-sm text-red-700 dark:text-red-300">
-              {error}
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700 dark:border-red-900/50 dark:bg-red-950/40 dark:text-red-300"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{error}</span>
             </div>
           )}
 
           {/* Judge credentials toggle */}
           <label
             htmlFor="judge-toggle"
-            className="flex items-center gap-2.5 rounded-2xl border border-dashed border-emerald-300 bg-emerald-50/60 dark:bg-emerald-950/30 dark:border-emerald-800/60 px-3 py-2.5 cursor-pointer select-none"
+            className={cn(
+              "flex cursor-pointer select-none items-center gap-2.5 rounded-2xl border border-dashed px-3 py-2.5 transition-colors",
+              judgeMode
+                ? "border-emerald-400 bg-emerald-50/80 dark:border-emerald-700 dark:bg-emerald-950/40"
+                : "border-emerald-300 bg-emerald-50/50 dark:border-emerald-800/60 dark:bg-emerald-950/20"
+            )}
           >
             <input
               id="judge-toggle"
               type="checkbox"
               checked={judgeMode}
               onChange={(e) => handleJudgeToggle(e.target.checked)}
-              className="h-4 w-4 shrink-0 rounded border-slate-300 text-emerald-600 focus:ring-emerald-500 cursor-pointer accent-emerald-600"
+              className="h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 accent-emerald-600 text-emerald-600 focus:ring-emerald-500"
             />
             <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
               Credentials for judge
             </span>
+            <span className="ml-auto text-[10px] font-medium text-emerald-700/60 dark:text-emerald-300/60">
+              auto-fill
+            </span>
           </label>
 
-          <Button type="submit" size="lg" className="w-full cursor-pointer" disabled={loading || googleLoading}>
+          <Button
+            type="submit"
+            size="lg"
+            className="w-full cursor-pointer"
+            disabled={loading || googleLoading}
+          >
             {loading ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Signing in…
               </>
+            ) : isDoctorLogin ? (
+              "Sign in to Doctor Portal"
             ) : (
               "Sign in"
             )}
           </Button>
         </form>
 
-        <div className="mt-5 space-y-3 text-center text-sm">
-          <p className="text-[var(--muted-foreground)]">
+        <div className="mt-5 space-y-2.5 text-center">
+          <p className="text-sm text-[var(--muted-foreground)]">
             Don&apos;t have an account?{" "}
-            <Link href="/signup" className="font-semibold text-emerald-600 dark:text-emerald-400 hover:underline">
-              Create one free
+            <Link
+              href={isDoctorLogin ? "/signup?role=doctor" : "/signup"}
+              className="font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
+            >
+              {isDoctorLogin ? "Create a doctor account" : "Create one free"}
             </Link>
+          </p>
+          <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--muted-foreground)]">
+            <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
+            Secured by Supabase Auth · encrypted session
           </p>
         </div>
       </CardContent>
@@ -261,8 +476,13 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <Card className="shadow-[var(--shadow-medium)] p-12 text-center">
-          <Loader2 className="h-6 w-6 animate-spin text-emerald-600 mx-auto" />
+        <Card className="overflow-hidden rounded-[1.75rem] p-12 text-center shadow-[var(--shadow-lift)]">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/10">
+            <Loader2 className="h-5 w-5 animate-spin text-emerald-600" />
+          </div>
+          <p className="mt-3 text-xs font-medium text-[var(--muted-foreground)]">
+            Loading secure sign-in…
+          </p>
         </Card>
       }
     >

@@ -1,33 +1,266 @@
+"use client";
+
 import Link from "next/link";
 import Image from "next/image";
+import {
+  Activity,
+  ArrowLeft,
+  BadgeCheck,
+  Bot,
+  FileLock2,
+  HeartPulse,
+  Lock,
+  Moon,
+  Pill,
+  ShieldCheck,
+  Sparkles,
+  Sun,
+} from "lucide-react";
+import { useTheme } from "@/context/ThemeContext";
+
+const highlights = [
+  {
+    icon: FileLock2,
+    title: "Every record, one safe vault",
+    text: "Prescriptions, lab panels and scans — encrypted, indexed and searchable.",
+  },
+  {
+    icon: Bot,
+    title: "A copilot grounded in your data",
+    text: "Every answer cites the exact document it came from. No guesswork.",
+  },
+  {
+    icon: Activity,
+    title: "Trends that speak early",
+    text: "Longitudinal vitals with calm, non-alarmist, guideline-aligned guidance.",
+  },
+];
+
+function Sparkline() {
+  return (
+    <svg viewBox="0 0 88 26" className="mt-2 h-6 w-full" fill="none" aria-hidden="true">
+      <path
+        d="M1 19 L14 16 L26 18 L38 11 L50 13 L62 7 L74 9 L87 3"
+        stroke="url(#spark)"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <defs>
+        <linearGradient id="spark" x1="0" y1="0" x2="88" y2="0" gradientUnits="userSpaceOnUse">
+          <stop stopColor="#34d399" />
+          <stop offset="1" stopColor="#5eead4" />
+        </linearGradient>
+      </defs>
+    </svg>
+  );
+}
 
 export default function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const { resolvedTheme, toggleTheme } = useTheme();
+
   return (
-    <div className="mint-wash flex min-h-screen flex-col items-center justify-center px-4 py-10">
-      <Link href="/" className="mb-8 flex items-center gap-2.5">
-        <span className="relative flex h-10 w-13 shrink-0 items-center justify-center rounded-2xl overflow-hidden bg-white shadow-md shadow-emerald-500/20 border border-slate-200 p-0.5">
-          <Image
-            src="/logo.png"
-            alt="ChronicAI Logo"
-            width={48}
-            height={32}
-            className="object-contain w-full h-full scale-110"
-            priority
-          />
-        </span>
-        <span className="font-display text-xl font-bold tracking-tight">
-          Chronic<span className="text-emerald-600">AI</span>
-        </span>
-      </Link>
-      <div className="w-full max-w-md">{children}</div>
-      <p className="mt-8 text-center text-xs text-[var(--muted-foreground)]">
-        Your data is encrypted and never sold. Not a substitute for
-        professional medical advice.
-      </p>
+    <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-[var(--background)] lg:grid lg:grid-cols-[1.05fr_1fr]">
+      {/* ---------------------------------------------------------------- */}
+      {/* Brand panel — desktop only                                       */}
+      {/* ---------------------------------------------------------------- */}
+      <aside className="relative hidden overflow-hidden bg-[#04120f] text-white lg:flex lg:flex-col lg:justify-between lg:p-10 xl:p-14">
+        {/* Ambient gradients */}
+        <div className="pointer-events-none absolute inset-0">
+          <div className="animate-blob absolute -left-24 -top-24 h-96 w-96 rounded-full bg-emerald-500/25 blur-[110px]" />
+          <div className="animate-blob-slow absolute -right-20 top-1/3 h-96 w-96 rounded-full bg-teal-400/15 blur-[120px]" />
+          <div className="animate-blob absolute bottom-0 left-1/4 h-80 w-80 rounded-full bg-cyan-500/10 blur-[110px]" />
+          <div className="absolute inset-0 bg-[radial-gradient(ellipse_75%_60%_at_20%_0%,rgba(16,185,129,0.18),transparent_60%)]" />
+          <div className="dot-grid-light absolute inset-0 opacity-40 [mask-image:radial-gradient(ellipse_70%_70%_at_30%_30%,black,transparent)]" />
+        </div>
+
+        <div className="relative z-10 flex h-full flex-col">
+          {/* Brand */}
+          <Link href="/" className="flex w-fit items-center gap-3">
+            <span className="relative flex h-11 w-[3.75rem] shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/15 bg-white p-1 shadow-lg shadow-emerald-500/20">
+              <Image
+                src="/logo.png"
+                alt="ChronicAI Logo"
+                width={56}
+                height={36}
+                className="h-full w-full scale-110 object-contain"
+                priority
+              />
+            </span>
+            <span className="font-display text-xl font-black tracking-tight">
+              Chronic<span className="text-emerald-400">AI</span>
+            </span>
+          </Link>
+
+          {/* Story */}
+          <div className="my-auto py-10">
+            <span className="inline-flex items-center gap-2 rounded-full border border-emerald-400/25 bg-emerald-400/10 px-3 py-1.5 text-[11px] font-bold uppercase tracking-[0.16em] text-emerald-300">
+              <Sparkles className="h-3.5 w-3.5" />
+              Lifelong health intelligence
+            </span>
+
+            <h1 className="mt-6 max-w-md font-display text-[2.15rem] font-black leading-[1.12] tracking-tight xl:text-[2.6rem]">
+              Your entire medical life,{" "}
+              <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-emerald-400 bg-clip-text text-transparent">
+                in one calm place.
+              </span>
+            </h1>
+            <p className="mt-4 max-w-md text-sm leading-relaxed text-white/60">
+              Synthesized, grounded and patient-first. ChronicAI turns scattered
+              reports into a living, searchable health story you actually own.
+            </p>
+
+            <ul className="mt-7 space-y-4">
+              {highlights.map(({ icon: Icon, title, text }) => (
+                <li key={title} className="group flex gap-3.5">
+                  <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-emerald-300 transition-colors group-hover:border-emerald-400/40 group-hover:bg-emerald-400/10">
+                    <Icon className="h-4 w-4" />
+                  </span>
+                  <span>
+                    <span className="block text-[13px] font-bold text-white/90">
+                      {title}
+                    </span>
+                    <span className="mt-0.5 block max-w-xs text-xs leading-relaxed text-white/50">
+                      {text}
+                    </span>
+                  </span>
+                </li>
+              ))}
+            </ul>
+
+            {/* Floating preview cards */}
+            <div className="mt-8 grid max-w-md grid-cols-2 gap-3">
+              <div className="animate-float rounded-2xl border border-white/10 bg-white/[0.06] p-4 shadow-xl shadow-black/20 backdrop-blur-xl">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-white/60">
+                    HbA1c
+                  </span>
+                  <BadgeCheck className="h-3.5 w-3.5 text-emerald-400" />
+                </div>
+                <div className="mt-1 flex items-baseline gap-1">
+                  <span className="font-display text-2xl font-black">6.8</span>
+                  <span className="text-xs text-white/50">%</span>
+                </div>
+                <p className="mt-0.5 text-[10px] font-medium text-emerald-300">
+                  Within ADA target
+                </p>
+                <Sparkline />
+              </div>
+
+              <div
+                className="animate-float-soft rounded-2xl border border-white/10 bg-white/[0.06] p-4 shadow-xl shadow-black/20 backdrop-blur-xl"
+                style={{ animationDelay: "1.2s" }}
+              >
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-semibold text-white/60">
+                    Today&apos;s doses
+                  </span>
+                  <Pill className="h-3.5 w-3.5 text-teal-300" />
+                </div>
+                <div className="mt-1 flex items-baseline gap-1">
+                  <span className="font-display text-2xl font-black">3/3</span>
+                  <span className="text-xs text-white/50">taken</span>
+                </div>
+                <div className="mt-2 flex gap-1.5">
+                  {[0, 1, 2].map((i) => (
+                    <span
+                      key={i}
+                      className="h-1.5 flex-1 rounded-full bg-emerald-400/80"
+                    />
+                  ))}
+                </div>
+                <p className="mt-2 text-[10px] font-medium text-white/45">
+                  Adherence 100% this week
+                </p>
+              </div>
+            </div>
+          </div>
+
+          {/* Compliance footer */}
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-2 border-t border-white/10 pt-5 text-[11px] font-medium text-white/45">
+            <span className="inline-flex items-center gap-1.5">
+              <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
+              Row-level isolated
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <Lock className="h-3.5 w-3.5 text-emerald-400" />
+              AES-256 at rest
+            </span>
+            <span className="inline-flex items-center gap-1.5">
+              <HeartPulse className="h-3.5 w-3.5 text-emerald-400" />
+              Built for chronic care
+            </span>
+          </div>
+        </div>
+      </aside>
+
+      {/* ---------------------------------------------------------------- */}
+      {/* Form panel                                                       */}
+      {/* ---------------------------------------------------------------- */}
+      <main className="relative flex min-h-screen flex-col">
+        {/* Mobile ambient wash */}
+        <div className="pointer-events-none absolute inset-0 lg:hidden">
+          <div className="absolute -left-24 -top-24 h-72 w-72 rounded-full bg-emerald-400/10 blur-[90px]" />
+          <div className="absolute -right-20 top-1/4 h-64 w-64 rounded-full bg-teal-400/10 blur-[90px]" />
+        </div>
+
+        {/* Top bar */}
+        <div className="relative z-10 flex items-center justify-between px-4 pt-5 sm:px-8">
+          <Link href="/" className="flex items-center gap-2.5 lg:hidden">
+            <span className="relative flex h-9 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200 bg-white p-0.5 shadow-sm">
+              <Image
+                src="/logo.png"
+                alt="ChronicAI Logo"
+                width={48}
+                height={30}
+                className="h-full w-full scale-110 object-contain"
+                priority
+              />
+            </span>
+            <span className="font-display text-lg font-black tracking-tight">
+              Chronic<span className="text-emerald-600 dark:text-emerald-400">AI</span>
+            </span>
+          </Link>
+          <Link
+            href="/"
+            className="hidden items-center gap-1.5 text-xs font-semibold text-[var(--muted-foreground)] transition-colors hover:text-emerald-600 dark:hover:text-emerald-400 sm:inline-flex"
+          >
+            <ArrowLeft className="h-3.5 w-3.5" />
+            Back to home
+          </Link>
+
+          <div className="ml-auto flex items-center gap-2">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              className="flex h-9 w-9 items-center justify-center rounded-xl border border-[var(--border)] bg-[var(--card)]/80 text-[var(--muted-foreground)] transition-all hover:border-emerald-300 hover:text-[var(--foreground)] active:scale-95 dark:hover:border-emerald-700"
+              title={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              aria-label="Toggle theme"
+            >
+              {resolvedTheme === "dark" ? (
+                <Sun className="h-4 w-4 text-amber-400" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+        </div>
+
+        {/* Card slot */}
+        <div className="relative z-10 flex flex-1 items-center justify-center px-4 py-7 sm:px-8 sm:py-10">
+          <div className="page-transition w-full max-w-md">{children}</div>
+        </div>
+
+        {/* Disclaimer */}
+        <p className="relative z-10 px-6 pb-5 text-center text-[11px] leading-relaxed text-[var(--muted-foreground)]">
+          Your data is encrypted and never sold. ChronicAI is not a substitute for
+          professional medical advice.
+        </p>
+      </main>
     </div>
   );
 }

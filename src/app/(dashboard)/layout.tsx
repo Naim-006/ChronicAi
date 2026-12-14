@@ -1,12 +1,13 @@
 "use client";
 
-import React from "react";
-import { usePathname } from "next/navigation";
+import React, { useEffect } from "react";
+import { usePathname, useRouter } from "next/navigation";
 import { DesktopNavRail } from "@/components/layout/DesktopNavRail";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
 import { ToastProvider } from "@/components/shared/Toast";
 import { MobileNavProvider } from "@/components/layout/MobileNavContext";
+import { useAuth } from "@/context/AuthContext";
 
 export default function DashboardLayout({
   children,
@@ -14,7 +15,27 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
+  const { accountType, isLoading } = useAuth();
   const isAssistant = pathname === "/assistant";
+
+  // Doctor accounts have their own portal. Keep them out of the patient dashboard.
+  useEffect(() => {
+    if (isLoading) return;
+    if (accountType === "doctor") {
+      router.replace("/doctor/dashboard");
+    }
+  }, [accountType, isLoading, router]);
+
+  if (!isLoading && accountType === "doctor") {
+    return (
+      <div className="flex min-h-screen items-center justify-center bg-[var(--background)]">
+        <p className="text-sm font-medium text-[var(--muted-foreground)]">
+          Redirecting to the doctor portal…
+        </p>
+      </div>
+    );
+  }
 
   return (
     <ToastProvider>
