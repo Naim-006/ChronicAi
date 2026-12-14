@@ -148,10 +148,10 @@ export const PATIENT_MOBILE_TABS: PatientMobileTab[] = [
     icon: Calendar,
   },
   {
-    name: "More",
-    translationKey: "nav.more",
-    icon: MoreHorizontal,
-    action: "openDrawer",
+    name: "Settings",
+    translationKey: "nav.settings",
+    href: "/settings",
+    icon: Settings,
   },
 ];
 
