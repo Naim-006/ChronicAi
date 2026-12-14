@@ -292,7 +292,7 @@
     "categories": [
       "Gynecology & Obstetrics"
     ],
-    "city": "Dr. Sharmin Afroz",
+    "city": null,
     "hospitals": [
       "LabAid Diagnostic Center, Mirpur-1",
       "Anwar Khan Modern Medical College and Hospital, Dhanmondi"
@@ -856,7 +856,7 @@
     "categories": [
       "Gastroenterology"
     ],
-    "city": "Dr. Farhad Hossain Md. Shahed",
+    "city": null,
     "hospitals": [
       "Japan Bangladesh Friendship Hospital",
       "🏥 Central Hospital Limited"
@@ -1238,7 +1238,7 @@
     "categories": [
       "Colorectal Surgery"
     ],
-    "city": "Dr. Mohammad Wazibullaha",
+    "city": null,
     "hospitals": [
       "Alliance Hospital Limited",
       "Manowara Hospital (Pvt) Ltd.",
@@ -1930,7 +1930,7 @@
       "Gynecology & Obstetrics",
       "Reproductive Endocrinology & Infertility"
     ],
-    "city": "Dr. Dilruba Akhter",
+    "city": null,
     "hospitals": [
       "Ibn Sina Medical Imaging Center",
       "Matador Diagnostic & Wellness Center Ltd.",
@@ -2135,7 +2135,7 @@
     "categories": [
       "Pediatric Specialist"
     ],
-    "city": "Dr. Monjurul Ahsan",
+    "city": null,
     "hospitals": [
       "Pranta specialized hospital,",
       "Nurjahan digilab medical center"
@@ -2261,7 +2261,7 @@
     "categories": [
       "Plastic & Aesthetic Surgery"
     ],
-    "city": "Dr. Sharmin Akter Sumi",
+    "city": null,
     "hospitals": [
       "Popular Diagnostic Center Ltd.",
       "Este Aesthetic Hospital (Gulshan Branch)"
@@ -2339,7 +2339,7 @@
     "categories": [
       "Neurosurgery"
     ],
-    "city": "Dr. Md. Ziauddin",
+    "city": null,
     "hospitals": [
       "Comfort Doctors Chamber - 3",
       "Mycare Health and Research",
@@ -2426,7 +2426,7 @@
     "categories": [
       "Plastic & Aesthetic Surgery"
     ],
-    "city": "Dr. Tanmoy Prakash Ghosh",
+    "city": null,
     "hospitals": [
       "Al-Helal Specialized Hospital, Dhaka",
       "New Dhaka Modern Clinic",
@@ -2504,7 +2504,7 @@
     "categories": [
       "Plastic & Aesthetic Surgery"
     ],
-    "city": "Dr. Shuva Debnath",
+    "city": null,
     "hospitals": [
       "Platinum Hospital Limited",
       "Brahmanbaria Medical College Hospital Ltd"
@@ -2543,7 +2543,7 @@
     "categories": [
       "Mental Health & Psychiatry"
     ],
-    "city": "Dr. Fatima Zohra",
+    "city": null,
     "hospitals": [
       "Popular Pharma",
       "Ibnesina"
@@ -2660,7 +2660,7 @@
     "categories": [
       "Gastroenterology"
     ],
-    "city": "Dr. Md. Shahin Dhali",
+    "city": null,
     "hospitals": [
       "United Diagnostic Centre"
     ],
@@ -2690,7 +2690,7 @@
     "categories": [
       "Neurosurgery"
     ],
-    "city": "Dr. Sheikh Mahmood Hasan",
+    "city": null,
     "hospitals": [
       "Dhanmondi General and Kidney Hospital Ltd.",
       "Care Diagnostic Center and Hospital",
@@ -2738,7 +2738,7 @@
     "categories": [
       "Anesthesia and Pain Medicine"
     ],
-    "city": "Dr. Rajat Shuvra Das",
+    "city": null,
     "hospitals": [
       "Bangladesh Pain Management and Research Center",
       "Anamika Diagnostic and Consultation Center"
@@ -2777,7 +2777,7 @@
     "categories": [
       "Anesthesia and Pain Medicine"
     ],
-    "city": "Dr. Muhammad Omar Faruk Raihan",
+    "city": null,
     "hospitals": [
       "People's Hospital Limited"
     ],
@@ -3025,7 +3025,7 @@
     "categories": [
       "Radiation Oncology"
     ],
-    "city": "Dr.Md. Shariful Islam Johnny",
+    "city": null,
     "hospitals": [
       "Delta Medica",
       "Enam Medical Cancer Centre"
@@ -3124,7 +3124,7 @@
     "categories": [
       "General Physician"
     ],
-    "city": "Dr. Md. Zakirul Hoque Samrat",
+    "city": null,
     "hospitals": [
       "Medinova Medical Services Limited",
       "Ifrat Medical Hall",
@@ -3220,7 +3220,7 @@
     "categories": [
       "Urologist"
     ],
-    "city": "Dr. Md. Akter Kamal Perveg",
+    "city": null,
     "hospitals": [
       "Comfort Doctor's Chamber 3",
       "BRB Hospitals Limited",
@@ -3268,7 +3268,7 @@
     "categories": [
       "Anesthesia and Pain Medicine"
     ],
-    "city": "Dr. Anwar Pasha",
+    "city": null,
     "hospitals": [
       "Sumona Hospital"
     ],
@@ -3385,7 +3385,7 @@
     "categories": [
       "Neurology & Medicine"
     ],
-    "city": "Dr. Maruf Hossain",
+    "city": null,
     "hospitals": [
       "Global Orthopaedic General Hospital and Diagnostic Center"
     ],
@@ -3609,7 +3609,7 @@
     "categories": [
       "Endocrinologist"
     ],
-    "city": "Dr. Md Abdul Bari Robel",
+    "city": null,
     "hospitals": [
       "1. Medinova Medical Services, Comilla",
       "2. Green Medical",
@@ -3657,7 +3657,7 @@
     "categories": [
       "Colorectal Surgery"
     ],
-    "city": "DR. A. K. M SHAMSUL HAQUE",
+    "city": null,
     "hospitals": [
       "Shimla Hospital and Diagnostics"
     ],
@@ -4081,7 +4081,7 @@
     "categories": [
       "Plastic & Aesthetic Surgery"
     ],
-    "city": "Dr.Faruk Hossain",
+    "city": null,
     "hospitals": [
       "Dhaka Community Medical College",
       "Labaid Diagnostic Centre",
@@ -4406,7 +4406,7 @@
     "categories": [
       "Plastic & Aesthetic Surgery"
     ],
-    "city": "Dr. Ayub Hossain",
+    "city": null,
     "hospitals": [
       "Gazi Medical College Hospital, Khulna.",
       "Sandhani Clinic and Diagnostic Complex"
@@ -4445,7 +4445,7 @@
     "categories": [
       "Gynecology & Obstetrics"
     ],
-    "city": "Dr. Nazma Siddiqua",
+    "city": null,
     "hospitals": [
       "Ma General Hospital and Diagnostic Center",
       "Rangamati Popular Diagnostic and Hospital",
@@ -4620,7 +4620,7 @@
     "categories": [
       "Pediatric Surgery"
     ],
-    "city": "Dr. MUHAMMAD REZAUL KARIM",
+    "city": null,
     "hospitals": [
       "Korotoa Medical Services & City Life Hospital"
     ],
@@ -4885,7 +4885,7 @@
     "categories": [
       "Pediatric Specialist"
     ],
-    "city": "Prof Dr. Balayat Hossain Dhali",
+    "city": null,
     "hospitals": [
       "Chamber -1 Chevron Clinical Lab,",
       "Chevron Clinical Lab"
@@ -4954,7 +4954,7 @@
     "categories": [
       "Dentist"
     ],
-    "city": "Dr. Gupal Karmakar",
+    "city": null,
     "hospitals": [
       "Sima Dental Surgery"
     ],
@@ -5623,7 +5623,7 @@
     "categories": [
       "Dentist"
     ],
-    "city": "Dr. Sayeem Rahman Bhuyian",
+    "city": null,
     "hospitals": [
       "Sayeem Dental Care"
     ],
@@ -5692,7 +5692,7 @@
     "categories": [
       "Colorectal Surgery"
     ],
-    "city": "Dr. Mohammad Niamul Islam",
+    "city": null,
     "hospitals": [
       "City Hospital & Diagnostic Center"
     ],

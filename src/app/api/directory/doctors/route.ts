@@ -39,7 +39,9 @@ export async function GET(req: NextRequest) {
   const hospitalsSet = new Set<string>();
 
   for (const d of allDoctors) {
-    if (d.city) citiesSet.add(String(d.city).trim());
+    if (d.city && !/^(dr\.|prof)/i.test(String(d.city).trim())) {
+      citiesSet.add(String(d.city).trim());
+    }
     if (d.specialty) specialtiesSet.add(String(d.specialty).trim());
     if (Array.isArray(d.hospitals)) {
       for (const h of d.hospitals) {

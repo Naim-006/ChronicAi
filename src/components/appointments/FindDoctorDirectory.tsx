@@ -191,7 +191,7 @@ export function FindDoctorDirectory({ onBookDoctor }: FindDoctorDirectoryProps) 
         {/* Multi-Filter Row */}
         <div className="grid gap-2.5 sm:grid-cols-3">
           <select
-            aria-label="Filter by location"
+            aria-label="Filter by city"
             value={city}
             onChange={(e) => {
               setCity(e.target.value);
@@ -199,7 +199,7 @@ export function FindDoctorDirectory({ onBookDoctor }: FindDoctorDirectoryProps) 
             }}
             className="h-10 rounded-xl border border-[var(--border)] bg-white px-3 text-xs font-medium text-[var(--foreground)] dark:bg-[var(--card)]"
           >
-            <option value="">All Locations ({cities.length})</option>
+            <option value="">All Cities ({cities.length})</option>
             {cities.map((c) => (
               <option key={c} value={c}>
                 {c}

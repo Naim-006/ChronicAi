@@ -59,8 +59,14 @@ export async function scrapeDoctorPage(url: string): Promise<ScrapedDoctor | nul
         if (parsed?.["@type"] === "Physician") {
           physician = parsed;
         } else if (parsed?.["@type"] === "BreadcrumbList" && Array.isArray(parsed.itemListElement)) {
-          breadcrumbCity = parsed.itemListElement[2]?.name || null;
-          breadcrumbCategory = parsed.itemListElement[3]?.name || null;
+          const cityItem = parsed.itemListElement[2];
+          if (cityItem?.item && String(cityItem.item).includes("/doctors/")) {
+            breadcrumbCity = cityItem.name || null;
+          }
+          const catItem = parsed.itemListElement[3];
+          if (catItem?.item && String(catItem.item).includes("/doctors/")) {
+            breadcrumbCategory = catItem.name || null;
+          }
         }
       } catch {
         // ignore malformed JSON-LD block
