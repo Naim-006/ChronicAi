@@ -37,7 +37,7 @@ import {
   deleteAppointment,
 } from "@/lib/supabase/services/appointments";
 import { useRealtimeTables } from "@/hooks/useRealtime";
-import { FindDoctorDirectory, DirectoryDoctor } from "@/components/appointments/FindDoctorDirectory";
+import { FindDoctorDirectory, DirectoryChamber, DirectoryDoctor } from "@/components/appointments/FindDoctorDirectory";
 
 export default function AppointmentsPage() {
   const { effectiveUserId } = useAuth();
@@ -273,10 +273,14 @@ export default function AppointmentsPage() {
     return matchesSearch;
   });
 
-  const handleBookFromDirectory = (doc: DirectoryDoctor) => {
+  const handleBookFromDirectory = (doc: DirectoryDoctor, chamber?: DirectoryChamber) => {
     setDocName(doc.name);
     setSpecialty(doc.specialty);
-    setLoc(doc.primary_hospital || doc.address || doc.city || "");
+    setLoc(
+      chamber
+        ? `${chamber.name}${chamber.address ? `, ${chamber.address}` : ""}`
+        : doc.primary_hospital || doc.address || doc.city || ""
+    );
     setReason("Specialist consultation");
     setShowAddModal(true);
   };

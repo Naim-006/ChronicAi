@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   UserCheck,
   Plus,
@@ -13,14 +14,18 @@ import {
   Loader2,
   Stethoscope,
   Calendar,
+  Search,
 } from "lucide-react";
 import { Doctor } from "@/types/medical";
 import { useAuth } from "@/context/AuthContext";
 import { getDoctors, createDoctor } from "@/lib/supabase/services/appointments";
 import { useRealtimeTable } from "@/hooks/useRealtime";
+import { FindDoctorDirectory, DirectoryChamber, DirectoryDoctor } from "@/components/appointments/FindDoctorDirectory";
 
 export default function DoctorsPage() {
+  const router = useRouter();
   const { effectiveUserId } = useAuth();
+  const [tab, setTab] = useState<"directory" | "care-team">("directory");
   const [doctors, setDoctors] = useState<Doctor[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [showAddModal, setShowAddModal] = useState(false);
@@ -93,25 +98,70 @@ export default function DoctorsPage() {
   return (
     <div className="space-y-5">
       {/* Top Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--foreground)]">
             Healthcare Providers
           </h1>
           <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
-            Your personal directory of {doctors.length} consulting doctors.
+            Find specialist doctors across Bangladesh or manage your personal care team ({doctors.length}).
           </p>
         </div>
 
         <button
           type="button"
-          onClick={() => setShowAddModal(true)}
-          className="flex items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 active:scale-95 transition-all cursor-pointer"
+          onClick={() => {
+            setTab("care-team");
+            setShowAddModal(true);
+          }}
+          className="flex w-fit items-center gap-1.5 rounded-full bg-emerald-600 px-3.5 py-1.5 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 active:scale-95 transition-all cursor-pointer"
         >
           <Plus className="h-3.5 w-3.5" />
-          <span>Add</span>
+          <span>Add Personal Doctor</span>
         </button>
       </div>
+
+      {/* Mode Tabs */}
+      <div className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--card)] p-1 sm:max-w-md">
+        <button
+          type="button"
+          onClick={() => setTab("directory")}
+          className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition-all ${
+            tab === "directory"
+              ? "bg-emerald-600 text-white shadow-xs"
+              : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+          }`}
+        >
+          <Search className="h-3.5 w-3.5" />
+          Doctor Directory
+        </button>
+        <button
+          type="button"
+          onClick={() => setTab("care-team")}
+          className={`flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition-all ${
+            tab === "care-team"
+              ? "bg-emerald-600 text-white shadow-xs"
+              : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+          }`}
+        >
+          <UserCheck className="h-3.5 w-3.5" />
+          My Care Team ({doctors.length})
+        </button>
+      </div>
+
+      {tab === "directory" ? (
+        <FindDoctorDirectory
+          onBookDoctor={(doc: DirectoryDoctor, chamber?: DirectoryChamber) => {
+            const facility = chamber
+              ? `${chamber.name}${chamber.address ? `, ${chamber.address}` : ""}`
+              : doc.primary_hospital || doc.address || doc.city || "";
+            router.push(
+              `/appointments?docName=${encodeURIComponent(doc.name)}&specialty=${encodeURIComponent(doc.specialty)}&facility=${encodeURIComponent(facility)}`
+            );
+          }}
+        />
+      ) : (
+        <>
 
       {/* Add Modal */}
       {showAddModal && (
@@ -256,6 +306,8 @@ export default function DoctorsPage() {
           ))
         )}
       </div>
+        </>
+      )}
     </div>
   );
 }

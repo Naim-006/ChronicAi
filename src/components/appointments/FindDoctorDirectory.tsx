@@ -47,7 +47,7 @@ export interface DirectoryDoctor {
 }
 
 interface FindDoctorDirectoryProps {
-  onBookDoctor: (doctor: DirectoryDoctor) => void;
+  onBookDoctor: (doctor: DirectoryDoctor, chamber?: DirectoryChamber) => void;
 }
 
 export function FindDoctorDirectory({ onBookDoctor }: FindDoctorDirectoryProps) {
@@ -102,28 +102,53 @@ export function FindDoctorDirectory({ onBookDoctor }: FindDoctorDirectoryProps) 
     return () => clearTimeout(timer);
   }, [fetchDoctors]);
 
+  const [syncProgress, setSyncProgress] = useState<string | null>(null);
+
   const handleSync = async () => {
     setSyncing(true);
     setSyncMessage(null);
+    setSyncProgress("Starting crawler...");
     try {
-      const res = await fetch("/api/directory/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ offset: 0, limit: 50 }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setSyncMessage(data?.error || "Sync failed.");
-      } else if (data.dbError) {
-        setSyncMessage(`Scraped ${data.scraped} doctors (DB note: ${data.dbError}).`);
-      } else {
-        setSyncMessage(`Synced ${data.saved} doctors from bddoctorsdirectory.com.`);
-        await fetchDoctors();
+      let offset = 0;
+      const limit = 60;
+      let totalSaved = 0;
+      let totalAvailable = 0;
+
+      // Crawl in batches so all doctors from bddoctorsdirectory.com are saved to DB
+      for (let batchIdx = 0; batchIdx < 20; batchIdx++) {
+        setSyncProgress(
+          totalAvailable > 0
+            ? `Crawling & saving to DB (${Math.min(offset, totalAvailable)}/${totalAvailable})...`
+            : `Crawling batch ${batchIdx + 1}...`
+        );
+        const res = await fetch("/api/directory/sync", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ offset, limit }),
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          setSyncMessage(data?.error || "Sync failed.");
+          break;
+        }
+        if (data.dbError) {
+          setSyncMessage(`Scraped ${data.scraped} doctors (DB note: ${data.dbError}).`);
+          break;
+        }
+        totalSaved += data.saved || 0;
+        totalAvailable = data.totalAvailable || totalAvailable;
+        offset += limit;
+        if (offset >= totalAvailable || (data.scraped || 0) === 0) {
+          setSyncMessage(`Synced ${totalSaved} doctors from bddoctorsdirectory.com into your database.`);
+          break;
+        }
       }
+      await fetchDoctors();
     } catch {
       setSyncMessage("Could not sync directory.");
     } finally {
       setSyncing(false);
+      setSyncProgress(null);
     }
   };
 
@@ -167,10 +192,54 @@ export function FindDoctorDirectory({ onBookDoctor }: FindDoctorDirectoryProps) 
           </Button>
         </div>
 
+        {syncProgress && (
+          <p className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 dark:border-white/10 dark:bg-slate-900 dark:text-slate-300">
+            <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-600" />
+            <span>{syncProgress}</span>
+          </p>
+        )}
+
         {syncMessage && (
           <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
             {syncMessage}
           </p>
+        )}
+
+        {/* Quick City Pills */}
+        {cities.length > 0 && (
+          <div className="flex items-center gap-1.5 overflow-x-auto pb-1 hide-scrollbar">
+            <button
+              type="button"
+              onClick={() => {
+                setCity("");
+                setPage(1);
+              }}
+              className={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                city === ""
+                  ? "bg-emerald-600 text-white"
+                  : "border border-[var(--border)] bg-white text-[var(--muted-foreground)] hover:text-[var(--foreground)] dark:bg-[var(--card)]"
+              }`}
+            >
+              All Cities
+            </button>
+            {cities.map((c) => (
+              <button
+                key={c}
+                type="button"
+                onClick={() => {
+                  setCity(c);
+                  setPage(1);
+                }}
+                className={`shrink-0 cursor-pointer rounded-full px-3 py-1 text-xs font-bold transition-colors ${
+                  city === c
+                    ? "bg-emerald-600 text-white"
+                    : "border border-[var(--border)] bg-white text-[var(--muted-foreground)] hover:text-[var(--foreground)] dark:bg-[var(--card)]"
+                }`}
+              >
+                {c}
+              </button>
+            ))}
+          </div>
         )}
 
         {/* Search Input */}
@@ -540,24 +609,37 @@ export function FindDoctorDirectory({ onBookDoctor }: FindDoctorDirectoryProps) 
                       {ch.address && (
                         <p className="text-[11px] text-[var(--muted-foreground)]">{ch.address}</p>
                       )}
-                      <div className="flex flex-wrap items-center gap-3 pt-1 text-[11px]">
-                        {ch.phone && (
-                          <span className="inline-flex items-center gap-1 font-medium text-[var(--foreground)]">
-                            <Phone className="h-3 w-3 text-emerald-600" />
-                            {ch.phone}
-                          </span>
-                        )}
-                        {ch.mapUrl && (
-                          <a
-                            href={ch.mapUrl}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
-                          >
-                            View on Map
-                            <ExternalLink className="h-3 w-3" />
-                          </a>
-                        )}
+                      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-[11px]">
+                        <div className="flex flex-wrap items-center gap-3">
+                          {ch.phone && (
+                            <span className="inline-flex items-center gap-1 font-medium text-[var(--foreground)]">
+                              <Phone className="h-3 w-3 text-emerald-600" />
+                              {ch.phone}
+                            </span>
+                          )}
+                          {ch.mapUrl && (
+                            <a
+                              href={ch.mapUrl}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 font-semibold text-emerald-600 hover:underline dark:text-emerald-400"
+                            >
+                              View on Map
+                              <ExternalLink className="h-3 w-3" />
+                            </a>
+                          )}
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const doc = selectedDoctor;
+                            setSelectedDoctor(null);
+                            onBookDoctor(doc, ch);
+                          }}
+                          className="cursor-pointer rounded-lg bg-emerald-600 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-emerald-700"
+                        >
+                          Book Here
+                        </button>
                       </div>
                     </div>
                   ))}
