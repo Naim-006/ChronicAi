@@ -524,10 +524,7 @@ function LoginForm() {
             )}
             .
           </p>
-           <p className="inline-flex items-center gap-1.5 text-[11px] font-medium text-[var(--muted-foreground)]">
-            <ShieldCheck className="h-3.5 w-3.5 text-emerald-500" />
-            Secured · encrypted 
-          </p>
+         
         </div>
       </CardContent>
     </Card>
