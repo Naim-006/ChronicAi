@@ -111,14 +111,16 @@ export function FindDoctorDirectory({ onBookDoctor }: FindDoctorDirectoryProps) 
     try {
       let offset = 0;
       const limit = 60;
-      let totalSaved = 0;
+      let totalInserted = 0;
+      let totalUpdated = 0;
+      let totalUnchanged = 0;
       let totalAvailable = 0;
 
-      // Crawl in batches so all doctors from bddoctorsdirectory.com are saved to DB
+      // Crawl in batches, verifying and writing only new or updated doctors to DB
       for (let batchIdx = 0; batchIdx < 20; batchIdx++) {
         setSyncProgress(
           totalAvailable > 0
-            ? `Crawling & saving to DB (${Math.min(offset, totalAvailable)}/${totalAvailable})...`
+            ? `Verifying & syncing (${Math.min(offset, totalAvailable)}/${totalAvailable})...`
             : `Crawling batch ${batchIdx + 1}...`
         );
         const res = await fetch("/api/directory/sync", {
@@ -135,11 +137,15 @@ export function FindDoctorDirectory({ onBookDoctor }: FindDoctorDirectoryProps) 
           setSyncMessage(`Scraped ${data.scraped} doctors (DB note: ${data.dbError}).`);
           break;
         }
-        totalSaved += data.saved || 0;
+        totalInserted += data.inserted || 0;
+        totalUpdated += data.updated || 0;
+        totalUnchanged += data.unchanged || 0;
         totalAvailable = data.totalAvailable || totalAvailable;
         offset += limit;
         if (offset >= totalAvailable || (data.scraped || 0) === 0) {
-          setSyncMessage(`Synced ${totalSaved} doctors from bddoctorsdirectory.com into your database.`);
+          setSyncMessage(
+            `Verified ${totalInserted + totalUpdated + totalUnchanged} doctors: ${totalInserted} added, ${totalUpdated} updated, ${totalUnchanged} unchanged.`
+          );
           break;
         }
       }

@@ -126,11 +126,37 @@ export async function scrapeDoctorPage(url: string): Promise<ScrapedDoctor | nul
   }
 }
 
+function stableNormalize(doc: ScrapedDoctor) {
+  return JSON.stringify({
+    name: doc.name,
+    alternate_name: doc.alternate_name,
+    specialty: doc.specialty,
+    categories: [...(doc.categories || [])].sort(),
+    city: doc.city,
+    hospitals: [...(doc.hospitals || [])].sort(),
+    primary_hospital: doc.primary_hospital,
+    address: doc.address,
+    phone: doc.phone,
+    fee: doc.fee,
+    bmdc_number: doc.bmdc_number,
+    image_url: doc.image_url,
+    chambers: doc.chambers || [],
+  });
+}
+
 export async function scrapeAndSaveDoctors(options?: {
   offset?: number;
   limit?: number;
   concurrency?: number;
-}): Promise<{ scraped: number; saved: number; totalAvailable: number; dbError?: string }> {
+}): Promise<{
+  scraped: number;
+  inserted: number;
+  updated: number;
+  unchanged: number;
+  saved: number;
+  totalAvailable: number;
+  dbError?: string;
+}> {
   const offset = options?.offset ?? 0;
   const limit = options?.limit ?? 60;
   const concurrency = options?.concurrency ?? 10;
@@ -147,22 +173,58 @@ export async function scrapeAndSaveDoctors(options?: {
     }
   }
 
-  let saved = 0;
+  let inserted = 0;
+  let updated = 0;
+  let unchanged = 0;
   let dbError: string | undefined;
 
   if (results.length > 0) {
     try {
       const admin = createAdminClient();
-      const { error } = await admin
+      const sourceUrls = results.map((r) => r.source_url);
+
+      // Fetch existing records for these source URLs to verify what actually changed
+      const { data: existingRows, error: fetchErr } = await admin
         .from("directory_doctors")
-        .upsert(
-          results.map((r) => ({ ...r, updated_at: new Date().toISOString() })),
-          { onConflict: "source_url" }
-        );
-      if (error) {
-        dbError = error.message;
+        .select(
+          "source_url, name, alternate_name, specialty, categories, city, hospitals, primary_hospital, address, phone, fee, bmdc_number, image_url, chambers"
+        )
+        .in("source_url", sourceUrls);
+
+      if (fetchErr) {
+        dbError = fetchErr.message;
       } else {
-        saved = results.length;
+        const existingMap = new Map<string, string>();
+        for (const row of existingRows || []) {
+          existingMap.set(row.source_url, stableNormalize(row as ScrapedDoctor));
+        }
+
+        const toWrite: Array<ScrapedDoctor & { updated_at: string }> = [];
+        const now = new Date().toISOString();
+
+        for (const doc of results) {
+          const existingSig = existingMap.get(doc.source_url);
+          if (!existingSig) {
+            inserted++;
+            toWrite.push({ ...doc, updated_at: now });
+          } else if (existingSig !== stableNormalize(doc)) {
+            updated++;
+            toWrite.push({ ...doc, updated_at: now });
+          } else {
+            unchanged++;
+          }
+        }
+
+        if (toWrite.length > 0) {
+          const { error: upsertErr } = await admin
+            .from("directory_doctors")
+            .upsert(toWrite, { onConflict: "source_url" });
+          if (upsertErr) {
+            dbError = upsertErr.message;
+            inserted = 0;
+            updated = 0;
+          }
+        }
       }
     } catch (err) {
       dbError = err instanceof Error ? err.message : "Database error";
@@ -171,7 +233,10 @@ export async function scrapeAndSaveDoctors(options?: {
 
   return {
     scraped: results.length,
-    saved,
+    inserted,
+    updated,
+    unchanged,
+    saved: inserted + updated,
     totalAvailable: allUrls.length,
     dbError,
   };
