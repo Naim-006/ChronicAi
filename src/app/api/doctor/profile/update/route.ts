@@ -37,7 +37,6 @@ export async function PATCH(req: NextRequest) {
         specialty: specialty.trim(),
         qualifications: qualifications?.trim() || null,
         chamber_info: chamber_info || null,
-        updated_at: new Date().toISOString(),
       })
       .eq("user_id", user.id)
       .select()
