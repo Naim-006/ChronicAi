@@ -31,6 +31,7 @@ import { uploadAvatar } from "@/lib/supabase/storage";
 import { updateHealthProfile } from "@/lib/supabase/services/profile";
 import { Allergy, BloodGroup, Sex } from "@/types/medical";
 import { PatientIDCard } from "@/components/consent/PatientIDCard";
+import { DoctorAccessManager } from "@/components/consent/DoctorAccessManager";
 
 export default function ProfilePage() {
   const { profile, user, effectiveUserId, refreshProfile } = useAuth();
@@ -399,6 +400,7 @@ export default function ProfilePage() {
 
       {/* ChronicAI Medical ID & Quick Check-in */}
       <PatientIDCard />
+      <DoctorAccessManager />
 
       {/* Demographics, Physical Measurements & Vitals */}
       <section className="soft-card p-5 space-y-4">

@@ -12,7 +12,7 @@ import {
   CheckCircle2,
   PanelLeftClose,
   PanelLeftOpen,
-  ArrowLeftRight,
+  LogOut,
   ShieldCheck,
   FolderHeart,
   Settings,
@@ -31,37 +31,16 @@ interface DoctorNavItem {
 
 const doctorNavSections: { title: string; items: DoctorNavItem[] }[] = [
   {
-    title: "Clinical Core",
+    title: "Doctor Portal",
     items: [
-      { name: "Dashboard", href: "/doctor/dashboard", icon: Home },
-      {
-        name: "Live Queue",
-        href: "/doctor/queue",
-        icon: Users,
-        badge: "Live",
-        badgeColor: "emerald",
-      },
+      { name: "Scan & View", href: "/doctor/dashboard", icon: Home },
+      { name: "History", href: "/doctor/patients", icon: FolderHeart },
     ],
   },
   {
-    title: "Care & Records",
+    title: "Account",
     items: [
-      { name: "Patients", href: "/doctor/patients", icon: FolderHeart },
-      { name: "Consultations & Rx", href: "/doctor/consultations", icon: FileText },
-      { name: "Follow-ups Due", href: "/doctor/follow-ups", icon: Calendar },
-    ],
-  },
-  {
-    title: "Portal Switch",
-    items: [
-      {
-        name: "Patient Portal",
-        href: "/dashboard",
-        icon: ArrowLeftRight,
-        badge: "Patient Mode",
-        badgeColor: "purple",
-      },
-      { name: "Account Settings", href: "/settings", icon: Settings },
+      { name: "Profile & BMDC", href: "/doctor/profile", icon: ShieldCheck },
     ],
   },
 ];
@@ -70,7 +49,7 @@ export function DoctorNavRail() {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
   const { t } = useLanguage();
-  const { user, profile, doctorProfile, isDoctor } = useAuth();
+  const { user, profile, doctorProfile, isDoctor, signOut } = useAuth();
 
   const doctorName =
     doctorProfile?.full_name ||
@@ -273,6 +252,18 @@ export function DoctorNavRail() {
             </div>
           )}
         </div>
+        <button
+          type="button"
+          onClick={() => signOut()}
+          className={cn(
+            "mt-2 flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 transition-colors cursor-pointer",
+            isCollapsed && "justify-center px-2"
+          )}
+          title={isCollapsed ? "Sign Out" : undefined}
+        >
+          <LogOut className="h-4 w-4 shrink-0" />
+          {!isCollapsed && <span>Sign Out</span>}
+        </button>
       </div>
     </aside>
   );

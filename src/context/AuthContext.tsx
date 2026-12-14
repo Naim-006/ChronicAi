@@ -6,7 +6,12 @@ import { useRouter } from "next/navigation";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
 import { HealthProfile } from "@/types/medical";
 import { getHealthProfile } from "@/lib/supabase/services/profile";
-import { DoctorProfile, ClinicStaff } from "@/types/doctor-portal";
+import {
+  AccountType,
+  DoctorProfile,
+  DoctorVerificationStatus,
+  ClinicStaff,
+} from "@/types/doctor-portal";
 import { getDoctorProfile, getClinicStaff } from "@/lib/supabase/services/doctor";
 
 interface AuthContextType {
@@ -19,14 +24,23 @@ interface AuthContextType {
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
 
-  // Doctor Portal additions (Additive)
+  // Account / role model
+  accountType: AccountType | null;
+  isPatient: boolean;
+
+  // Doctor Portal additions
   roles: string[];
   doctorProfile: DoctorProfile | null;
+  doctorStatus: DoctorVerificationStatus | null;
   clinics: ClinicStaff[];
   isDoctor: boolean;
   isPendingDoctor: boolean;
+  isRejectedDoctor: boolean;
+  isSuspendedDoctor: boolean;
+  hasDoctorApplication: boolean;
   isAssistant: boolean;
   refreshDoctorProfile: () => Promise<void>;
+  refreshAccount: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -36,6 +50,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [profile, setProfile] = useState<HealthProfile | null>(null);
+  const [accountType, setAccountType] = useState<AccountType | null>(null);
   const [doctorProfile, setDoctorProfile] = useState<DoctorProfile | null>(null);
   const [clinics, setClinics] = useState<ClinicStaff[]>([]);
   const [isLoading, setIsLoading] = useState(true);
@@ -57,6 +72,32 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  /**
+   * Read the authoritative account type from public.accounts.
+   * Falls back to inferring from an existing doctor profile while the
+   * account-roles migration has not been applied yet.
+   */
+  const fetchAccountType = async (userId: string): Promise<AccountType> => {
+    if (!userId || !isConfigured) return "patient";
+    try {
+      const supabase = createClient();
+      const { data, error } = await supabase
+        .from("accounts")
+        .select("account_type")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (!error && data?.account_type) {
+        return data.account_type as AccountType;
+      }
+    } catch {
+      // accounts table may not exist yet — fall through
+    }
+
+    // Backward-compatible fallback
+    const dp = await getDoctorProfile(userId);
+    return dp ? "doctor" : "patient";
+  };
+
   const loadDoctorData = async (userId: string) => {
     if (!userId) {
       setDoctorProfile(null);
@@ -76,11 +117,27 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
+  const hydrateAccount = async (currentUserId: string) => {
+    const [acct] = await Promise.all([
+      fetchAccountType(currentUserId),
+      loadDoctorData(currentUserId),
+    ]);
+    setAccountType(acct);
+
+    // Patients own a health profile. Doctors do not.
+    if (acct === "patient") {
+      await loadUserProfile(currentUserId);
+    } else {
+      setProfile(null);
+    }
+  };
+
   useEffect(() => {
     if (!isConfigured) {
       setUser(null);
       setSession(null);
       setProfile(null);
+      setAccountType(null);
       setDoctorProfile(null);
       setClinics([]);
       setIsLoading(false);
@@ -95,14 +152,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const currentUser = session?.user ?? null;
       setUser(currentUser);
       if (currentUser) {
-        Promise.all([
-          loadUserProfile(currentUser.id),
-          loadDoctorData(currentUser.id),
-        ]).finally(() => {
+        hydrateAccount(currentUser.id).finally(() => {
           setIsLoading(false);
         });
       } else {
         setProfile(null);
+        setAccountType(null);
         setDoctorProfile(null);
         setClinics([]);
         setIsLoading(false);
@@ -117,19 +172,20 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const currentUser = session?.user ?? null;
       setUser(currentUser);
       if (currentUser) {
-        loadUserProfile(currentUser.id);
-        loadDoctorData(currentUser.id);
+        hydrateAccount(currentUser.id).finally(() => setIsLoading(false));
       } else {
         setProfile(null);
+        setAccountType(null);
         setDoctorProfile(null);
         setClinics([]);
+        setIsLoading(false);
       }
-      setIsLoading(false);
     });
 
     return () => {
       subscription.unsubscribe();
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isConfigured]);
 
   // Realtime profile listener
@@ -147,7 +203,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           filter: `user_id=eq.${user.id}`,
         },
         () => {
-          loadUserProfile(user.id);
+          if (accountType === "patient") loadUserProfile(user.id);
         }
       )
       .subscribe();
@@ -172,7 +228,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       supabase.removeChannel(profileChannel);
       supabase.removeChannel(doctorChannel);
     };
-  }, [isConfigured, user?.id]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isConfigured, user?.id, accountType]);
 
   const signOut = async () => {
     if (isConfigured) {
@@ -182,6 +239,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setUser(null);
     setSession(null);
     setProfile(null);
+    setAccountType(null);
     setDoctorProfile(null);
     setClinics([]);
     router.push("/login");
@@ -200,18 +258,59 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     }
   };
 
-  // Derive roles
+  const refreshAccount = async () => {
+    if (effectiveUserId) {
+      await hydrateAccount(effectiveUserId);
+    }
+  };
+
+  const doctorStatus = useMemo<DoctorVerificationStatus | null>(
+    () => doctorProfile?.verification_status ?? null,
+    [doctorProfile]
+  );
+
+  const resolvedAccountType = accountType;
+
+  // A doctor is ONLY a doctor when the account is a doctor account AND the
+  // profile has been approved (verified) and is active.
   const isDoctor = useMemo(() => {
     return !!(
+      resolvedAccountType === "doctor" &&
       doctorProfile &&
       doctorProfile.verification_status === "verified" &&
       doctorProfile.is_active
     );
-  }, [doctorProfile]);
+  }, [resolvedAccountType, doctorProfile]);
 
   const isPendingDoctor = useMemo(() => {
-    return !!(doctorProfile && doctorProfile.verification_status === "pending");
-  }, [doctorProfile]);
+    return !!(
+      resolvedAccountType === "doctor" &&
+      doctorProfile &&
+      doctorProfile.verification_status === "pending"
+    );
+  }, [resolvedAccountType, doctorProfile]);
+
+  const isRejectedDoctor = useMemo(() => {
+    return !!(
+      resolvedAccountType === "doctor" &&
+      doctorProfile &&
+      doctorProfile.verification_status === "rejected"
+    );
+  }, [resolvedAccountType, doctorProfile]);
+
+  const isSuspendedDoctor = useMemo(() => {
+    return !!(
+      resolvedAccountType === "doctor" &&
+      doctorProfile &&
+      doctorProfile.verification_status === "suspended"
+    );
+  }, [resolvedAccountType, doctorProfile]);
+
+  const hasDoctorApplication = useMemo(() => {
+    return !!(resolvedAccountType === "doctor" && doctorProfile);
+  }, [resolvedAccountType, doctorProfile]);
+
+  const isPatient = resolvedAccountType === "patient";
 
   const isAssistant = useMemo(() => {
     return clinics.some(
@@ -220,11 +319,14 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, [clinics]);
 
   const roles = useMemo(() => {
+    // Doctor accounts are a separate role; they are never patients.
+    if (resolvedAccountType === "doctor") {
+      return isDoctor ? ["doctor"] : [];
+    }
     const r = ["patient"];
-    if (isDoctor) r.push("doctor");
     if (isAssistant) r.push("assistant");
     return r;
-  }, [isDoctor, isAssistant]);
+  }, [resolvedAccountType, isDoctor, isAssistant]);
 
   return (
     <AuthContext.Provider
@@ -238,14 +340,23 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         signOut,
         refreshProfile,
 
+        // Account / role model
+        accountType,
+        isPatient,
+
         // Doctor Portal additions
         roles,
         doctorProfile,
+        doctorStatus,
         clinics,
         isDoctor,
         isPendingDoctor,
+        isRejectedDoctor,
+        isSuspendedDoctor,
+        hasDoctorApplication,
         isAssistant,
         refreshDoctorProfile,
+        refreshAccount,
       }}
     >
       {children}

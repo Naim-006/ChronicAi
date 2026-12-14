@@ -146,112 +146,57 @@ export default function DoctorPatientsPage() {
           />
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {patients.map((patient) => {
-            const expDate = new Date(patient.grant_expires_at).toLocaleDateString(undefined, {
-              month: "short",
-              day: "numeric",
-              year: "numeric",
-            });
+        <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white dark:border-white/[0.08] dark:bg-slate-900/70">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-white/[0.08] dark:bg-slate-950/40 dark:text-slate-400">
+              <tr>
+                <th className="px-4 py-3">Patient Name</th>
+                <th className="px-4 py-3">Patient Code</th>
+                <th className="px-4 py-3">Access Expires</th>
+                <th className="px-4 py-3 text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
+              {patients.map((patient) => {
+                const expDate = patient.grant_expires_at
+                  ? new Date(patient.grant_expires_at).toLocaleDateString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                      year: "numeric",
+                    })
+                  : "Persistent";
 
-            const initials = patient.patient_name
-              .split(" ")
-              .map((n) => n[0])
-              .join("")
-              .slice(0, 2)
-              .toUpperCase();
-
-            return (
-              <div
-                key={patient.patient_id}
-                className="rounded-3xl border border-slate-200/80 dark:border-white/[0.08] bg-white/90 dark:bg-card/90 p-5 backdrop-blur-md shadow-xs hover:border-emerald-300 dark:hover:border-emerald-600/40 transition-all space-y-4 group"
-              >
-                <div className="flex items-start justify-between gap-3">
-                  <div className="flex items-center gap-3">
-                    <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-sm font-bold text-white shadow-xs overflow-hidden">
-                      {patient.avatar_url ? (
-                        <img
-                          src={patient.avatar_url}
-                          alt={patient.patient_name}
-                          className="h-full w-full object-cover"
-                        />
-                      ) : (
-                        initials || "PT"
-                      )}
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-extrabold text-sm text-slate-900 dark:text-white group-hover:text-emerald-600 dark:group-hover:text-emerald-400 transition-colors">
-                          {patient.patient_name}
-                        </h3>
-                        <span className="flex items-center gap-0.5 text-[10px] font-bold text-emerald-700 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-950/80 px-1.5 py-0.2 rounded border border-emerald-300/40">
-                          <ShieldCheck className="h-3 w-3" />
-                          Authorized
-                        </span>
-                      </div>
-                      <span className="font-mono text-xs font-semibold text-slate-400 block mt-0.5">
-                        {patient.patient_code}
-                      </span>
-                    </div>
-                  </div>
-
-                  <Link href={`/doctor/patients/${patient.patient_id}`}>
-                    <Button
-                      size="sm"
-                      className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs text-xs font-bold"
-                    >
-                      <Stethoscope className="h-3.5 w-3.5 mr-1" />
-                      Pre-Visit Brief
-                    </Button>
-                  </Link>
-                </div>
-
-                {/* Patient Vitals Summary */}
-                <div className="flex flex-wrap items-center gap-2 text-xs text-slate-500 dark:text-slate-400">
-                  {patient.blood_group && (
-                    <span className="flex items-center gap-1 px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold">
-                      <Droplet className="h-3 w-3 text-rose-500" />
-                      Blood: {patient.blood_group}
-                    </span>
-                  )}
-                  {patient.sex && (
-                    <span className="capitalize px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold">
-                      {patient.sex}
-                    </span>
-                  )}
-                  {patient.date_of_birth && (
-                    <span className="px-2 py-0.5 rounded-lg bg-slate-100 dark:bg-slate-800 text-[11px] font-semibold">
-                      DOB: {patient.date_of_birth}
-                    </span>
-                  )}
-                  {patient.last_visit_date && (
-                    <span className="flex items-center gap-1 text-[11px] text-slate-400">
-                      <Clock className="h-3 w-3" /> Last Visit: {patient.last_visit_date}
-                    </span>
-                  )}
-                </div>
-
-                {/* Scopes & Expiry */}
-                <div className="border-t border-slate-100 dark:border-white/[0.04] pt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
-                  <div className="flex flex-wrap items-center gap-1">
-                    <span className="text-[10px] text-slate-400 font-bold mr-1">Scope:</span>
-                    {patient.grant_scope.map((s) => (
-                      <span
-                        key={s}
-                        className="text-[10px] font-medium px-1.5 py-0.2 rounded bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 border border-emerald-200/60 dark:border-emerald-800/40"
-                      >
-                        {s}
-                      </span>
-                    ))}
-                  </div>
-
-                  <span className="text-[10px] font-medium text-slate-400 self-end sm:self-auto">
-                    Access expires: {expDate}
-                  </span>
-                </div>
-              </div>
-            );
-          })}
+                return (
+                  <tr
+                    key={patient.patient_id}
+                    className="transition-colors hover:bg-slate-50/70 dark:hover:bg-white/[0.02]"
+                  >
+                    <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">
+                      {patient.patient_name}
+                    </td>
+                    <td className="px-4 py-3 font-mono text-slate-500 dark:text-slate-400">
+                      {patient.patient_code}
+                    </td>
+                    <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
+                      {expDate}
+                    </td>
+                    <td className="px-4 py-3 text-right">
+                      <Link href={`/doctor/patients/${patient.patient_id}`}>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="rounded-xl text-xs font-semibold"
+                        >
+                          View
+                          <ArrowRight className="ml-1 h-3.5 w-3.5" />
+                        </Button>
+                      </Link>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 

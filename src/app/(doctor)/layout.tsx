@@ -14,7 +14,16 @@ export default function DoctorPortalLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { user, isLoading, isDoctor, isPendingDoctor } = useAuth();
+  const {
+    user,
+    isLoading,
+    accountType,
+    isDoctor,
+    isPendingDoctor,
+    isRejectedDoctor,
+    isSuspendedDoctor,
+    hasDoctorApplication,
+  } = useAuth();
   const router = useRouter();
   const pathname = usePathname();
 
@@ -30,7 +39,16 @@ export default function DoctorPortalLayout({
       return;
     }
 
-    // 2. Allow registration & pending verification pages
+    // 2. Patient accounts are a different role entirely. They may only land on
+    //    /doctor/register, which explains that doctor accounts are separate.
+    if (accountType === "patient") {
+      if (pathname !== "/doctor/register") {
+        router.push("/dashboard");
+      }
+      return;
+    }
+
+    // 3. Allow registration & pending verification pages
     if (isPublicDoctorRoute) {
       if (isDoctor && pathname === "/doctor/register") {
         router.push("/doctor/dashboard");
@@ -38,15 +56,29 @@ export default function DoctorPortalLayout({
       return;
     }
 
-    // 3. Logged in but not verified doctor
+    // 4. Account is a doctor account but not yet approved for the portal.
     if (!isDoctor) {
-      if (isPendingDoctor) {
+      if (!hasDoctorApplication) {
+        router.push("/doctor/register");
+      } else if (isPendingDoctor || isRejectedDoctor || isSuspendedDoctor) {
         router.push("/doctor/pending");
       } else {
-        router.push("/doctor/register");
+        router.push("/doctor/pending");
       }
     }
-  }, [user, isLoading, isDoctor, isPendingDoctor, pathname, isPublicDoctorRoute, router]);
+  }, [
+    user,
+    isLoading,
+    accountType,
+    isDoctor,
+    isPendingDoctor,
+    isRejectedDoctor,
+    isSuspendedDoctor,
+    hasDoctorApplication,
+    pathname,
+    isPublicDoctorRoute,
+    router,
+  ]);
 
   // Loading skeleton state
   if (isLoading) {

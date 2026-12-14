@@ -1,0 +1,502 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import {
+  AlertCircle,
+  CalendarDays,
+  CheckCircle2,
+  Clock,
+  Loader2,
+  Mail,
+  RefreshCw,
+  Search,
+  ShieldAlert,
+  Stethoscope,
+  XCircle,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Skeleton } from "@/components/ui/skeleton";
+import { LegalDocsManager } from "@/components/admin/LegalDocsManager";
+import { cn } from "@/lib/utils";
+
+type DoctorStatus = "pending" | "verified" | "rejected" | "suspended";
+
+type DoctorRow = {
+  id: string;
+  user_id: string;
+  full_name: string;
+  bmdc_number: string;
+  specialty: string;
+  qualifications: string | null;
+  chamber_info: any;
+  verification_status: DoctorStatus;
+  is_active: boolean;
+  verified_at: string | null;
+  rejection_reason: string | null;
+  reviewed_at: string | null;
+  created_at: string;
+  email: string | null;
+};
+
+const STATUS_META: Record<
+  DoctorStatus,
+  { label: string; badge: string; dot: string }
+> = {
+  pending: {
+    label: "Pending review",
+    badge: "border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/50 dark:bg-amber-950/40 dark:text-amber-300",
+    dot: "bg-amber-500",
+  },
+  verified: {
+    label: "Verified",
+    badge: "border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/50 dark:bg-emerald-950/40 dark:text-emerald-300",
+    dot: "bg-emerald-500",
+  },
+  rejected: {
+    label: "Rejected",
+    badge: "border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300",
+    dot: "bg-rose-500",
+  },
+  suspended: {
+    label: "Suspended",
+    badge: "border-slate-300 bg-slate-100 text-slate-700 dark:border-white/10 dark:bg-white/5 dark:text-slate-300",
+    dot: "bg-slate-500",
+  },
+};
+
+const FILTERS: { id: "all" | DoctorStatus; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "pending", label: "Pending" },
+  { id: "verified", label: "Verified" },
+  { id: "rejected", label: "Rejected" },
+  { id: "suspended", label: "Suspended" },
+];
+
+function formatDate(value: string | null): string {
+  if (!value) return "—";
+  try {
+    return new Date(value).toLocaleDateString(undefined, {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
+    });
+  } catch {
+    return "—";
+  }
+}
+
+export default function AdminDashboardPage() {
+  const [doctors, setDoctors] = useState<DoctorRow[]>([]);
+  const [counts, setCounts] = useState<Record<string, number>>({});
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+  const [filter, setFilter] = useState<"all" | DoctorStatus>("pending");
+  const [query, setQuery] = useState("");
+  const [busyId, setBusyId] = useState<string | null>(null);
+  const [rejectTarget, setRejectTarget] = useState<DoctorRow | null>(null);
+  const [rejectReason, setRejectReason] = useState("");
+  const [actionError, setActionError] = useState<string | null>(null);
+
+  const loadDoctors = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const res = await fetch("/api/admin/doctors", { cache: "no-store" });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Failed to load doctor applications.");
+      }
+      setDoctors(json.doctors || []);
+      setCounts(json.counts || {});
+    } catch (err: any) {
+      setError(err?.message || "Failed to load doctor applications.");
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadDoctors();
+  }, [loadDoctors]);
+
+  async function updateStatus(doctorId: string, status: DoctorStatus, reason?: string) {
+    setBusyId(doctorId);
+    setActionError(null);
+    try {
+      const res = await fetch("/api/admin/verify-doctor", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ doctorId, status, rejectionReason: reason }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Could not update this doctor.");
+      }
+      await loadDoctors();
+      setRejectTarget(null);
+      setRejectReason("");
+    } catch (err: any) {
+      setActionError(err?.message || "Could not update this doctor.");
+    } finally {
+      setBusyId(null);
+    }
+  }
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return doctors.filter((d) => {
+      if (filter !== "all" && d.verification_status !== filter) return false;
+      if (!q) return true;
+      return (
+        d.full_name?.toLowerCase().includes(q) ||
+        d.bmdc_number?.toLowerCase().includes(q) ||
+        d.specialty?.toLowerCase().includes(q) ||
+        (d.email || "").toLowerCase().includes(q)
+      );
+    });
+  }, [doctors, filter, query]);
+
+  const totalPending = counts.pending || 0;
+
+  return (
+    <div className="space-y-6">
+      {/* Header */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <h1 className="font-display text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+            Doctor verification
+          </h1>
+          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+            Approve, reject or suspend doctor applications. Only verified doctors can access the
+            clinical portal.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={loadDoctors}
+          disabled={loading}
+          className="w-fit rounded-xl"
+        >
+          <RefreshCw className={cn("mr-1.5 h-3.5 w-3.5", loading && "animate-spin")} />
+          Refresh
+        </Button>
+      </div>
+
+      {/* Stat cards */}
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {(["pending", "verified", "rejected", "suspended"] as DoctorStatus[]).map((key) => (
+          <button
+            key={key}
+            type="button"
+            onClick={() => setFilter(key)}
+            className={cn(
+              "rounded-2xl border p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-md",
+              filter === key
+                ? "border-emerald-300 ring-2 ring-emerald-500/20 dark:border-emerald-700"
+                : "border-slate-200 dark:border-white/10",
+              "bg-white dark:bg-white/[0.03]"
+            )}
+          >
+            <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">
+              <span className={cn("h-1.5 w-1.5 rounded-full", STATUS_META[key].dot)} />
+              {STATUS_META[key].label}
+            </div>
+            <div className="mt-2 font-display text-2xl font-black text-slate-900 dark:text-white">
+              {counts[key] || 0}
+            </div>
+          </button>
+        ))}
+      </div>
+
+      {/* Filters */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex flex-wrap gap-1.5">
+          {FILTERS.map((f) => (
+            <button
+              key={f.id}
+              type="button"
+              onClick={() => setFilter(f.id)}
+              className={cn(
+                "rounded-full px-3 py-1.5 text-xs font-bold transition-colors",
+                filter === f.id
+                  ? "bg-emerald-600 text-white shadow-sm"
+                  : "bg-white text-slate-500 hover:bg-slate-100 dark:bg-white/5 dark:text-slate-300 dark:hover:bg-white/10"
+              )}
+            >
+              {f.label}
+            </button>
+          ))}
+        </div>
+
+        <div className="relative w-full sm:max-w-xs">
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
+          <Input
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
+            placeholder="Search name, BMDC, email…"
+            className="h-10 pl-9"
+          />
+        </div>
+      </div>
+
+      {actionError && (
+        <div className="flex items-start gap-2 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
+          <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+          <span>{actionError}</span>
+        </div>
+      )}
+
+      {totalPending > 0 && filter !== "pending" && (
+        <button
+          type="button"
+          onClick={() => setFilter("pending")}
+          className="flex w-full items-center gap-2 rounded-2xl border border-amber-200 bg-amber-50/70 px-4 py-2.5 text-left text-xs font-semibold text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-300"
+        >
+          <Clock className="h-4 w-4" />
+          {totalPending} application{totalPending === 1 ? "" : "s"} awaiting review
+        </button>
+      )}
+
+      {/* List */}
+      {loading ? (
+        <div className="space-y-3">
+          {[0, 1, 2].map((i) => (
+            <div
+              key={i}
+              className="rounded-2xl border border-slate-200 bg-white p-5 dark:border-white/10 dark:bg-white/[0.03]"
+            >
+              <Skeleton className="h-5 w-48" />
+              <Skeleton className="mt-3 h-3 w-72" />
+              <Skeleton className="mt-3 h-8 w-40" />
+            </div>
+          ))}
+        </div>
+      ) : error ? (
+        <div className="rounded-2xl border border-rose-200 bg-rose-50 p-6 text-center text-sm text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
+          {error}
+        </div>
+      ) : filtered.length === 0 ? (
+        <div className="rounded-3xl border border-dashed border-slate-300 bg-white/60 p-12 text-center dark:border-white/10 dark:bg-white/[0.02]">
+          <div className="mx-auto flex h-12 w-12 items-center justify-center rounded-2xl bg-slate-100 text-slate-400 dark:bg-white/5">
+            <Stethoscope className="h-6 w-6" />
+          </div>
+          <p className="mt-3 text-sm font-semibold text-slate-600 dark:text-slate-300">
+            No applications in this view
+          </p>
+          <p className="mt-1 text-xs text-slate-400">
+            Doctor applications will appear here as soon as they register.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {filtered.map((d) => {
+            const meta = STATUS_META[d.verification_status];
+            const chamber = d.chamber_info || {};
+            const isBusy = busyId === d.id;
+            return (
+              <div
+                key={d.id}
+                className="rounded-2xl border border-slate-200 bg-white p-4 shadow-xs transition-shadow hover:shadow-md dark:border-white/10 dark:bg-white/[0.03] sm:p-5"
+              >
+                <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+                  <div className="flex min-w-0 gap-3">
+                    <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                      <Stethoscope className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                          {d.full_name}
+                        </h3>
+                        <span
+                          className={cn(
+                            "inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide",
+                            meta.badge
+                          )}
+                        >
+                          <span className={cn("h-1.5 w-1.5 rounded-full", meta.dot)} />
+                          {meta.label}
+                        </span>
+                      </div>
+
+                      <div className="mt-1.5 flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-slate-500 dark:text-slate-400">
+                        <span className="inline-flex items-center gap-1">
+                          <Mail className="h-3 w-3" />
+                          {d.email || "email unavailable"}
+                        </span>
+                        <span className="font-mono font-semibold text-slate-600 dark:text-slate-300">
+                          BMDC {d.bmdc_number}
+                        </span>
+                        <span>{d.specialty}</span>
+                        <span className="inline-flex items-center gap-1">
+                          <CalendarDays className="h-3 w-3" />
+                          Applied {formatDate(d.created_at)}
+                        </span>
+                      </div>
+
+                      {(chamber?.clinic_name || chamber?.visiting_hours || chamber?.phone) && (
+                        <p className="mt-1.5 truncate text-[11px] text-slate-400">
+                          {[chamber?.clinic_name, chamber?.visiting_hours, chamber?.phone]
+                            .filter(Boolean)
+                            .join(" · ")}
+                        </p>
+                      )}
+
+                      {d.verification_status === "rejected" && d.rejection_reason && (
+                        <p className="mt-2 rounded-lg bg-rose-50 px-2.5 py-1.5 text-[11px] text-rose-600 dark:bg-rose-950/30 dark:text-rose-300">
+                          <span className="font-bold">Reason: </span>
+                          {d.rejection_reason}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 flex-wrap items-center gap-2">
+                    <ActionButtons
+                      status={d.verification_status}
+                      busy={isBusy}
+                      onApprove={() => updateStatus(d.id, "verified")}
+                      onReject={() => {
+                        setRejectTarget(d);
+                        setRejectReason("");
+                      }}
+                      onPending={() => updateStatus(d.id, "pending")}
+                      onSuspend={() => updateStatus(d.id, "suspended")}
+                    />
+                  </div>
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {/* Reject modal */}
+      {rejectTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-[#0b1420]">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-rose-100 text-rose-600 dark:bg-rose-950/70 dark:text-rose-400">
+                <XCircle className="h-5 w-5" />
+              </span>
+              <div>
+                <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+                  Reject application
+                </h3>
+                <p className="text-[11px] text-slate-500 dark:text-slate-400">
+                  {rejectTarget.full_name} · BMDC {rejectTarget.bmdc_number}
+                </p>
+              </div>
+            </div>
+
+            <label className="mt-4 block text-xs font-bold text-slate-600 dark:text-slate-300">
+              Reason (shown to the doctor)
+            </label>
+            <textarea
+              value={rejectReason}
+              onChange={(e) => setRejectReason(e.target.value)}
+              rows={3}
+              placeholder="e.g. BMDC number could not be verified. Please check the digits and resubmit."
+              className="mt-1.5 w-full resize-none rounded-2xl border border-slate-200 bg-white px-3 py-2 text-xs text-slate-800 outline-none transition-colors focus:border-rose-300 focus:ring-2 focus:ring-rose-500/20 dark:border-white/10 dark:bg-white/5 dark:text-slate-100"
+            />
+
+            <div className="mt-5 flex justify-end gap-2">
+              <Button
+                variant="outline"
+                className="rounded-xl"
+                onClick={() => {
+                  setRejectTarget(null);
+                  setRejectReason("");
+                }}
+              >
+                Cancel
+              </Button>
+              <Button
+                className="rounded-xl bg-rose-600 text-white hover:bg-rose-700"
+                disabled={busyId === rejectTarget.id}
+                onClick={() => updateStatus(rejectTarget.id, "rejected", rejectReason)}
+              >
+                {busyId === rejectTarget.id ? (
+                  <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
+                ) : (
+                  <XCircle className="mr-1.5 h-4 w-4" />
+                )}
+                Reject
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      <LegalDocsManager />
+    </div>
+  );
+}
+
+function ActionButtons({
+  status,
+  busy,
+  onApprove,
+  onReject,
+  onPending,
+  onSuspend,
+}: {
+  status: DoctorStatus;
+  busy: boolean;
+  onApprove: () => void;
+  onReject: () => void;
+  onPending: () => void;
+  onSuspend: () => void;
+}) {
+  if (busy) {
+    return (
+      <span className="inline-flex items-center gap-2 text-xs font-semibold text-slate-400">
+        <Loader2 className="h-4 w-4 animate-spin" />
+        Updating…
+      </span>
+    );
+  }
+
+  return (
+    <>
+      {status !== "verified" && (
+        <Button
+          size="sm"
+          onClick={onApprove}
+          className="rounded-xl bg-emerald-600 text-white hover:bg-emerald-700"
+        >
+          <CheckCircle2 className="mr-1 h-3.5 w-3.5" />
+          Approve
+        </Button>
+      )}
+
+      {status !== "rejected" && status !== "suspended" && (
+        <Button size="sm" variant="outline" onClick={onReject} className="rounded-xl text-rose-600 hover:border-rose-300 hover:text-rose-700">
+          <XCircle className="mr-1 h-3.5 w-3.5" />
+          Reject
+        </Button>
+      )}
+
+      {status === "verified" && (
+        <Button
+          size="sm"
+          variant="outline"
+          onClick={onSuspend}
+          className="rounded-xl text-slate-600 dark:text-slate-300"
+        >
+          <ShieldAlert className="mr-1 h-3.5 w-3.5" />
+          Suspend
+        </Button>
+      )}
+
+      {(status === "rejected" || status === "suspended") && (
+        <Button size="sm" variant="outline" onClick={onPending} className="rounded-xl">
+          <Clock className="mr-1 h-3.5 w-3.5" />
+          Re-review
+        </Button>
+      )}
+    </>
+  );
+}

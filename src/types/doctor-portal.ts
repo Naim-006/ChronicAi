@@ -5,7 +5,9 @@
 
 import { Json } from "@/lib/supabase/database.types";
 
-export type DoctorVerificationStatus = "pending" | "verified" | "suspended";
+export type DoctorVerificationStatus = "pending" | "verified" | "rejected" | "suspended";
+
+export type AccountType = "patient" | "doctor" | "admin";
 
 export type ClinicStaffRole = "doctor" | "assistant" | "admin";
 
@@ -44,6 +46,9 @@ export interface DoctorProfile {
   verification_status: DoctorVerificationStatus;
   is_active: boolean;
   verified_at: string | null;
+  rejection_reason: string | null;
+  reviewed_at: string | null;
+  reviewed_by: string | null;
   created_at: string;
 }
 

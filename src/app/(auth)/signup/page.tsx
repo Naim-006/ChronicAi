@@ -1,13 +1,27 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { CheckCircle2, Eye, EyeOff, Loader2, Lock, Mail, User } from "lucide-react";
+import {
+  AlertCircle,
+  CheckCircle2,
+  Eye,
+  EyeOff,
+  Loader2,
+  Lock,
+  Mail,
+  Stethoscope,
+  User,
+  UserRound,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/client";
+import { cn } from "@/lib/utils";
+
+type Role = "patient" | "doctor";
 
 function GoogleIcon({ className }: { className?: string }) {
   return (
@@ -32,8 +46,46 @@ function GoogleIcon({ className }: { className?: string }) {
   );
 }
 
+function RoleSwitch({ role, onChange }: { role: Role; onChange: (r: Role) => void }) {
+  const options = [
+    { id: "patient" as const, label: "Patient", icon: UserRound },
+    { id: "doctor" as const, label: "Doctor", icon: Stethoscope },
+  ];
+
+  return (
+    <div
+      role="tablist"
+      aria-label="Choose account type"
+      className="grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--secondary)] p-1"
+    >
+      {options.map(({ id, label, icon: Icon }) => {
+        const active = role === id;
+        return (
+          <button
+            key={id}
+            type="button"
+            role="tab"
+            aria-selected={active}
+            onClick={() => onChange(id)}
+            className={cn(
+              "flex h-9 cursor-pointer items-center justify-center gap-1.5 rounded-xl text-xs font-bold transition-all duration-200",
+              active
+                ? "bg-[var(--card)] text-emerald-700 shadow-sm ring-1 ring-black/5 dark:text-emerald-300 dark:ring-white/10"
+                : "text-[var(--muted-foreground)] hover:text-[var(--foreground)]"
+            )}
+          >
+            <Icon className="h-3.5 w-3.5" />
+            {label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 export default function SignupPage() {
   const router = useRouter();
+  const [role, setRole] = useState<Role>("patient");
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -45,6 +97,20 @@ export default function SignupPage() {
   const [needsEmailConfirmation, setNeedsEmailConfirmation] = useState(false);
 
   const configured = isSupabaseConfigured();
+  const isDoctor = role === "doctor";
+
+  // Deep link: /signup?role=doctor preselects the doctor account type.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const requested = new URLSearchParams(window.location.search).get("role");
+    if (requested === "doctor") setRole("doctor");
+  }, []);
+
+  function switchRole(next: Role) {
+    if (next === role) return;
+    setRole(next);
+    setError(null);
+  }
 
   async function handleGoogleSignIn() {
     setError(null);
@@ -98,12 +164,15 @@ export default function SignupPage() {
     setLoading(true);
     try {
       const supabase = createClient();
+      const redirectPath = isDoctor ? "/doctor/register" : "/dashboard";
       const { data, error: authError } = await supabase.auth.signUp({
         email,
         password,
         options: {
-          data: { full_name: fullName },
-          emailRedirectTo: `${window.location.origin}/auth/callback?redirectTo=/dashboard`,
+          data: { full_name: fullName, account_type: role },
+          emailRedirectTo: `${window.location.origin}/auth/callback?redirectTo=${encodeURIComponent(
+            redirectPath
+          )}`,
         },
       });
 
@@ -112,8 +181,18 @@ export default function SignupPage() {
         return;
       }
 
+      // Supabase returns an obfuscated "user" with an empty identities array
+      // when the email is already registered (confirmation enabled).
+      if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+        setError(
+          "An account with this email already exists. Sign in instead — an email can only belong to one account type."
+        );
+        return;
+      }
+
       if (data.session) {
-        router.push("/dashboard");
+        // Email confirmation disabled — go straight to the right place.
+        router.push(isDoctor ? "/doctor/register" : "/dashboard");
         router.refresh();
       } else {
         setNeedsEmailConfirmation(true);
@@ -135,9 +214,15 @@ export default function SignupPage() {
           <h2 className="font-display text-xl font-bold">Check your email</h2>
           <p className="mt-2 max-w-xs text-sm text-[var(--muted-foreground)]">
             We sent a confirmation link to{" "}
-            <span className="font-semibold text-[var(--foreground)]">{email}</span>.
-            Click it to activate your account, then sign in.
+            <span className="font-semibold text-[var(--foreground)]">{email}</span>. Click it
+            to activate your {isDoctor ? "doctor" : "patient"} account, then sign in.
           </p>
+          {isDoctor && (
+            <p className="mt-3 max-w-xs rounded-xl bg-emerald-50 px-3 py-2 text-[11px] font-medium text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300">
+              Next, you&apos;ll complete your BMDC registration. An admin verifies it before
+              your portal unlocks.
+            </p>
+          )}
           <Button variant="outline" className="mt-6" asChild>
             <Link href="/login">Back to sign in</Link>
           </Button>
@@ -148,42 +233,56 @@ export default function SignupPage() {
 
   return (
     <Card className="shadow-[var(--shadow-medium)]">
-      <CardHeader className="space-y-1.5 text-center">
-        <CardTitle className="font-display text-2xl font-bold">
-          Create your account
-        </CardTitle>
-        <CardDescription>
-          Your lifelong health vault is free to start
-        </CardDescription>
+      <CardHeader className="space-y-3.5 text-center">
+        <RoleSwitch role={role} onChange={switchRole} />
+        <div className="space-y-1.5">
+          <CardTitle className="font-display text-2xl font-bold">
+            {isDoctor ? "Create a doctor account" : "Create your account"}
+          </CardTitle>
+          <CardDescription>
+            {isDoctor
+              ? "Apply to join the ChronicAI clinical network"
+              : "Your lifelong health vault is free to start"}
+          </CardDescription>
+        </div>
       </CardHeader>
       <CardContent>
-        {/* Continue with Google */}
-        <button
-          type="button"
-          onClick={handleGoogleSignIn}
-          disabled={googleLoading || loading}
-          className="flex h-11 w-full items-center justify-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 text-xs font-bold text-[var(--foreground)] shadow-xs transition-all hover:bg-[var(--secondary)] hover:border-slate-300 dark:hover:border-slate-700 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
-        >
-          {googleLoading ? (
-            <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
-          ) : (
-            <GoogleIcon className="h-4 w-4 shrink-0" />
-          )}
-          <span>{googleLoading ? "Connecting to Google…" : "Continue with Google"}</span>
-        </button>
+        {/* Google is patient-only to keep account roles unambiguous. */}
+        {!isDoctor && (
+          <>
+            <button
+              type="button"
+              onClick={handleGoogleSignIn}
+              disabled={googleLoading || loading}
+              className="flex h-11 w-full items-center justify-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--card)] px-4 text-xs font-bold text-[var(--foreground)] shadow-xs transition-all hover:bg-[var(--secondary)] hover:border-slate-300 dark:hover:border-slate-700 active:scale-[0.99] disabled:opacity-50 cursor-pointer"
+            >
+              {googleLoading ? (
+                <Loader2 className="h-4 w-4 animate-spin text-emerald-600" />
+              ) : (
+                <GoogleIcon className="h-4 w-4 shrink-0" />
+              )}
+              <span>{googleLoading ? "Connecting to Google…" : "Continue with Google"}</span>
+            </button>
 
-        {/* Divider */}
-        <div className="relative my-4 flex items-center justify-center">
-          <div className="w-full border-t border-[var(--border)]" />
-          <span className="absolute bg-[var(--card)] px-3 text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wider">
-            Or create with email
-          </span>
-        </div>
+            <div className="relative my-4 flex items-center justify-center">
+              <div className="w-full border-t border-[var(--border)]" />
+              <span className="absolute bg-[var(--card)] px-3 text-[11px] font-semibold text-[var(--muted-foreground)] uppercase tracking-wider">
+                Or create with email
+              </span>
+            </div>
+          </>
+        )}
+
+        {isDoctor && (
+          <div className="">
+           
+          </div>
+        )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
             <label htmlFor="fullName" className="text-xs font-semibold text-[var(--muted-foreground)]">
-              Full name
+              {isDoctor ? "Full name (as on BMDC)" : "Full name"}
             </label>
             <div className="relative">
               <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--muted-foreground)]" />
@@ -191,7 +290,7 @@ export default function SignupPage() {
                 id="fullName"
                 type="text"
                 autoComplete="name"
-                placeholder="Alex Rivera"
+                placeholder={isDoctor ? "Dr. Alex Rivera" : "Alex Rivera"}
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
@@ -210,7 +309,7 @@ export default function SignupPage() {
                 id="email"
                 type="email"
                 autoComplete="email"
-                placeholder="you@example.com"
+                placeholder={isDoctor ? "doctor@clinic.com" : "you@example.com"}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
@@ -270,8 +369,12 @@ export default function SignupPage() {
           </div>
 
           {error && (
-            <div className="rounded-2xl border border-red-200 bg-red-50 dark:bg-red-950/40 dark:border-red-900/50 px-4 py-3 text-sm text-red-700 dark:text-red-300">
-              {error}
+            <div
+              role="alert"
+              className="flex items-start gap-2 rounded-2xl border border-red-200 bg-red-50 dark:bg-red-950/40 dark:border-red-900/50 px-4 py-3 text-sm text-red-700 dark:text-red-300"
+            >
+              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+              <span>{error}</span>
             </div>
           )}
 
@@ -281,6 +384,8 @@ export default function SignupPage() {
                 <Loader2 className="h-4 w-4 animate-spin" />
                 Creating account…
               </>
+            ) : isDoctor ? (
+              "Create doctor account"
             ) : (
               "Create account"
             )}

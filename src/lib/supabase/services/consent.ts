@@ -206,20 +206,27 @@ export async function doctorRequestAccessByCode(payload: {
   requestedScope?: GrantScopeCategory[];
   message?: string;
 }): Promise<{ success: boolean; status?: string; error?: string }> {
-  if (!isSupabaseConfigured()) return { success: false, error: "Database not configured" };
-  const supabase = createClient();
-
-  const { data, error } = await (supabase.rpc as any)("request_access_by_code", {
-    p_code: payload.patientCode.trim(),
-    p_requested_scope: payload.requestedScope && payload.requestedScope.length > 0 ? payload.requestedScope : null,
-    p_message: payload.message?.trim() || null,
-  });
-
-  if (error) {
-    return { success: false, error: error.message };
+  try {
+    const res = await fetch("/api/doctor/request-access", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        patientCode: payload.patientCode.trim(),
+        requestedScope: payload.requestedScope,
+        message: payload.message?.trim() || undefined,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) {
+      return { success: false, error: data?.error || "Failed to submit request" };
+    }
+    return { success: true, status: data?.status || "submitted" };
+  } catch (err) {
+    return {
+      success: false,
+      error: err instanceof Error ? err.message : "Failed to submit request",
+    };
   }
-
-  return { success: true, status: data?.status || "submitted" };
 }
 
 /**

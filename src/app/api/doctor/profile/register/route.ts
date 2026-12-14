@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { z } from "zod";
+import { createClient as createServerClient } from "@/lib/supabase/server";
 
 export const runtime = "nodejs";
 
@@ -51,6 +52,40 @@ export async function POST(req: NextRequest) {
 
     const { userId, fullName, bmdcNumber, specialty, qualifications, chamberInfo } =
       parseResult.data;
+
+    // Only the signed-in user may register their own doctor profile.
+    const sessionClient = await createServerClient();
+    const {
+      data: { user: sessionUser },
+    } = await sessionClient.auth.getUser();
+    if (!sessionUser || sessionUser.id !== userId) {
+      return NextResponse.json(
+        { success: false, error: "You can only register a doctor profile for your own account." },
+        { status: 403 }
+      );
+    }
+
+    // Account-type gate: only doctor accounts may apply.
+    try {
+      const { data: account } = await sessionClient
+        .from("accounts")
+        .select("account_type")
+        .eq("user_id", userId)
+        .maybeSingle();
+      if (account && account.account_type !== "doctor") {
+        return NextResponse.json(
+          {
+            success: false,
+            error:
+              "doctor_account_required: patient accounts cannot apply as doctors. Create a separate doctor account.",
+          },
+          { status: 403 }
+        );
+      }
+    } catch {
+      // If the account-roles migration has not run yet, the DB trigger still enforces this.
+    }
+
     const supabase = getAdminClient();
 
     // Check if already registered

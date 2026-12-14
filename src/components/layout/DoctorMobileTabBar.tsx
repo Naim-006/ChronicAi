@@ -3,15 +3,13 @@
 import React from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Home, Users, FolderHeart, FileText, Calendar } from "lucide-react";
+import { Home, FolderHeart, ShieldCheck } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-const doctorTabs = [
-  { name: "Dashboard", href: "/doctor/dashboard", icon: Home },
-  { name: "Queue", href: "/doctor/queue", icon: Users, badge: "Live" },
-  { name: "Patients", href: "/doctor/patients", icon: FolderHeart },
-  { name: "Consults", href: "/doctor/consultations", icon: FileText },
-  { name: "Follow-ups", href: "/doctor/follow-ups", icon: Calendar },
+const doctorTabs: { name: string; href: string; icon: any; badge?: string }[] = [
+  { name: "Scan & View", href: "/doctor/dashboard", icon: Home },
+  { name: "History", href: "/doctor/patients", icon: FolderHeart },
+  { name: "Profile", href: "/doctor/profile", icon: ShieldCheck },
 ];
 
 export function DoctorMobileTabBar() {

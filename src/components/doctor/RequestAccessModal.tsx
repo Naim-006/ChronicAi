@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useEffect } from "react";
+import React, { useState, useEffect, useRef, useCallback } from "react";
 import {
   KeyRound,
   ShieldCheck,
@@ -9,6 +9,9 @@ import {
   AlertCircle,
   Loader2,
   UserCheck,
+  QrCode,
+  Camera,
+  X,
 } from "lucide-react";
 import {
   doctorRequestAccessByCode,
@@ -58,6 +61,84 @@ export function RequestAccessModal({
   const [recentRequests, setRecentRequests] = useState<any[]>([]);
   const [loadingRecent, setLoadingRecent] = useState(false);
 
+  // Camera QR scanner (the patient QR encodes the CA-XXXX-XXXX code)
+  const [scanning, setScanning] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const videoRef = useRef<HTMLVideoElement | null>(null);
+  const streamRef = useRef<MediaStream | null>(null);
+  const rafRef = useRef<number | null>(null);
+
+  const stopScan = useCallback(() => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop());
+      streamRef.current = null;
+    }
+    if (videoRef.current) {
+      videoRef.current.srcObject = null;
+    }
+    setScanning(false);
+  }, []);
+
+  useEffect(() => () => stopScan(), [stopScan]);
+
+  const startScan = async () => {
+    setScanError(null);
+
+    if (!navigator.mediaDevices?.getUserMedia) {
+      setScanError("Camera is not available on this device. Enter the patient code manually.");
+      return;
+    }
+    const BarcodeDetectorCtor = (window as any).BarcodeDetector;
+    if (!BarcodeDetectorCtor) {
+      setScanError(
+        "This browser can't scan QR codes in-app. Enter the patient code manually, or scan with your phone camera."
+      );
+      return;
+    }
+
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: "environment" },
+      });
+      streamRef.current = stream;
+      setScanning(true);
+
+      // Wait a tick for the <video> element to mount.
+      await new Promise((r) => setTimeout(r, 60));
+      const video = videoRef.current;
+      if (!video) {
+        stopScan();
+        return;
+      }
+      video.srcObject = stream;
+      await video.play();
+
+      const detector = new BarcodeDetectorCtor({ formats: ["qr_code"] });
+      const tick = async () => {
+        if (!streamRef.current) return;
+        try {
+          const codes = await detector.detect(video);
+          if (codes && codes.length > 0 && codes[0].rawValue) {
+            setPatientCode(String(codes[0].rawValue).trim().toUpperCase());
+            stopScan();
+            return;
+          }
+        } catch {
+          // keep trying
+        }
+        rafRef.current = requestAnimationFrame(tick);
+      };
+      rafRef.current = requestAnimationFrame(tick);
+    } catch {
+      setScanError("Could not access the camera. Check permissions and try again.");
+      stopScan();
+    }
+  };
+
   const fetchRecent = async () => {
     setLoadingRecent(true);
     try {
@@ -74,8 +155,12 @@ export function RequestAccessModal({
       setResultMessage(null);
       setPatientCode("");
       setReason("");
+      setScanError(null);
+      stopScan();
+    } else {
+      stopScan();
     }
-  }, [isOpen]);
+  }, [isOpen, stopScan]);
 
   if (!isOpen) return null;
 
@@ -109,10 +194,17 @@ export function RequestAccessModal({
           type: "rate_limited",
           text: "Too many access attempts. Please wait a moment before trying again.",
         });
+      } else if (res.status === "instant_granted") {
+        setResultMessage({
+          type: "success",
+          text: "Instant access granted! You can now view this patient's records.",
+        });
+        await fetchRecent();
+        if (onSuccess) onSuccess();
       } else {
         setResultMessage({
           type: "success",
-          text: "Access request submitted. Ask the patient to approve it under Settings > Doctor Access on their phone.",
+          text: "Access request submitted. Ask the patient to approve it under Health Profile > Doctor Access on their phone.",
         });
         await fetchRecent();
         if (onSuccess) onSuccess();
@@ -172,9 +264,30 @@ export function RequestAccessModal({
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-1.5">
-            <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-              Patient Code (from patient profile / check-in card)
-            </label>
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
+                Patient Code (from patient profile / check-in card)
+              </label>
+              {!scanning ? (
+                <button
+                  type="button"
+                  onClick={startScan}
+                  className="inline-flex items-center gap-1 rounded-lg border border-teal-200 bg-teal-50 px-2 py-1 text-[10px] font-bold text-teal-700 transition-colors hover:bg-teal-100 dark:border-teal-900/60 dark:bg-teal-950/40 dark:text-teal-300"
+                >
+                  <Camera className="h-3 w-3" />
+                  Scan QR
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={stopScan}
+                  className="inline-flex items-center gap-1 rounded-lg border border-rose-200 bg-rose-50 px-2 py-1 text-[10px] font-bold text-rose-700 transition-colors hover:bg-rose-100 dark:border-rose-900/60 dark:bg-rose-950/40 dark:text-rose-300"
+                >
+                  <X className="h-3 w-3" />
+                  Stop
+                </button>
+              )}
+            </div>
             <Input
               value={patientCode}
               onChange={(e) => setPatientCode(e.target.value.toUpperCase())}
@@ -182,6 +295,31 @@ export function RequestAccessModal({
               required
               className="h-10 rounded-xl font-mono text-sm tracking-wider uppercase"
             />
+
+            {scanError && (
+              <p className="flex items-start gap-1.5 rounded-lg bg-amber-50 px-2.5 py-1.5 text-[11px] font-medium text-amber-700 dark:bg-amber-950/30 dark:text-amber-300">
+                <AlertCircle className="mt-0.5 h-3 w-3 shrink-0" />
+                {scanError}
+              </p>
+            )}
+
+            {scanning && (
+              <div className="relative overflow-hidden rounded-2xl border border-teal-300 bg-black/90">
+                <video
+                  ref={videoRef}
+                  className="h-44 w-full object-cover"
+                  muted
+                  playsInline
+                />
+                <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                  <div className="h-24 w-24 rounded-xl border-2 border-teal-300/90 shadow-[0_0_0_9999px_rgba(0,0,0,0.25)]" />
+                </div>
+                <span className="absolute bottom-2 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-2.5 py-1 text-[10px] font-semibold text-white">
+                  <QrCode className="mr-1 inline h-3 w-3" />
+                  Align the patient QR inside the frame
+                </span>
+              </div>
+            )}
           </div>
 
           <div className="space-y-1.5">
