@@ -203,7 +203,7 @@ export default function SignupPage() {
           animate={{ opacity: 1, y: 0 }}
           exit={reducedMotion ? undefined : { opacity: 0, y: -4 }}
           transition={{ duration: 0.18 }}
-          className="mt-3.5 space-y-1 text-center"
+          className="mt-6 space-y-[6px] text-center"
         >
           <div className="flex flex-wrap items-center justify-center gap-2">
             <h2 className="font-display text-xl font-extrabold tracking-tight text-white">
@@ -224,7 +224,7 @@ export default function SignupPage() {
         </motion.div>
       </AnimatePresence>
 
-      <div className="mt-3.5">
+      <div className="mt-6">
         {!isDoctor && (
           <>
             <GoogleAuthButton
@@ -233,17 +233,17 @@ export default function SignupPage() {
               disabled={googleLoading || loading}
             />
 
-            <div className="my-3 flex items-center gap-3">
+            <div className="my-4 flex items-center gap-3">
               <div className="h-px flex-1 bg-white/15" />
-              <span className="text-[10px] font-semibold uppercase tracking-wider text-white/65">
-                Or create with email
+              <span className="text-[11px] font-medium text-white/60">
+                or use email
               </span>
               <div className="h-px flex-1 bg-white/15" />
             </div>
           </>
         )}
 
-        <form onSubmit={handleSubmit} className="space-y-2.5">
+        <form onSubmit={handleSubmit} className="space-y-[14px]">
           <div className="space-y-1">
             <label htmlFor="fullName" className="text-xs font-semibold text-white/75">
               {isDoctor ? "Full name (as on BMDC)" : "Full name"}
@@ -282,7 +282,7 @@ export default function SignupPage() {
             </div>
           </div>
 
-          <div className="grid gap-2.5 sm:grid-cols-2">
+          <div className="grid gap-[14px] sm:grid-cols-2">
             <div className="space-y-1">
               <label htmlFor="password" className="text-xs font-semibold text-white/75">
                 Password
@@ -353,7 +353,7 @@ export default function SignupPage() {
           </div>
         </form>
 
-        <div className="mt-3.5 space-y-2 text-center">
+        <div className="mt-5 space-y-3 text-center">
           <p className="text-xs text-white/75">
             Already have an account?{" "}
             <Link

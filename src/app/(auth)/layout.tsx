@@ -99,7 +99,7 @@ function AuthShell({ children }: { children: React.ReactNode }) {
         </header>
 
         {/* Main 3-Column Stage (Login card first on mobile) */}
-        <main className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-center px-4 py-6 sm:px-8 lg:grid lg:grid-cols-[1.02fr_0.82fr_1.06fr] lg:items-center lg:gap-6 lg:px-10 lg:py-8">
+        <main className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-center px-4 py-4 sm:px-8 lg:grid lg:grid-cols-[1.02fr_0.82fr_1.06fr] lg:items-center lg:gap-6 lg:px-10 lg:py-4">
           {/* LEFT: Brand story, features, HbA1c & doses cards, trust badges */}
           <aside
             className={`order-2 mt-8 transition-opacity duration-300 lg:order-1 lg:mt-0 ${

@@ -74,7 +74,7 @@ export function AuthGlassCard({
       {/* Top Accent Line */}
       <div
         className={cn(
-          "mb-4 h-1 w-full rounded-full transition-colors duration-300",
+          "mb-3.5 h-1 w-full rounded-full transition-colors duration-300",
           isDoctor
             ? "bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500"
             : "bg-gradient-to-r from-teal-400 via-cyan-300 to-sky-400"
@@ -276,19 +276,21 @@ export function AuthTermsLine({ actionLabel }: { actionLabel: "signing in" | "cr
   }, []);
 
   return (
-    <p className="text-[11px] leading-relaxed text-white/70">
+    <p className="text-balance text-[12px] leading-relaxed text-white/60">
       By {actionLabel}, you agree to our{" "}
       {legalDocs.termsUrl ? (
         <a
           href={legalDocs.termsUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-semibold text-emerald-300 hover:underline"
+          className="whitespace-nowrap font-semibold text-emerald-300 hover:underline"
         >
           Terms &amp; Conditions
         </a>
       ) : (
-        <span className="font-semibold text-white/90">Terms &amp; Conditions</span>
+        <span className="whitespace-nowrap font-semibold text-white/85">
+          Terms &amp; Conditions
+        </span>
       )}{" "}
       and{" "}
       {legalDocs.privacyUrl ? (
@@ -296,12 +298,14 @@ export function AuthTermsLine({ actionLabel }: { actionLabel: "signing in" | "cr
           href={legalDocs.privacyUrl}
           target="_blank"
           rel="noopener noreferrer"
-          className="font-semibold text-emerald-300 hover:underline"
+          className="whitespace-nowrap font-semibold text-emerald-300 hover:underline"
         >
           Privacy Policy
         </a>
       ) : (
-        <span className="font-semibold text-white/90">Privacy Policy</span>
+        <span className="whitespace-nowrap font-semibold text-white/85">
+          Privacy Policy
+        </span>
       )}
       .
     </p>
