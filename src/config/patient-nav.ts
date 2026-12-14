@@ -142,6 +142,12 @@ export const PATIENT_MOBILE_TABS: PatientMobileTab[] = [
     isCenterCopilot: true,
   },
   {
+    name: "Doctors",
+    translationKey: "nav.appointments",
+    href: "/appointments",
+    icon: Calendar,
+  },
+  {
     name: "More",
     translationKey: "nav.more",
     icon: MoreHorizontal,
