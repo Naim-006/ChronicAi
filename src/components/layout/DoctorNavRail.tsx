@@ -43,23 +43,16 @@ interface DoctorNavItem {
 
 const doctorNavSections: { title: string; items: DoctorNavItem[] }[] = [
   {
-    title: "Clinical Core",
+    title: "Doctor Portal",
     items: [
-      { name: "Doctor Dashboard", href: "/doctor/dashboard", icon: Home },
-      {
-        name: "Live Queue",
-        href: "/doctor/queue",
-        icon: Users,
-        badge: "Live",
-      },
+      { name: "Scan & View", href: "/doctor/dashboard", icon: Home },
+      { name: "History", href: "/doctor/patients", icon: FolderHeart },
     ],
   },
   {
-    title: "Care & Records",
+    title: "Account",
     items: [
-      { name: "Patients", href: "/doctor/patients", icon: FolderHeart },
-      { name: "Prescriptions", href: "/doctor/consultations", icon: FileText },
-      { name: "Follow-ups", href: "/doctor/follow-ups", icon: Calendar },
+      { name: "Profile & BMDC", href: "/doctor/profile", icon: BadgeCheck },
     ],
   },
 ];
@@ -384,54 +377,8 @@ export function DoctorNavRail() {
             ))}
           </div>
 
-          {/* Pinned Footer Block: Portal Switch + Doctor Profile Card */}
+          {/* Pinned Footer Block: Doctor Profile Card */}
           <div className="mt-auto shrink-0 border-t border-slate-200/60 dark:border-white/[0.06] p-3 space-y-2">
-            {/* Segmented Toggle: Doctor | Patient with sliding thumb */}
-            {!isCollapsed ? (
-              <div
-                role="group"
-                aria-label="Portal Switch"
-                className="relative grid grid-cols-2 gap-1 rounded-xl border border-slate-200/80 bg-slate-100/80 p-1 dark:border-white/[0.08] dark:bg-white/[0.03]"
-              >
-                <button
-                  type="button"
-                  aria-pressed="true"
-                  className="relative z-10 flex h-7 items-center justify-center gap-1.5 rounded-lg text-[11px] font-bold text-emerald-700 dark:text-emerald-300"
-                >
-                  <motion.span
-                    layoutId="portal-switch-thumb"
-                    transition={{
-                      type: "spring",
-                      stiffness: 450,
-                      damping: 35,
-                      duration: reducedMotion ? 0 : undefined,
-                    }}
-                    className="absolute inset-0 -z-10 rounded-lg bg-emerald-500/15 ring-1 ring-emerald-500/30 dark:bg-[#0c2924]"
-                  />
-                  <Stethoscope className="h-3 w-3" />
-                  Doctor
-                </button>
-                <button
-                  type="button"
-                  aria-pressed="false"
-                  onClick={() => router.push("/dashboard")}
-                  className="relative z-10 flex h-7 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-[11px] font-semibold text-slate-600 transition-colors duration-150 hover:text-slate-900 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400/70 dark:text-slate-400 dark:hover:text-purple-300"
-                >
-                  <UserRound className="h-3 w-3" />
-                  Patient
-                </button>
-              </div>
-            ) : (
-              <Link
-                href="/dashboard"
-                title="Switch to Patient Mode"
-                aria-label="Switch to Patient Mode"
-                className="mx-auto flex h-9 w-9 items-center justify-center rounded-xl border border-slate-200/80 bg-slate-100/70 text-slate-600 transition-colors duration-150 hover:border-purple-400/50 hover:text-purple-500 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-purple-400/70 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-slate-400 dark:hover:text-purple-300"
-              >
-                <ArrowLeftRight className="h-4 w-4" />
-              </Link>
-            )}
-
             {/* Doctor Card + Popover */}
             <div ref={profilePopoverRef} className="relative">
               <AnimatePresence>
@@ -448,15 +395,6 @@ export function DoctorNavRail() {
                       isCollapsed ? "left-0" : "left-0 right-0 w-auto"
                     )}
                   >
-                    <Link
-                      href="/settings"
-                      role="menuitem"
-                      onClick={() => setIsProfileMenuOpen(false)}
-                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 dark:text-slate-200 dark:hover:bg-white/[0.07]"
-                    >
-                      <Settings className="h-3.5 w-3.5 text-slate-400" />
-                      Account Settings
-                    </Link>
                     <Link
                       href="/doctor/profile"
                       role="menuitem"
