@@ -35,10 +35,12 @@ export function RequestAccessModal({
   isOpen,
   onClose,
   onSuccess,
+  initialCode = "",
 }: {
   isOpen: boolean;
   onClose: () => void;
   onSuccess?: () => void;
+  initialCode?: string;
 }) {
   const [patientCode, setPatientCode] = useState("");
   const [scopes, setScopes] = useState<GrantScopeCategory[]>([
@@ -153,14 +155,14 @@ export function RequestAccessModal({
     if (isOpen) {
       fetchRecent();
       setResultMessage(null);
-      setPatientCode("");
+      setPatientCode(initialCode ? initialCode.trim().toUpperCase() : "");
       setReason("");
       setScanError(null);
       stopScan();
     } else {
       stopScan();
     }
-  }, [isOpen, stopScan]);
+  }, [isOpen, initialCode, stopScan]);
 
   if (!isOpen) return null;
 
