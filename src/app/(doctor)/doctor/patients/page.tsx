@@ -72,26 +72,31 @@ export default function DoctorPatientsPage() {
   return (
     <div className="space-y-6">
       {/* Page Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col gap-3 rounded-3xl border border-slate-200/80 bg-white/90 p-5 shadow-xs backdrop-blur-md dark:border-white/[0.08] dark:bg-slate-900/70 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Patient Directory & Pre-Visit Briefs
-          </h1>
-          <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
-            Patients who have granted you active consent. Access real-time longitudinal records and AI briefs.
+          <div className="flex items-center gap-2">
+            <h1 className="font-display text-xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+              Patient Access History
+            </h1>
+            {!loading && (
+              <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/70 dark:text-emerald-300">
+                {patients.length}
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+            Authorized patients you can inspect. Open any record to view their pre-visit brief.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          <Button
-            size="sm"
-            onClick={() => setIsModalOpen(true)}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl shadow-xs"
-          >
-            <KeyRound className="h-3.5 w-3.5 mr-1" />
-            Request Patient Access
-          </Button>
-        </div>
+        <Button
+          size="sm"
+          onClick={() => setIsModalOpen(true)}
+          className="cursor-pointer rounded-xl bg-emerald-600 text-xs font-bold text-white shadow-xs hover:bg-emerald-700"
+        >
+          <KeyRound className="mr-1.5 h-3.5 w-3.5" />
+          Scan / Enter Code
+        </Button>
       </div>
 
       {/* Keyboard-First Search Input */}
@@ -146,14 +151,14 @@ export default function DoctorPatientsPage() {
           />
         </div>
       ) : (
-        <div className="overflow-x-auto rounded-2xl border border-slate-200/80 bg-white dark:border-white/[0.08] dark:bg-slate-900/70">
+        <div className="overflow-x-auto rounded-3xl border border-slate-200/80 bg-white/95 shadow-xs dark:border-white/[0.08] dark:bg-slate-900/70">
           <table className="w-full text-left text-xs">
-            <thead className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-white/[0.08] dark:bg-slate-950/40 dark:text-slate-400">
+            <thead className="border-b border-slate-200/80 bg-slate-50/80 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-white/[0.08] dark:bg-slate-950/50 dark:text-slate-400">
               <tr>
-                <th className="px-4 py-3">Patient Name</th>
-                <th className="px-4 py-3">Patient Code</th>
-                <th className="px-4 py-3">Access Expires</th>
-                <th className="px-4 py-3 text-right">Action</th>
+                <th className="px-5 py-3.5">Patient</th>
+                <th className="px-5 py-3.5">Patient Code</th>
+                <th className="px-5 py-3.5">Access Expires</th>
+                <th className="px-5 py-3.5 text-right">Action</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
@@ -165,27 +170,53 @@ export default function DoctorPatientsPage() {
                       year: "numeric",
                     })
                   : "Persistent";
+                const ptInitials = patient.patient_name
+                  .split(" ")
+                  .map((n) => n[0])
+                  .join("")
+                  .slice(0, 2)
+                  .toUpperCase();
 
                 return (
                   <tr
                     key={patient.patient_id}
-                    className="transition-colors hover:bg-slate-50/70 dark:hover:bg-white/[0.02]"
+                    className="transition-colors hover:bg-slate-50/80 dark:hover:bg-white/[0.02]"
                   >
-                    <td className="px-4 py-3 font-bold text-slate-900 dark:text-white">
-                      {patient.patient_name}
+                    <td className="px-5 py-3.5">
+                      <div className="flex items-center gap-3">
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-emerald-100 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                          {patient.avatar_url ? (
+                            <img
+                              src={patient.avatar_url}
+                              alt={patient.patient_name}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            ptInitials || "PT"
+                          )}
+                        </span>
+                        <span className="font-bold text-slate-900 dark:text-white">
+                          {patient.patient_name}
+                        </span>
+                      </div>
                     </td>
-                    <td className="px-4 py-3 font-mono text-slate-500 dark:text-slate-400">
-                      {patient.patient_code}
+                    <td className="px-5 py-3.5">
+                      <span className="rounded-lg border border-slate-200/80 bg-slate-50 px-2 py-1 font-mono text-[11px] font-semibold text-slate-600 dark:border-white/10 dark:bg-slate-800/80 dark:text-slate-300">
+                        {patient.patient_code}
+                      </span>
                     </td>
-                    <td className="px-4 py-3 text-slate-500 dark:text-slate-400">
-                      {expDate}
+                    <td className="px-5 py-3.5 text-slate-500 dark:text-slate-400">
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3 w-3" />
+                        {expDate}
+                      </span>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-5 py-3.5 text-right">
                       <Link href={`/doctor/patients/${patient.patient_id}`}>
                         <Button
                           size="sm"
                           variant="outline"
-                          className="rounded-xl text-xs font-semibold"
+                          className="cursor-pointer rounded-xl border-slate-200 text-xs font-semibold hover:border-emerald-300 hover:bg-emerald-50 hover:text-emerald-700 dark:border-white/10 dark:hover:border-emerald-500/40 dark:hover:bg-emerald-950/40 dark:hover:text-emerald-300"
                         >
                           View
                           <ArrowRight className="ml-1 h-3.5 w-3.5" />
