@@ -3,22 +3,21 @@
 import React, { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import {
-  Home,
-  Folder,
-  Stethoscope,
-  Pill,
-  ShieldCheck,
-} from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
 import { useTheme } from "@/context/ThemeContext";
+import { useMobileNav } from "./MobileNavContext";
+import {
+  PATIENT_MOBILE_TABS,
+  isPatientNavItemActive,
+} from "@/config/patient-nav";
 
 export function MobileTabBar() {
   const pathname = usePathname();
   const router = useRouter();
   const { t } = useLanguage();
   const { resolvedTheme } = useTheme();
+  const { openDrawer } = useMobileNav();
   const isDark = resolvedTheme === "dark";
   const containerRef = useRef<HTMLDivElement>(null);
   const navRef = useRef<HTMLElement>(null);
@@ -165,46 +164,18 @@ export function MobileTabBar() {
     return () => observer.disconnect();
   }, []);
 
-  const tabs = [
-    {
-      name: t("nav.home", "Home"),
-      href: "/dashboard",
-      icon: Home,
-      matchExact: true,
-    },
-    {
-      name: t("nav.short_records", "Records"),
-      href: "/vault",
-      icon: Folder,
-      aliases: ["/timeline", "/summaries"],
-    },
-    {
-      name: t("nav.short_copilot", "Copilot"),
-      href: "/assistant",
-      icon: Stethoscope,
-      isCenterCopilot: true,
-    },
-    {
-      name: t("nav.short_meds", "Meds"),
-      href: "/medications",
-      icon: Pill,
-    },
-    {
-      name: t("nav.short_chronic", "Chronic Care"),
-      href: "/chronic-care",
-      icon: ShieldCheck,
-    },
-  ];
+  const tabs = PATIENT_MOBILE_TABS.map((tab) => ({
+    ...tab,
+    label: tab.translationKey ? t(tab.translationKey, tab.name) : tab.name,
+  }));
 
-  // Current active index for swipe navigation
+  const isAnyDirectTabActive = tabs.some(
+    (tab) => !tab.action && isPatientNavItemActive(pathname, tab)
+  );
+
+  // Current active index for swipe navigation (direct link tabs only)
   const currentIndex = tabs.findIndex(
-    (tab) =>
-      (tab.matchExact && pathname === tab.href) ||
-      (!tab.matchExact &&
-        !tab.isCenterCopilot &&
-        (pathname === tab.href ||
-          (tab.aliases && tab.aliases.some((alias) => pathname.startsWith(alias))))) ||
-      (tab.isCenterCopilot && pathname.startsWith(tab.href!))
+    (tab) => !tab.action && isPatientNavItemActive(pathname, tab)
   );
 
   // Touch handlers for horizontal swipe navigation
@@ -244,7 +215,8 @@ export function MobileTabBar() {
         targetIndex = Math.max(0, activeIdx - 1);
       }
 
-      if (targetIndex !== activeIdx) {
+      const targetHref = tabs[targetIndex]?.href;
+      if (targetIndex !== activeIdx && targetHref) {
         setWaveState({
           active: true,
           direction: deltaX < 0 ? "left" : "right",
@@ -257,7 +229,7 @@ export function MobileTabBar() {
           } catch {}
         }
 
-        router.push(tabs[targetIndex].href);
+        router.push(targetHref);
 
         setTimeout(() => {
           setWaveState((prev) => ({ ...prev, active: false }));
@@ -410,14 +382,9 @@ export function MobileTabBar() {
           }}
         >
           {tabs.map((tab) => {
-            const isActive =
-              (tab.matchExact && pathname === tab.href) ||
-              (!tab.matchExact &&
-                !tab.isCenterCopilot &&
-                (pathname === tab.href ||
-                  (tab.aliases &&
-                    tab.aliases.some((alias) => pathname.startsWith(alias))))) ||
-              (tab.isCenterCopilot && pathname.startsWith(tab.href!));
+            const isActive = tab.action
+              ? !isAnyDirectTabActive
+              : isPatientNavItemActive(pathname, tab);
 
             const Icon = tab.icon;
 
@@ -430,15 +397,15 @@ export function MobileTabBar() {
                 >
                   <Link
                     href={tab.href!}
-                    aria-label="Chronic AI Copilot"
-                    className="flex flex-col items-center justify-center group active:scale-95 transition-transform outline-none focus:outline-none focus-visible:outline-none focus:ring-0 [-webkit-tap-highlight-color:transparent]"
+                    aria-label="AI Copilot"
+                    className="flex flex-col items-center justify-center group active:scale-95 transition-transform outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-2xl [-webkit-tap-highlight-color:transparent]"
                   >
                     {/* Floating Green Circle */}
                     <div
                       className={cn(
                         "flex h-[50px] w-[50px] sm:h-[54px] sm:w-[54px] items-center justify-center rounded-full bg-gradient-to-tr from-emerald-500 to-teal-400 text-slate-950 shadow-[0_6px_20px_rgba(16,185,129,0.38)] transition-all",
                         isActive
-                          ? "ring-2 ring-emerald-400 ring-offset-2 ring-offset-[#0b1325] scale-105"
+                          ? "ring-2 ring-emerald-400 ring-offset-2 ring-offset-white dark:ring-offset-[#0b1325] scale-105"
                           : "group-hover:scale-105"
                       )}
                     >
@@ -454,7 +421,7 @@ export function MobileTabBar() {
                           : "font-medium text-slate-700 dark:text-slate-400"
                       )}
                     >
-                      {tab.name}
+                      {tab.label}
                     </span>
 
                     {/* Spacer to align with tab indicators */}
@@ -464,7 +431,52 @@ export function MobileTabBar() {
               );
             }
 
-            // Normal Tab (Home, Records, Meds, Chronic Care)
+            if (tab.action === "openDrawer") {
+              return (
+                <div
+                  key={tab.name}
+                  className="flex flex-col items-center justify-start h-full pt-[37px]"
+                >
+                  <button
+                    type="button"
+                    onClick={openDrawer}
+                    aria-label="Open full navigation menu"
+                    className="flex flex-col items-center justify-center w-full group active:scale-95 transition-transform outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-xl cursor-pointer [-webkit-tap-highlight-color:transparent]"
+                  >
+                    <div className="h-[24px] w-[24px] sm:h-[26px] sm:w-[26px] flex items-center justify-center relative">
+                      <Icon
+                        className={cn(
+                          "h-[21px] w-[21px] sm:h-[23px] sm:w-[23px] transition-transform",
+                          isActive
+                            ? "stroke-[2.2] text-emerald-600 dark:text-emerald-400 scale-105"
+                            : "stroke-[1.8] text-slate-700 dark:text-slate-400 group-hover:scale-105"
+                        )}
+                      />
+                    </div>
+                    <span
+                      className={cn(
+                        "text-[10px] sm:text-[11px] leading-none tracking-tight text-center truncate max-w-full px-0.5 mt-1",
+                        isActive
+                          ? "font-bold text-emerald-600 dark:text-emerald-400"
+                          : "font-semibold text-slate-700 dark:text-slate-400"
+                      )}
+                    >
+                      {tab.label}
+                    </span>
+                    <span
+                      className={cn(
+                        "h-[3px] w-3 rounded-full mt-1 transition-all duration-200",
+                        isActive
+                          ? "bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.8)] scale-100"
+                          : "bg-transparent scale-0"
+                      )}
+                    />
+                  </button>
+                </div>
+              );
+            }
+
+            // Normal Tab (Home, Medications, Vitals)
             return (
               <div
                 key={tab.name}
@@ -472,7 +484,8 @@ export function MobileTabBar() {
               >
                 <Link
                   href={tab.href!}
-                  className="flex flex-col items-center justify-center w-full group active:scale-95 transition-transform outline-none focus:outline-none focus-visible:outline-none focus:ring-0 [-webkit-tap-highlight-color:transparent]"
+                  aria-current={isActive ? "page" : undefined}
+                  className="flex flex-col items-center justify-center w-full group active:scale-95 transition-transform outline-none focus-visible:ring-2 focus-visible:ring-emerald-500 rounded-xl [-webkit-tap-highlight-color:transparent]"
                 >
                   {/* Tab Icon */}
                   <div className="h-[24px] w-[24px] sm:h-[26px] sm:w-[26px] flex items-center justify-center relative">
@@ -495,7 +508,7 @@ export function MobileTabBar() {
                         : "font-semibold text-slate-700 dark:text-slate-400"
                     )}
                   >
-                    {tab.name}
+                    {tab.label}
                   </span>
 
                   {/* Active Indicator Pill */}

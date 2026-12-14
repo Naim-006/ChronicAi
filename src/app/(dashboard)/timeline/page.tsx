@@ -120,12 +120,21 @@ export default function TimelinePage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <h1 className="text-xl font-extrabold text-[var(--foreground)]">Timeline</h1>
-        <Button onClick={() => setShowAddModal(true)} size="sm">
-          <Plus className="h-3.5 w-3.5" />
-          Add event
-        </Button>
+        <div className="flex items-center gap-2">
+          <Link
+            href="/summaries"
+            className="inline-flex h-8 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 text-xs font-bold text-[var(--foreground)] hover:bg-[var(--muted)] transition-colors"
+          >
+            <FileText className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>Summaries</span>
+          </Link>
+          <Button onClick={() => setShowAddModal(true)} size="sm">
+            <Plus className="h-3.5 w-3.5" />
+            Add event
+          </Button>
+        </div>
       </div>
 
       {showAddModal && (

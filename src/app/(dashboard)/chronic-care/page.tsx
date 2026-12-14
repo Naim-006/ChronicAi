@@ -410,6 +410,14 @@ export default function ChronicCarePage() {
           </Button>
 
           <Link
+            href="/screenings"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 text-xs font-bold text-[var(--foreground)] hover:bg-[var(--muted)] transition-colors"
+          >
+            <Heart className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
+            <span>Screenings</span>
+          </Link>
+
+          <Link
             href="/assistant"
             className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 text-xs font-bold text-[var(--foreground)] hover:bg-[var(--muted)] transition-colors"
           >
