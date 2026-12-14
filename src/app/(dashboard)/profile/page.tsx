@@ -887,26 +887,6 @@ export default function ProfilePage() {
         </span>
         <div className="soft-card divide-y divide-[var(--border)]/80 overflow-hidden p-0">
           <Link
-            href="/screenings"
-            className="flex items-center justify-between p-3.5 transition-colors hover:bg-[var(--muted)]"
-          >
-            <div className="flex items-center gap-3">
-              <div className="flex h-9 w-9 items-center justify-center rounded-2xl bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400">
-                <HeartPulse className="h-4 w-4" />
-              </div>
-              <div>
-                <span className="block text-xs font-bold text-[var(--foreground)]">
-                  Clinical Risk Screenings
-                </span>
-                <span className="text-[11px] text-[var(--muted-foreground)]">
-                  ASCVD 10-Yr, ADA Diabetes, and KDIGO Renal risk calculators
-                </span>
-              </div>
-            </div>
-            <ChevronRight className="h-4 w-4 text-[var(--muted-foreground)]" />
-          </Link>
-
-          <Link
             href="/doctors"
             className="flex items-center justify-between p-3.5 transition-colors hover:bg-[var(--muted)]"
           >
