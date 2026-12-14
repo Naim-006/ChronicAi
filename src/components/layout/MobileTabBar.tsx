@@ -376,7 +376,7 @@ export function MobileTabBar() {
 
         {/* 5 Tab Items */}
         <div
-          className="relative z-10 grid grid-cols-5 h-full w-full transition-transform duration-150 ease-out"
+          className="relative z-10 grid grid-cols-4 h-full w-full transition-transform duration-150 ease-out"
           style={{
             transform: dragOffset !== 0 ? `translateX(${dragOffset}px)` : undefined,
           }}

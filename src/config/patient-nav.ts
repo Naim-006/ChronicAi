@@ -135,12 +135,6 @@ export const PATIENT_MOBILE_TABS: PatientMobileTab[] = [
     icon: Pill,
   },
   {
-    name: "Vitals",
-    translationKey: "nav.short_vitals",
-    href: "/metrics",
-    icon: Activity,
-  },
-  {
     name: "AI",
     translationKey: "nav.short_copilot",
     href: "/assistant",
