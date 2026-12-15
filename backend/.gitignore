@@ -19,6 +19,9 @@ venv.bak/
 .coverage
 htmlcov/
 
+# Guideline vector database (rebuilt by scripts/ingest_guidelines.py)
+chroma_data/
+
 # Local environment variables
 .env
 .env.local

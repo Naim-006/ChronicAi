@@ -26,3 +26,10 @@ While running in local development or standard cloud tiers, the application arch
 - **Integrity Controls**: All records maintain immutable creation timestamps and versioned change histories.
 - **Data Export & Portability**: Users can export their complete health data (JSON + original PDFs) at any time.
 - **Right to Erasure**: Deletion cascades from `profiles` to remove all associated documents, logs, and embeddings permanently.
+
+---
+
+## 5. AI Backend (RAG, MCP, Gemini)
+Patient isolation in the MCP server, prompt-injection handling, what is sent to Gemini, logging and secrets
+for the AI backend are described in
+[RAG_MCP_ARCHITECTURE.md, section 12](RAG_MCP_ARCHITECTURE.md#12-security-considerations).
