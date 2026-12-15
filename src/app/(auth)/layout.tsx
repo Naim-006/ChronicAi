@@ -57,7 +57,7 @@ export default function AuthLayout({
             <div className="relative z-10 mt-5 flex flex-col items-center text-center">
               <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg">
                 <Image
-                  src="/logo.png?v=3"
+                  src="/brand-logo.png"
                   alt="ChronicAI"
                   width={44}
                   height={44}
@@ -85,7 +85,7 @@ export default function AuthLayout({
             <Link href="/" className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white p-1 shadow-xs dark:border-white/15">
                 <Image
-                  src="/logo.png?v=3"
+                  src="/brand-logo.png"
                   alt="ChronicAI Logo"
                   width={32}
                   height={32}

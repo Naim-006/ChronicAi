@@ -299,7 +299,7 @@ export default function LandingPage() {
             <Link href="/" className="flex shrink-0 items-center gap-2.5">
               <div className="relative flex h-9 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white p-0.5 shadow-xs dark:border-white/15">
                 <Image
-                  src="/logo.png?v=3"
+                  src="/brand-logo.png"
                   alt="ChronicAI Logo"
                   width={48}
                   height={30}
@@ -813,7 +813,7 @@ export default function LandingPage() {
             <div className="flex items-center gap-2">
               <div className="relative flex h-6 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md border border-slate-200/80 dark:border-white/15 bg-white p-0.5">
                 <Image
-                  src="/logo.png?v=3"
+                  src="/brand-logo.png"
                   alt="ChronicAI"
                   width={32}
                   height={20}

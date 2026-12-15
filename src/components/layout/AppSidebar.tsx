@@ -63,7 +63,7 @@ export function AppSidebar() {
           <Link href="/dashboard" className="flex items-center gap-2.5">
             <div className="relative flex h-9 w-11 shrink-0 items-center justify-center rounded-xl overflow-hidden shadow-xs bg-white border border-slate-200 p-0.5">
               <Image
-                src="/logo.png?v=3"
+                src="/brand-logo.png"
                 alt="ChronicAI Logo"
                 width={42}
                 height={28}
@@ -82,7 +82,7 @@ export function AppSidebar() {
         ) : (
           <Link href="/dashboard" className="mx-auto flex h-9 w-11 items-center justify-center rounded-xl overflow-hidden shadow-xs bg-white border border-slate-200 p-0.5">
             <Image
-              src="/logo.png?v=3"
+              src="/brand-logo.png"
               alt="ChronicAI Logo"
               width={42}
               height={28}

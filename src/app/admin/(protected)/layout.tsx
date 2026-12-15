@@ -31,7 +31,7 @@ export default async function AdminProtectedLayout({
           <Link href="/admin" className="flex items-center gap-2.5">
             <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-emerald-200 bg-white p-1 dark:border-white/10 dark:bg-white">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.png?v=3" alt="ChronicAI" className="h-full w-full object-contain" />
+              <img src="/brand-logo.png" alt="ChronicAI" className="h-full w-full object-contain" />
             </span>
             <span className="font-display text-lg font-black tracking-tight">
               Chronic<span className="text-emerald-600 dark:text-emerald-400">AI</span>
@@ -60,7 +60,7 @@ export default async function AdminProtectedLayout({
             <Link href="/admin" className="flex items-center gap-2">
               <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-emerald-200 bg-white p-0.5 dark:border-white/10">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/logo.png?v=3" alt="ChronicAI" className="h-full w-full object-contain" />
+                <img src="/brand-logo.png" alt="ChronicAI" className="h-full w-full object-contain" />
               </span>
               <span className="font-display text-sm font-black tracking-tight">Admin</span>
             </Link>
