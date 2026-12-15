@@ -3,10 +3,11 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { ArrowLeft, Moon, Sun } from "lucide-react";
-import { MotionConfig, motion } from "framer-motion";
+import { MotionConfig } from "framer-motion";
 import { useTheme } from "@/context/ThemeContext";
-import { ClinicalLamp } from "@/components/auth/ClinicalLamp";
+import { BacteriaWatcher } from "@/components/auth/BacteriaWatcher";
 
 export default function AuthLayout({
   children,
@@ -14,23 +15,21 @@ export default function AuthLayout({
   children: React.ReactNode;
 }) {
   const { resolvedTheme, toggleTheme } = useTheme();
+  const pathname = usePathname();
+  const isSignup = pathname?.startsWith("/signup");
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden bg-gradient-to-br from-slate-100 via-sky-50/70 to-emerald-50/60 text-slate-900 transition-colors duration-300 dark:from-[#030b09] dark:via-[#061613] dark:to-[#04100d] dark:text-white">
-        {/* Soft ambient sky/emerald backdrop */}
+        {/* Soft ambient backdrop */}
         <div className="pointer-events-none fixed inset-0 overflow-hidden">
           <div className="animate-blob absolute -left-24 -top-24 h-96 w-96 rounded-full bg-emerald-300/25 blur-[120px] dark:bg-emerald-500/15" />
           <div className="animate-blob-slow absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-sky-300/25 blur-[130px] dark:bg-teal-500/12" />
         </div>
 
-        {/* MOBILE (< lg): Curved Hero Header + Overlapping White/Dark Sheet */}
+        {/* MOBILE (< lg): Curved Hero Header + Clean Sheet */}
         <div className="relative z-10 flex min-h-screen flex-col lg:hidden">
-          <div className="relative overflow-hidden bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 px-5 pb-14 pt-5 text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
-            {/* Soft organic curved shapes */}
-            <div className="pointer-events-none absolute -left-10 -bottom-8 h-36 w-36 rounded-full bg-emerald-400/20 blur-xl" />
-            <div className="pointer-events-none absolute -right-8 top-6 h-32 w-32 rounded-full bg-teal-300/20 blur-xl" />
-
+          <div className="relative overflow-hidden bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 px-5 pb-12 pt-5 text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
             <div className="relative z-10 flex items-center justify-between">
               <Link
                 href="/"
@@ -54,34 +53,31 @@ export default function AuthLayout({
               </button>
             </div>
 
-            <div className="relative z-10 mt-5 flex flex-col items-center text-center">
-              <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg">
+            <div className="relative z-10 mt-4 flex flex-col items-center text-center">
+              <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg">
                 <Image
                   src="/brand-logo.png"
                   alt="ChronicAI"
-                  width={44}
-                  height={44}
+                  width={40}
+                  height={40}
                   className="h-full w-full object-contain"
                   priority
                 />
               </div>
-              <h1 className="mt-3 font-display text-2xl font-black tracking-tight text-white">
-                ChronicAI
+              <h1 className="mt-2.5 font-display text-2xl font-black tracking-tight text-white">
+                {isSignup ? "Create account" : "Welcome back"}
               </h1>
-              <p className="mt-0.5 text-xs text-emerald-100/85">
-                Lifelong health intelligence
-              </p>
             </div>
           </div>
 
-          <div className="-mt-7 flex-1 rounded-t-[2rem] bg-white px-6 pb-10 pt-7 shadow-2xl dark:bg-[#0b1715]">
+          <div className="-mt-6 flex-1 rounded-t-[2rem] bg-white px-5 pb-8 pt-6 shadow-2xl dark:bg-[#0b1715]">
             {children}
           </div>
         </div>
 
-        {/* DESKTOP (lg+): Centered Inset Split-Screen Card */}
+        {/* DESKTOP (lg+): Clean Wider Split-Screen Card */}
         <div className="relative z-10 hidden min-h-screen flex-col lg:flex">
-          <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-8 pt-5">
+          <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-8 pt-5">
             <Link href="/" className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white p-1 shadow-xs dark:border-white/15">
                 <Image
@@ -122,14 +118,13 @@ export default function AuthLayout({
             </div>
           </header>
 
-          <main className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-8 py-6">
-            <div className="grid w-full max-w-[920px] grid-cols-2 overflow-hidden rounded-[2rem] border border-slate-200/90 bg-white p-3.5 shadow-2xl shadow-slate-300/45 dark:border-white/10 dark:bg-[#0b1715] dark:shadow-black/60">
-              {/* Left Inset Visual Panel (clean showcase + interactive pull-cord lamp) */}
-              <div className="relative flex flex-col justify-between overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 p-8 text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
-                {/* Layered organic curves */}
+          <main className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-8 py-5">
+            <div className="grid w-full max-w-[1000px] grid-cols-12 overflow-hidden rounded-[2rem] border border-slate-200/90 bg-white p-3.5 shadow-2xl shadow-slate-300/45 dark:border-white/10 dark:bg-[#0b1715] dark:shadow-black/60">
+              {/* Left Visual Panel: Welcome + Cursor-Tracking Bacteria Mascot */}
+              <div className="col-span-5 relative flex flex-col items-center justify-between overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 p-8 text-center text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
                 <svg
                   viewBox="0 0 200 400"
-                  className="pointer-events-none absolute -right-12 top-0 h-full w-48 opacity-20"
+                  className="pointer-events-none absolute -right-12 top-0 h-full w-48 opacity-15"
                   preserveAspectRatio="none"
                   aria-hidden="true"
                 >
@@ -138,42 +133,33 @@ export default function AuthLayout({
                     fill="white"
                   />
                 </svg>
-                <motion.div
-                  animate={{ rotate: 360 }}
-                  transition={{ duration: 40, repeat: Infinity, ease: "linear" }}
-                  className="pointer-events-none absolute -left-16 -top-16 h-64 w-64 rounded-full border border-white/15"
-                />
 
-                {/* Top Interactive Pull-Cord Lamp */}
-                <div className="relative z-10 flex justify-center pt-2">
-                  <ClinicalLamp />
-                </div>
-
-                {/* Bold Bottom-Left Statement */}
-                <div className="relative z-10 space-y-1.5 pt-6 text-left">
-                  <h1 className="font-display text-3xl font-black uppercase leading-[1.02] tracking-tight text-white">
-                    CARE.
-                    <br />
-                    TRACK.
-                    <br />
-                    THRIVE.
+                <div className="relative z-10 space-y-2 pt-2">
+                  <h1 className="font-display text-3xl font-black tracking-tight text-white">
+                    {isSignup ? "Join ChronicAI" : "Welcome back"}
                   </h1>
-                  <p className="max-w-[230px] text-xs leading-relaxed text-emerald-50/85">
-                    Your medical vault, grounded AI copilot, and doctor portal—in one calm place.
+                  <p className="mx-auto max-w-[230px] text-xs leading-relaxed text-emerald-50/85">
+                    {isSignup
+                      ? "Create your account to keep your health records in one calm place."
+                      : "Sign in to access your health vault and clinical copilot."}
                   </p>
                 </div>
+
+                <div className="relative z-10 my-4">
+                  <BacteriaWatcher />
+                </div>
+
+                <p className="relative z-10 text-[11px] font-medium text-emerald-100/75">
+                  ChronicAI · Lifelong Health Intelligence
+                </p>
               </div>
 
-              {/* Right Panel: Clean Form */}
-              <div className="flex flex-col justify-center px-7 py-6 sm:px-9 sm:py-7">
+              {/* Right Panel: Just the Clean Form */}
+              <div className="col-span-7 flex flex-col justify-center px-8 py-6 xl:px-10">
                 {children}
               </div>
             </div>
           </main>
-
-          <footer className="px-6 pb-4 text-center text-[11px] text-slate-500 dark:text-white/45">
-            Encrypted &amp; private · ChronicAI is not a substitute for professional medical advice.
-          </footer>
         </div>
       </div>
     </MotionConfig>

@@ -196,29 +196,7 @@ export default function SignupPage() {
         ariaLabel="Choose account type"
       />
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={isDoctor ? "doc-signup-head" : "pat-signup-head"}
-          initial={reducedMotion ? false : { opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reducedMotion ? undefined : { opacity: 0, y: -4 }}
-          transition={{ duration: 0.18 }}
-          className="mt-6 space-y-[6px] text-center"
-        >
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <h2 className="font-display text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-              {isDoctor ? "Create doctor account" : "Create your account"}
-            </h2>
-          </div>
-          <p className="text-xs text-slate-700 dark:text-white/75">
-            {isDoctor
-              ? "Use your name as registered with BMDC."
-              : "Keep your health records in one place."}
-          </p>
-        </motion.div>
-      </AnimatePresence>
-
-      <div className="mt-6">
+      <div className="mt-5">
         {!isDoctor && (
           <>
             <GoogleAuthButton

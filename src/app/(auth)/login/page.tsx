@@ -248,35 +248,7 @@ function LoginForm() {
         ariaLabel="Choose sign-in type"
       />
 
-      <AnimatePresence mode="wait">
-        <motion.div
-          key={isDoctorLogin ? "doctor-head" : "patient-head"}
-          initial={reducedMotion ? false : { opacity: 0, y: 4 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={reducedMotion ? undefined : { opacity: 0, y: -4 }}
-          transition={{ duration: 0.18 }}
-          className="mt-6 space-y-[6px] text-center"
-        >
-          <div className="flex flex-wrap items-center justify-center gap-2">
-            <h2 className="font-display text-xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
-              {isDoctorLogin ? "Doctor sign in" : "Patient sign in"}
-            </h2>
-            {isDoctorLogin && (
-              <span className="">
-                
-              
-              </span>
-            )}
-          </div>
-          <p className="text-xs text-slate-600 dark:text-white/75">
-            {isDoctorLogin
-              ? "Sign in with your BMDC-verified account."
-              : "Sign in to see your health records."}
-          </p>
-        </motion.div>
-      </AnimatePresence>
-
-      <div className="mt-6">
+      <div className="mt-5">
         {!isDoctorLogin && (
           <>
             <GoogleAuthButton
