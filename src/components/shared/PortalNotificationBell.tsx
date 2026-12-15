@@ -171,9 +171,11 @@ export function PortalNotificationBell({
       {isOpen && (
         <div
           className={cn(
-            "absolute z-50 w-80 sm:w-96 rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-[#0b1715]/95 dark:shadow-black/60",
-            popoverPosition === "top" ? "bottom-full mb-2" : "top-full mt-2",
-            popoverAlign === "left" ? "left-0" : "right-0"
+            "z-50 rounded-2xl border border-slate-200/90 bg-white/95 p-3 shadow-2xl backdrop-blur-2xl dark:border-white/10 dark:bg-[#0b1715]/95 dark:shadow-black/60",
+            popoverPosition === "top"
+              ? "fixed inset-x-3 bottom-20 mx-auto max-w-md sm:absolute sm:inset-x-auto sm:bottom-full sm:mb-2 sm:w-96"
+              : "fixed inset-x-3 top-[68px] mx-auto max-w-md sm:absolute sm:inset-x-auto sm:top-full sm:mt-2 sm:w-96",
+            popoverAlign === "left" ? "sm:left-0" : "sm:right-0"
           )}
         >
           <div className="flex items-center justify-between border-b border-slate-200/70 pb-2.5 dark:border-white/10">
