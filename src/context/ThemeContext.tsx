@@ -26,7 +26,17 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     const onPointerDown = (e: PointerEvent) => {
-      lastPointerRef.current = { x: e.clientX, y: e.clientY };
+      const target = e.target as HTMLElement | null;
+      const btn = target?.closest("button, [role='switch'], [role='button']");
+      if (btn) {
+        const rect = btn.getBoundingClientRect();
+        lastPointerRef.current = {
+          x: rect.left + rect.width / 2,
+          y: rect.top + rect.height / 2,
+        };
+      } else {
+        lastPointerRef.current = { x: e.clientX, y: e.clientY };
+      }
     };
     window.addEventListener("pointerdown", onPointerDown, { passive: true, capture: true });
     return () => window.removeEventListener("pointerdown", onPointerDown, { capture: true });
@@ -121,8 +131,8 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
           ],
         },
         {
-          duration: 500,
-          easing: "cubic-bezier(0.22, 1, 0.36, 1)",
+          duration: 750,
+          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
           pseudoElement: "::view-transition-new(root)",
         }
       );
