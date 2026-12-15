@@ -15,8 +15,8 @@ try {
   }
 } catch {}
 
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://rzxzdwwnivvcfvmzhbia.supabase.co";
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY;
 const GEMINI_API_KEY = process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY || process.env.NEXT_PUBLIC_GEMINI_API_KEY;
 
 const GUIDELINES = [
@@ -86,6 +86,9 @@ async function generateGeminiEmbedding(text) {
 }
 
 async function run() {
+  if (!SUPABASE_URL || !SUPABASE_KEY || !GEMINI_API_KEY) {
+    throw new Error("NEXT_PUBLIC_SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY and GEMINI_API_KEY are required.");
+  }
   console.log(`Connecting to Supabase: ${SUPABASE_URL}`);
   const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
@@ -95,21 +98,9 @@ async function run() {
     console.log(`\nProcessing: ${guideline.source_title}`);
     for (let idx = 0; idx < guideline.chunks.length; idx++) {
       const chunkText = guideline.chunks[idx];
-      let embeddingVector = null;
-
-      if (GEMINI_API_KEY) {
-        try {
-          console.log(` -> Generating 768d vector for chunk ${idx}...`);
-          embeddingVector = await generateGeminiEmbedding(`${guideline.topic}: ${chunkText}`);
-        } catch (e) {
-          console.warn(`    [!] Embedding generation error: ${e.message}`);
-        }
-      }
-
-      if (!embeddingVector) {
-        embeddingVector = new Array(768).fill(0);
-        embeddingVector[idx % 768] = 1.0;
-      }
+      console.log(` -> Generating 768d vector for chunk ${idx}...`);
+      // Fails the run on error: a placeholder vector would corrupt guideline search
+      const embeddingVector = await generateGeminiEmbedding(`${guideline.topic}: ${chunkText}`);
 
       // Try via RPC ingest_medical_knowledge_chunk first
       const { data: rpcId, error: rpcError } = await supabase.rpc("ingest_medical_knowledge_chunk", {

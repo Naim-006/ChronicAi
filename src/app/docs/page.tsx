@@ -64,7 +64,7 @@ const API_ENDPOINTS: ApiEndpoint[] = [
       "Processes scanned prescriptions, diagnostic lab PDF slips, and hospital discharge notes using Google Gemini 2.5 Flash Multimodal Vision. Extracts numerical biomarkers, reference intervals, dosage courses, and intelligently translates mixed Bengali/English handwriting into standardized clinical English.",
     headers: [
       { name: "Content-Type", type: "application/json", required: true, desc: "Must be application/json" },
-      { name: "Authorization", type: "string", required: false, desc: "Bearer patient session token (optional if user profile active)" },
+      { name: "Authorization", type: "string", required: true, desc: "Bearer patient session token (or a signed-in browser session)" },
       { name: "x-gemini-api-key", type: "string", required: false, desc: "Optional client-supplied Gemini API key fallback" },
     ],
     requestBody: {
@@ -689,7 +689,7 @@ export default function DocumentationPage() {
 
               {/* ASCII / Visual Flow Diagram */}
               <div className="rounded-2xl border border-slate-200 dark:border-white/10 bg-slate-900 p-5 text-slate-200 font-mono text-xs overflow-x-auto shadow-md">
-                <div className="text-emerald-400 font-bold mb-3">// ChronicAI Data Ingestion & Retrieval Pipeline Flow</div>
+                <div className="text-emerald-400 font-bold mb-3">{"// ChronicAI Data Ingestion & Retrieval Pipeline Flow"}</div>
                 <pre className="leading-relaxed">
 {`[ Patient Upload ]
       │ (Prescription Photo / Lab PDF Slip)
@@ -1160,6 +1160,7 @@ export default function DocumentationPage() {
                     onClick={() =>
                       handleCopy(
                         `curl -X POST https://chronicai.vercel.app/api/records/analyze \\
+  -H "Authorization: Bearer YOUR_SESSION_TOKEN" \\
   -H "Content-Type: application/json" \\
   -d '{
     "fileBase64": "data:image/jpeg;base64,/9j/4AAQSk...",
@@ -1177,6 +1178,7 @@ export default function DocumentationPage() {
                 </div>
                 <pre className="overflow-x-auto text-emerald-300 leading-relaxed">
 {`curl -X POST https://chronicai.vercel.app/api/records/analyze \\
+  -H "Authorization: Bearer YOUR_SESSION_TOKEN" \\
   -H "Content-Type: application/json" \\
   -d '{
     "fileBase64": "data:image/jpeg;base64,/9j/4AAQSkZJRg...",

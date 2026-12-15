@@ -1,4 +1,4 @@
-<div align="center"> 
+<div align="center">
 
 # 🩺 ChronicAI · Lifelong Health Intelligence & Clinical Copilot
 ### *Your Entire Medical Life. Synthesized, Grounded & Patient-First.*
@@ -11,12 +11,12 @@
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4_Modern_Design-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
 
 <p align="center">
-  <b>Production-grade personal health intelligence platform that unifies fragmented medical histories, deciphers multi-lingual handwritten prescriptions, tracks lifelong biomarkers, and delivers hallucination-resistant clinical copilot guidance grounded in real lab evidence.</b> 
+  <b>Production-grade personal health intelligence platform that unifies fragmented medical histories, deciphers multi-lingual handwritten prescriptions, tracks lifelong biomarkers, and delivers hallucination-resistant clinical copilot guidance grounded in real lab evidence.</b>
 </p>
 
-[Live Demo](https://chronic-ai.vercel.app) · [Key Architecture](#-system-architecture) · [Engineering Decisions](#-engineering-highlights--technical-decisions) · [Quickstart](#-getting-started) · [API Documentation](#-api-routes--serverless-endpoints)
+[Live Demo](https://chronic-ai.vercel.app) · [Key Architecture](#-system-architecture) · [Engineering Decisions](#-engineering-highlights--technical-decisions) · [Quickstart](#-getting-started) · [API Documentation](backend/README.md#-api-endpoints-summary)
 
-----
+---
 
 </div>
 
@@ -67,6 +67,35 @@ flowchart TD
     UI <--> AUTH
     UI <--> STORAGE
 ```
+
+### AI backend: guideline RAG + MCP + Gemini
+
+The FastAPI backend in [`backend/`](backend/) answers health questions from two separate sources: clinical
+guideline PDFs (RAG over a local ChromaDB index) and the signed-in patient's own records (read only through an
+MCP server, under Supabase Row Level Security). An orchestrator chooses per question which sources to use,
+and Gemini reads patient records only by calling MCP tools.
+
+```mermaid
+flowchart LR
+    C["Client<br/>(Supabase access token)"] --> API["FastAPI API :8000<br/>AI orchestrator + safety checks"]
+    API -- "embed question" --> GEM["Gemini API"]
+    API -- "routing, answer,<br/>function calls" --> GEM
+    API -- "guideline search" --> CH[("ChromaDB<br/>guideline chunks")]
+    API -- "MCP, patient's token" --> MCP["MCP server :8001<br/>7 read-only tools"]
+    MCP -- "as the patient (RLS)" --> SB[("Supabase<br/>patient records")]
+    WEB["Website chat"] -- "guideline search only" --> API
+```
+
+| Question | Workflow | Sources |
+|---|---|---|
+| "What can you help me with?" | general | Gemini |
+| "What is a normal fasting glucose?" | knowledge | guidelines + Gemini, cited by organization, year and PDF page |
+| "Which medicines am I on?" | patient | MCP tools + Gemini |
+| "Is my blood pressure above the treatment threshold?" | combined | guidelines + MCP tools + Gemini |
+
+Architecture, ingestion, embeddings, ChromaDB, MCP tools, function calling, configuration, tests and
+security are documented in **[docs/RAG_MCP_ARCHITECTURE.md](docs/RAG_MCP_ARCHITECTURE.md)**.
+The website's own chat still runs its own Gemini pipeline and uses the backend only for guideline search.
 
 ---
 
@@ -160,6 +189,15 @@ chronicAi/
 │   └── types/                              # Strict TypeScript Definitions
 │       ├── database.ts                     # Supabase Generated Database Schema
 │       └── medical.ts                      # Clinical Enums, Documents & Regimens
+├── backend/                                # FastAPI AI backend (see backend/README.md)
+│   ├── app/ai/                             # Orchestrator, routing, medical safety checks
+│   ├── app/mcp_server/                     # MCP server: read-only patient record tools
+│   ├── app/mcp_client/                     # MCP client used by the API
+│   ├── app/services/                       # RAG (loader, chunker, embeddings, ChromaDB, retriever), Gemini
+│   ├── documents/                          # Guideline PDFs (not in Git) and manifest.json
+│   ├── scripts/                            # ingest / search guidelines, check embeddings
+│   └── tests/                              # pytest suite (offline, plus opt-in live Gemini tests)
+├── docs/                                   # Technical documentation
 ├── public/                                 # Static Assets, Icons, Manifest
 ├── .env.example                            # Documented Environment Template
 ├── next.config.ts                          # Next.js Production Build Configuration
@@ -195,6 +233,10 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-admin-key
 GEMINI_API_KEY=your-gemini-api-key
+# FastAPI backend, for guideline citations in the chat (optional)
+RAG_BACKEND_URL=http://127.0.0.1:8000
+# Comma-separated emails allowed into /admin (empty means nobody)
+ADMIN_EMAILS=admin@example.com
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
@@ -204,7 +246,22 @@ npm run dev
 ```
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### 4. Production Build & Type-Check
+### 4. AI Backend (guideline RAG, MCP, orchestrator)
+Optional for the website, which then answers without guideline citations. Python 3.11+:
+```bash
+cd backend
+python -m venv venv && source venv/bin/activate     # Windows: .\venv\Scripts\activate
+pip install -r requirements-dev.txt
+cp .env.example .env                                 # fill in Supabase and Gemini
+python scripts/ingest_guidelines.py                  # index the guideline PDFs in documents/
+uvicorn app.mcp_server.server:create_app --factory --host 127.0.0.1 --port 8001   # terminal 1
+uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload                         # terminal 2
+python -m pytest                                     # tests
+```
+Details: [backend/README.md](backend/README.md) and [docs/RAG_MCP_ARCHITECTURE.md](docs/RAG_MCP_ARCHITECTURE.md).
+`docker compose` builds and runs the website only.
+
+### 5. Production Build & Type-Check
 ```bash
 npx tsc --noEmit     # Validates 100% strict TypeScript types
 npm run build        # Compiles all 33 static & dynamic Next.js routes
@@ -217,7 +274,9 @@ npm run build        # Compiles all 33 static & dynamic Next.js routes
 * **Patient Data Isolation**: Row-Level Security (RLS) is enabled on all tables in PostgreSQL. No patient can query, read, or infer another user's health metrics.
 * **Zero Credential Exposure**: Client-side bundles are completely stripped of administrative keys. Storage uploads and document views use short-lived, encrypted Signed URLs.
 * **Non-Diagnostic Disclaimer**: Prominent, accessible clinical disclaimers in accordance with international medical software guidelines remind users that the system serves as an informational companion, not a substitute for clinical judgment.
-* **Sanitized AI Prompts**: Patient identifiers are sanitized before submission to multimodal LLM endpoints to preserve patient privacy.
+* **AI Backend Isolation**: The backend's AI reads patient records only through a read-only MCP server that takes the patient from their access token, queries as that patient under RLS, refuses patient-id arguments and audits each call. The patient's name and ids are removed from records before they are sent to Gemini; clinical data (readings, medicines, allergies, document text) is sent. Guideline passages are treated as untrusted data. See [Security considerations](docs/RAG_MCP_ARCHITECTURE.md#12-security-considerations).
+* **Website Chat**: The website's chat (`src/app/api/assistant/chat/route.ts`) sends Gemini a profile summary that includes the patient's name; it does not yet use the backend's safety checks.
+* **Not Clinically Validated**: Answers are generated by Gemini. The safety checks are tested software checks, not a clinical review.
 
 ---
 

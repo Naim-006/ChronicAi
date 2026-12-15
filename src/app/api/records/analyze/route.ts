@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireUser } from "@/lib/api-auth";
 
 export const runtime = "nodejs";
 
@@ -36,6 +37,9 @@ interface AnalyzedDocResponse {
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireUser(req);
+    if (!auth.ok) return auth.response;
+
     const body = await req.json();
     const {
       fileBase64,

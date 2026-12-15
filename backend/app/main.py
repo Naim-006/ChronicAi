@@ -1,7 +1,32 @@
+import logging
+from contextlib import AsyncExitStack, asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
-from app.routers import health, ocr, rag, copilot, scheduler
+from app.mcp_client import McpGateway
+from app.routers import ai, assistant, health, ocr, rag, copilot, scheduler, mcp
+from app.services.retriever import open_retriever
+
+logger = logging.getLogger(__name__)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    """Opens the guideline search once. Without it the API still runs, and chat says so in its answers."""
+    async with AsyncExitStack() as resources:
+        app.state.retriever = None
+        try:
+            app.state.retriever = await resources.enter_async_context(open_retriever())
+        except Exception as exc:
+            logger.error("Guideline search is off: %s", exc)
+        # Holds no connection: each request opens its own, with that patient's token.
+        app.state.mcp = McpGateway(settings.MCP_SERVER_URL)
+        try:
+            yield
+        finally:
+            app.state.mcp.close()
+
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -10,6 +35,7 @@ app = FastAPI(
     openapi_url=f"{settings.API_V1_STR}/openapi.json",
     docs_url="/docs",
     redoc_url="/redoc",
+    lifespan=lifespan,
 )
 
 # Set up CORS
@@ -27,6 +53,9 @@ app.include_router(ocr.router, prefix=settings.API_V1_STR)
 app.include_router(rag.router, prefix=settings.API_V1_STR)
 app.include_router(copilot.router, prefix=settings.API_V1_STR)
 app.include_router(scheduler.router, prefix=settings.API_V1_STR)
+app.include_router(mcp.router, prefix=settings.API_V1_STR)
+app.include_router(assistant.router, prefix=settings.API_V1_STR)
+app.include_router(ai.router, prefix=settings.API_V1_STR)
 
 
 @app.get("/", tags=["Root"])

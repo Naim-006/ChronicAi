@@ -1,34 +1,28 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { requireUser } from "@/lib/api-auth";
 
 export const runtime = "nodejs";
-
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://rzxzdwwnivvcfvmzhbia.supabase.co";
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-
-function getAdminClient() {
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-}
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { id, userId } = body;
 
-    if (!id || !userId) {
+    if (!id) {
       return NextResponse.json(
-        { success: false, message: "Missing id or userId" },
+        { success: false, message: "Missing id" },
         { status: 400 }
       );
     }
 
-    const supabase = getAdminClient();
+    const auth = await requireUser(req, userId);
+    if (!auth.ok) return auth.response;
 
-    const { error } = await supabase
+    const { error } = await auth.supabase
       .from("medications")
       .delete()
       .eq("id", id)
-      .eq("user_id", userId);
+      .eq("user_id", auth.userId);
 
     if (error) {
       console.error("Failed to delete medication via admin route:", error);
