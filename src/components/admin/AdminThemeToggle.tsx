@@ -29,7 +29,7 @@ export function AdminThemeToggle({
       ) : (
         <Moon className="h-4 w-4 text-slate-600" />
       )}
-      {showLabel && <span>{isDark ? "Light mode" : "Dark mode"}</span>}
+      {showLabel && <span>{isDark ? "Light" : "Dark"}</span>}
     </button>
   );
 }
