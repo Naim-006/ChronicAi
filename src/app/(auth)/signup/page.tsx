@@ -209,12 +209,6 @@ export default function SignupPage() {
             <h2 className="font-display text-xl font-extrabold tracking-tight text-white">
               {isDoctor ? "Create doctor account" : "Create your account"}
             </h2>
-            {isDoctor && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                <ShieldCheck className="h-3 w-3" />
-                BMDC verified
-              </span>
-            )}
           </div>
           <p className="text-xs text-white/75">
             {isDoctor

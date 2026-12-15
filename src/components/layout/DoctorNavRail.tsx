@@ -13,12 +13,13 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   LogOut,
+  Moon,
   ShieldCheck,
+  Sun,
   FolderHeart,
-  Settings,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useLanguage } from "@/context/LanguageContext";
+import { useTheme } from "@/context/ThemeContext";
 import { useAuth } from "@/context/AuthContext";
 
 interface DoctorNavItem {
@@ -48,7 +49,7 @@ const doctorNavSections: { title: string; items: DoctorNavItem[] }[] = [
 export function DoctorNavRail() {
   const pathname = usePathname();
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const { t } = useLanguage();
+  const { resolvedTheme, toggleTheme } = useTheme();
   const { user, profile, doctorProfile, isDoctor, signOut } = useAuth();
 
   const doctorName =
@@ -72,30 +73,13 @@ export function DoctorNavRail() {
     (user?.user_metadata?.avatar_url as string) ||
     null;
 
-  const getLocalizedName = (href: string, fallback: string) => {
-    switch (href) {
-      case "/doctor/dashboard":
-        return t("doctor.nav.dashboard", fallback);
-      case "/doctor/queue":
-        return t("doctor.nav.queue", fallback);
-      case "/doctor/patients":
-        return t("doctor.nav.patients", fallback);
-      case "/doctor/consultations":
-        return t("doctor.nav.consultations", fallback);
-      case "/doctor/follow-ups":
-        return t("doctor.nav.followups", fallback);
-      case "/dashboard":
-        return t("doctor.nav.switch_to_patient", fallback);
-      default:
-        return fallback;
-    }
-  };
+  const getLocalizedName = (_href: string, fallback: string) => fallback;
 
   return (
     <aside
       className={cn(
-        "hidden lg:flex shrink-0 flex-col border-r border-slate-200/80 dark:border-white/[0.08] bg-white/85 dark:bg-[#070d18]/90 backdrop-blur-2xl select-none transition-all duration-300 z-20",
-        isCollapsed ? "w-[72px]" : "w-[270px]"
+        "hidden lg:flex h-full shrink-0 flex-col border-r border-slate-200/80 dark:border-white/[0.08] bg-white/90 dark:bg-[#070d18]/95 backdrop-blur-2xl select-none transition-all duration-300 z-20",
+        isCollapsed ? "w-[74px]" : "w-[264px]"
       )}
     >
       {/* Brand Header */}
@@ -252,18 +236,45 @@ export function DoctorNavRail() {
             </div>
           )}
         </div>
-        <button
-          type="button"
-          onClick={() => signOut()}
-          className={cn(
-            "mt-2 flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 transition-colors cursor-pointer",
-            isCollapsed && "justify-center px-2"
+        <div className="mt-2 flex items-center gap-1.5">
+          <button
+            type="button"
+            onClick={toggleTheme}
+            aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+            title={resolvedTheme === "dark" ? "Light mode" : "Dark mode"}
+            className={cn(
+              "flex items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-2.5 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.08] cursor-pointer",
+              isCollapsed && "w-full px-2"
+            )}
+          >
+            {resolvedTheme === "dark" ? (
+              <Sun className="h-4 w-4 text-amber-400 shrink-0" />
+            ) : (
+              <Moon className="h-4 w-4 shrink-0" />
+            )}
+          </button>
+
+          {!isCollapsed && (
+            <button
+              type="button"
+              onClick={() => signOut()}
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
+            >
+              <LogOut className="h-4 w-4 shrink-0" />
+              <span>Sign Out</span>
+            </button>
           )}
-          title={isCollapsed ? "Sign Out" : undefined}
-        >
-          <LogOut className="h-4 w-4 shrink-0" />
-          {!isCollapsed && <span>Sign Out</span>}
-        </button>
+        </div>
+        {isCollapsed && (
+          <button
+            type="button"
+            onClick={() => signOut()}
+            className="mt-1.5 flex w-full items-center justify-center rounded-xl px-2 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
+            title="Sign Out"
+          >
+            <LogOut className="h-4 w-4 shrink-0" />
+          </button>
+        )}
       </div>
     </aside>
   );

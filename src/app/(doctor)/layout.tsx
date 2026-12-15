@@ -143,7 +143,7 @@ export default function DoctorPortalLayout({
         </div>
 
         <div className="relative z-10 flex w-full lg:h-screen lg:overflow-hidden">
-          <div className="hidden lg:block lg:shrink-0 print:hidden">
+          <div className="hidden lg:flex lg:h-screen lg:shrink-0 print:hidden">
             <DoctorNavRail />
           </div>
 
