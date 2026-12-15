@@ -56,50 +56,50 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
           <div className="animate-blob-slow absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-sky-300/25 blur-[130px] dark:bg-teal-500/12" />
         </div>
 
-        {/* MOBILE (< lg): Curved Hero Header + Clean Sheet */}
+        {/* MOBILE (< lg): Compact Curved Header + Clean Sheet */}
         <div className="relative z-10 flex min-h-screen flex-col lg:hidden">
-          <div className="relative overflow-hidden bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 px-5 pb-12 pt-5 text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
-            <div className="relative z-10 flex items-center justify-between">
+          <div className="relative overflow-hidden bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 px-4 pb-8 pt-3.5 text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
+            <div className="relative z-10 flex items-center justify-between gap-2">
               <Link
                 href="/"
-                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md"
                 aria-label="Back to home"
               >
                 <ArrowLeft className="h-4 w-4" />
               </Link>
 
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm">
+                  <Image
+                    src="/brand-logo.png"
+                    alt="ChronicAI"
+                    width={28}
+                    height={28}
+                    className="h-full w-full object-contain"
+                    priority
+                  />
+                </span>
+                <h1 className="truncate font-display text-base font-extrabold tracking-tight text-white">
+                  {leftHeading}
+                </h1>
+              </div>
+
               <button
                 type="button"
                 onClick={toggleTheme}
                 aria-label="Toggle theme"
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md"
               >
                 {resolvedTheme === "dark" ? (
-                  <Sun className="h-4 w-4 text-amber-300" />
+                  <Sun className="h-3.5 w-3.5 text-amber-300" />
                 ) : (
-                  <Moon className="h-4 w-4" />
+                  <Moon className="h-3.5 w-3.5" />
                 )}
               </button>
             </div>
-
-            <div className="relative z-10 mt-4 flex flex-col items-center text-center">
-              <div className="flex h-11 w-11 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg">
-                <Image
-                  src="/brand-logo.png"
-                  alt="ChronicAI"
-                  width={40}
-                  height={40}
-                  className="h-full w-full object-contain"
-                  priority
-                />
-              </div>
-              <h1 className="mt-2.5 font-display text-2xl font-black tracking-tight text-white">
-                {leftHeading}
-              </h1>
-            </div>
           </div>
 
-          <div className="-mt-6 flex-1 rounded-t-[2rem] bg-white px-5 pb-8 pt-6 shadow-2xl dark:bg-[#0b1715]">
+          <div className="-mt-5 flex-1 rounded-t-[1.75rem] bg-white px-5 pb-8 pt-5 shadow-2xl dark:bg-[#0b1715]">
             {children}
           </div>
         </div>
