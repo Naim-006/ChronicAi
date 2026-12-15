@@ -66,16 +66,6 @@ export function AuthGlassCard({
         />
       )}
 
-      {/* Top Accent Line */}
-      <div
-        className={cn(
-          "mb-3.5 h-1 w-full rounded-full transition-colors duration-300",
-          isDoctor
-            ? "bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-500"
-            : "bg-gradient-to-r from-teal-400 via-cyan-300 to-sky-400"
-        )}
-      />
-
       {children}
     </div>
   );

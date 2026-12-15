@@ -165,9 +165,13 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
                 </p>
               </div>
 
-              {/* Right Panel: Just the Clean Form */}
-              <div className="col-span-7 flex flex-col justify-center px-7 py-5 xl:px-9">
-                {children}
+              {/* Right Panel: Vertical Accent Separator + Clean Form */}
+              <div className="col-span-7 relative flex flex-col justify-center px-7 py-5 xl:px-9">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute bottom-6 left-2 top-6 w-1 rounded-full bg-gradient-to-b from-emerald-400 via-teal-400 to-cyan-400 opacity-85"
+                />
+                <div className="pl-3">{children}</div>
               </div>
             </div>
           </main>
