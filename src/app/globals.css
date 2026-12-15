@@ -644,3 +644,11 @@ nextjs-portal {
 ::view-transition-new(root) {
   z-index: 9999;
 }
+
+html.theme-transition-reverse::view-transition-old(root) {
+  z-index: 9999;
+}
+
+html.theme-transition-reverse::view-transition-new(root) {
+  z-index: 1;
+}

@@ -121,22 +121,35 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
       Math.max(y, window.innerHeight - y)
     );
 
+    const isGoingDark =
+      nextTheme === "dark" ||
+      (nextTheme === "system" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+
+    const root = document.documentElement;
+    root.classList.toggle("theme-transition-reverse", !isGoingDark);
+
     const transition = doc.startViewTransition(commit);
-    transition.ready.then(() => {
-      document.documentElement.animate(
-        {
-          clipPath: [
-            `circle(0px at ${x}px ${y}px)`,
-            `circle(${endRadius}px at ${x}px ${y}px)`,
-          ],
-        },
-        {
-          duration: 1050,
-          easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-          pseudoElement: "::view-transition-new(root)",
-        }
-      );
-    }).catch(() => {});
+    transition.ready
+      .then(() => {
+        const clipPath = [
+          `circle(0px at ${x}px ${y}px)`,
+          `circle(${endRadius}px at ${x}px ${y}px)`,
+        ];
+
+        document.documentElement.animate(
+          {
+            clipPath: isGoingDark ? clipPath : [...clipPath].reverse(),
+          },
+          {
+            duration: 900,
+            easing: "cubic-bezier(0.76, 0, 0.24, 1)",
+            pseudoElement: isGoingDark
+              ? "::view-transition-new(root)"
+              : "::view-transition-old(root)",
+          }
+        );
+      })
+      .catch(() => {});
   };
 
   const setTheme = (newTheme: Theme) => {
