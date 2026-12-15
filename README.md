@@ -1,34 +1,35 @@
-<div align="center"> 
+<div align="center">
 
 # 🩺 ChronicAI · Lifelong Health Intelligence & Clinical Copilot 
 ### *Your Entire Medical Life. Synthesized, Grounded & Patient-First.*
 
 [![Next.js 16](https://img.shields.io/badge/Next.js-16.4.6_App_Router-black?style=for-the-badge&logo=next.js)](https://nextjs.org/)
 [![React 19](https://img.shields.io/badge/React-19.0.0-61DAFB?style=for-the-badge&logo=react)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.0_Strict-blue?style=for-the-badge&logo=typescript)](https://www.typescriptlang.org/)
-[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_16_RLS-3ECF8E?style=for-the-badge&logo=supabase)](https://supabase.com/)
-[![Google Gemini](https://img.shields.io/badge/Google_Gemini-Multimodal_Clinical_OCR-8E75C2?style=for-the-badge&logo=google)](https://deepmind.google/technologies/gemini/)
-[![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4_Modern_Design-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
+[![FastAPI](https://img.shields.io/badge/FastAPI-Python_Clinical_Backend-009688?style=for-the-badge&logo=fastapi)](https://fastapi.tiangolo.com/)
+[![MCP](https://img.shields.io/badge/MCP-Streamable_HTTP_Server-10B981?style=for-the-badge)](https://modelcontextprotocol.io/)
+[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL_%2B_pgvector_%2B_RLS-3ECF8E?style=for-the-badge&logo=supabase)](https://supabase.com/)
+[![Google Gemini](https://img.shields.io/badge/Google_Gemini-Vision_OCR_%26_Embeddings-8E75C2?style=for-the-badge&logo=google)](https://deepmind.google/technologies/gemini/)
+[![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
 
 <p align="center">
-  <b>Production-grade personal health intelligence platform that unifies fragmented medical histories, deciphers multi-lingual handwritten prescriptions, tracks lifelong biomarkers, and delivers hallucination-resistant clinical copilot guidance grounded in real lab evidence.</b> 
+  <b>Production-grade personal health intelligence platform unifying fragmented medical histories, bilingual handwritten prescription OCR, longitudinal biomarker analytics, a 3-portal clinical ecosystem (Patient, BMDC Doctor, Admin), dual-store RAG, and a patient-scoped Model Context Protocol (MCP) server.</b>
 </p>
 
-[Live Demo](https://chronic-ai.vercel.app) · [Key Architecture](#-system-architecture) · [Engineering Decisions](#-engineering-highlights--technical-decisions) · [Quickstart](#-getting-started) · [API Documentation](#-api-routes--serverless-endpoints)
+[Live App](https://chronic-ai.vercel.app) · [API & System Docs](https://chronic-ai.vercel.app/docs) · [Architecture](#-system-architecture) · [MCP & RAG Engine](#-mcp-server--dual-store-rag) · [Quickstart](#-getting-started)
 
-----
+---
 
 </div>
 
 ## 📌 Problem & Motivation
 
-Chronic conditions (cardiovascular disease, diabetes, hypertension, CKD, and recurring dermatological infections) account for **over 70% of global healthcare mortality**. Yet, patient management is plagued by:
-1. **Paper-Based Fragmentation**: Patients carry loose prescriptions and faded laboratory printouts from disparate diagnostic centers.
-2. **Ungrounded Consumer AI**: Generic LLMs hallucinate medical claims or issue frightening, alarmist population warnings to healthy young adults.
-3. **Medication Non-Adherence**: Complex polypharmacy regimens (varying frequencies, topical vs oral, meal dependencies) lead to frequent therapeutic failure.
-4. **Siloed Historical Trajectories**: Doctors rarely have access to longitudinal trendlines (e.g., Creatinine trajectory, HbA1c curves, or Platelet trends across years).
+Chronic conditions (diabetes, hypertension, cardiovascular disease, CKD) require continuous longitudinal tracking, yet patient care is often fragmented across:
+1. **Paper-Based Silos**: Loose handwritten prescriptions (often mixed Bengali–English) and diagnostic PDFs scattered across clinics.
+2. **Ungrounded Consumer AI**: Generic chatbots hallucinate medical advice or lack access to the patient's real lab values and medication history.
+3. **Polypharmacy & Adherence Gaps**: Complex dosing schedules and missed drug–allergy contraindications.
+4. **Disconnected Doctor Handovers**: Physicians lack concise, verified pre-visit clinical briefs during short consultations.
 
-**ChronicAI solves this** through an end-to-end, human-in-the-loop clinical operating system designed for patients and clinicians alike.
+**ChronicAI solves this** with an end-to-end, patient-owned clinical operating system spanning a **Patient Portal**, **BMDC-Verified Doctor Portal**, and **Admin Governance Portal**.
 
 ---
 
@@ -36,135 +37,110 @@ Chronic conditions (cardiovascular disease, diabetes, hypertension, CKD, and rec
 
 ```mermaid
 flowchart TD
-    subgraph Client ["Client Layer · Next.js 16 & React 19"]
-        UI["Modern Responsive UI / Mobile PWA\n(Tailwind CSS v4 + Lucide Icons)"]
-        RT_HOOK["Reactive Hook: useRealtimeTables\n(PostgreSQL Replication Stream)"]
-        I18N["Language Provider: en / bn / es\n(Realtime Dynamic Instruction Translation)"]
+    subgraph Portals ["Client Layer · Next.js 16 & React 19"]
+        PATIENT["Patient Portal\n(Dashboard, Vault, Meds, Vitals, Copilot, QR Share)"]
+        DOCTOR["BMDC Doctor Portal\n(Queue, QR Scan, Pre-Visit Briefs, Google OAuth)"]
+        ADMIN["Admin Portal\n(Doctor Verification, Directory Crawler, Legal Docs)"]
+        RT["Supabase Realtime\n(Live Notifications & Multi-Device Sync)"]
     end
 
-    subgraph Ingestion ["Multimodal Ingestion & Human-In-The-Loop (HITL)"]
-        CAM["Camera Scanner / PDF Ingestion"]
-        GEMINI["Google Gemini Vision OCR Engine\n(Bilingual Doctor Script Extraction)"]
-        VERIFY["Zod Schema Validation &\nHITL Verification Modal"]
+    subgraph NextAPI ["Next.js 16 API Routes"]
+        OCR["/api/records/analyze\n(Gemini Vision OCR + Biomarker Normalizer)"]
+        COPILOT["/api/assistant/chat & /tts\n(Grounded Copilot + 12-Action CRUD + Edge TTS)"]
+        SCRAPER["BD Doctor Directory Crawler\n(HTML & JSON-API Pagination + Diff-Upsert)"]
     end
 
-    subgraph Intelligence ["Clinical Copilot & Grounded RAG Engine"]
-        RAG["Context Retrieval Engine\n(Grounded in Vault Documents & Biomarkers)"]
-        SAFETY["Safety Guardrails & Triage Red-Flags\n(Emergency Interception, Non-Alarmist Phrasing)"]
-        CALC["Calibrated Risk Stratification Engine\n(ACC/AHA ASCVD & KDIGO CKD Calculators)"]
+    subgraph PyBackend ["Python Clinical Backend (FastAPI + MCP)"]
+        ORCH["AI Orchestrator & Router\n(general | knowledge | patient | combined)"]
+        CHROMA[("ChromaDB\nClinical Guidelines Vector Store")]
+        GATEWAY["McpGateway Client\n(streamable_http_client)"]
+        MCP["ChronicAI MCP Server (:8001/mcp)\n7 Read-Only Tools + SupabaseTokenVerifier"]
+        SAFETY["Deterministic Safety Guardrails\n(red_flags, unsupported_figures, minimize_for_model)"]
     end
 
-    subgraph Persistence ["Persistence & Storage Layer (Supabase)"]
-        AUTH["Supabase Auth & Session Persistence"]
-        DB[("PostgreSQL 16 · Row Level Security (RLS)\n- medical_documents\n- extracted_records\n- health_metrics\n- medications\n- appointments")]
-        STORAGE["Encrypted Object Storage Bucket\n(Signed URLs for Medical Documents)"]
+    subgraph Supabase ["Persistence & Security (Supabase)"]
+        AUTH["Supabase Auth (Email + Google OAuth)"]
+        DB[("PostgreSQL + pgvector + RLS\nhealth_profiles, medical_documents, extracted_records,\nmedications, medication_logs, health_metrics,\nappointments, clinical_notifications, document_chunks")]
+        STORAGE["Supabase Storage\n(Medical Vault, Avatars, Legal PDFs)"]
     end
 
-    UI --> CAM --> GEMINI --> VERIFY --> DB
-    UI <--> RT_HOOK <--> DB
-    UI <--> RAG <--> SAFETY <--> DB
-    UI --> CALC
-    UI <--> AUTH
-    UI <--> STORAGE
+    PATIENT --> OCR --> DB
+    PATIENT --> COPILOT --> DB
+    ADMIN --> SCRAPER --> DB
+    Portals <--> RT <--> DB
+    Portals <--> AUTH
+    Portals <--> STORAGE
+
+    ORCH --> CHROMA
+    ORCH --> SAFETY
+    ORCH --> GATEWAY --> MCP --> DB
 ```
 
 ---
 
-## ⚡ Engineering Highlights & Technical Decisions
+## ⚡ Key Engineering Highlights
 
-### 1. Bilingual Multimodal Clinical OCR & Translation
-* **Doctor Handwriting & Bilingual Ingestion**: Employs Google Gemini Vision to transcribe handwritten and printed prescriptions containing mixed English and Bengali instructions (e.g., *"১ + ০ + ১ ৭ দিন"*, *"খাওয়ার আধা ঘণ্টা আগে"*).
-* **Smart Dynamic Regimen Translation**: Clinical instructions are parsed into normalized structured objects. When viewed in English mode, local timing instructions are dynamically translated into standard clinical terminology (*"Take 30 mins before meals · 6 Weeks"*); when in Bengali mode, native instructions are preserved.
-* **Human-In-The-Loop (HITL) Verification**: Scanned records are never blindly committed. Users inspect, adjust dosages, and confirm extracted biomarkers before DB insertion.
+### 1. MCP Server & Dual-Store RAG
+* **Custom Streamable HTTP MCP Server (`backend/app/mcp_server/server.py`)**: Built with the official Python MCP SDK (`mcp>=2.3.0`) exposing **7 read-only, patient-scoped tools**:
+  `get_patient_profile`, `get_glucose_readings`, `get_blood_pressure`, `get_medications`, `get_health_trends`, `get_health_summary`, and `search_patient_documents`.
+* **Per-Request Token Isolation**: `McpGateway` (`backend/app/mcp_client/client.py`) opens stateless Streamable HTTP sessions carrying the signed-in patient's Supabase Bearer JWT verified by `SupabaseTokenVerifier`.
+* **Dual-Store RAG**:
+  * **Patient Records (`Supabase pgvector`)**: 768-dim `gemini-embedding-001` embeddings over `document_chunks` with clickable source citations.
+  * **Clinical Guidelines (`ChromaDB`)**: `PersistentClient` (`backend/app/services/knowledge_store.py`) indexing clinical guideline chunks (600-token chunks, 100-token overlap).
+* **Deterministic Safety Guardrails (`backend/app/ai/safety.py`)**: Enforces `red_flags()` emergency triage, `medication_directives()` checks, `unsupported_figures()` numeric grounding, `outdated_notice()`, and `minimize_for_model()` identifier stripping.
 
-### 2. Evidence-Based, Non-Alarmist Clinical Risk Stratification
-* **Dynamic Patient Calibration**: Standard calculators (AHA/ACC 10-Yr ASCVD Risk, KDIGO eGFR CKD staging) typically default to alarming 45+ population baselines. ChronicAI automatically injects the patient's verified age (e.g. 21 y/o), measured Blood Pressure (122/78 mmHg), and Serum Creatinine (0.84 mg/dL).
-* **Calibrated Guidance**: Delivers reassuring, evidence-based health guidance rather than anxiety-inducing generic warnings, linking each metric directly back to the original diagnostic vault report.
+### 2. Bilingual Multimodal OCR & Dynamic Biomarker Normalizer
+* **Mixed Bengali–English Prescription OCR**: Extracts medications, dosages, frequencies, and lab biomarkers from photos and PDFs (`PyMuPDF`, `pypdf`, and Gemini Vision), with bidirectional Bengali/English instruction formatting (`formatMedInstruction`) and Human-in-the-Loop verification before saving.
+* **23+ Biomarker Catalog (`src/lib/biomarkers/catalog.ts`)**: Normalizes synonymous lab names (`FBS`, `Fasting Glucose` &rarr; `fasting_glucose`), parses reference bounds (`parseReferenceBounds`), and supports custom user-added biomarkers and chronic care metrics.
 
-### 3. Defensive Multi-Tier Data Access & Supabase RLS
-* **Strict Tenant Isolation**: PostgreSQL Row Level Security (RLS) ensures patients can strictly read and write only their own records (`auth.uid() = user_id`).
-* **Zero Service Key Leakage**: Service role keys are restricted strictly to secure Server Actions and API Route handlers (`/api/medications/*`, `/api/appointments/*`, `/api/documents/*`), with zero client exposure.
-* **Service Role Fallback Pattern**: Serverless API routes verify the requesting user's session JWT, perform authorization checks, and utilize admin fallback clients only when necessary for transactional integrity across audit logs and notifications.
+### 3. Clinical Copilot with 12-Action Patient CRUD
+* **Conversational Workspace (`/assistant`)**: Grounded in patient records and guidelines with conversation history persistence, voice input, Edge Neural TTS (`msedge-tts`), and `Plain` / `Clinical` depth modes (`en`, `bn`, `es`).
+* **Agentic Action Execution (`src/lib/assistant/executePatientActions.ts`)**: Executes 12 patient-scoped actions (`add/update/delete_medication`, `log/delete_metric`, `add/update/delete_appointment`, `add/update/delete_condition`, `update_profile`) directly from natural language.
 
-### 4. Realtime Cross-Device State Synchronization
-* **Event-Driven UI**: Built with a reactive `useRealtimeTables` hook connected to Supabase real-time replication channels.
-* **Zero-Refresh Persistence**: Updating a medication's taken status or uploading a document from a mobile device instantaneously updates open dashboard tabs without manual page reloads.
+### 4. Three-Portal Isolation, 2-Mode QR Consent & Directory Crawler
+* **Strict Portal Isolation**: Dedicated routes and auth guards for **Patient** (`/(dashboard)`), **Doctor** (`/(doctor)/doctor`), and **Admin** (`/admin`).
+* **2-Mode Patient QR Consent**: Patients share records with BMDC-verified doctors via **Approval-Required** requests or **Instant QR** tokens, with one-click revoke-all.
+* **Admin Governance & Doctor Scraper (`src/lib/bd-doctors-scraper.ts`)**: Multi-page HTML & JSON-API specialist crawler (`populardiagnostic.com` + custom hospital URLs) with diff-upsert into `directory_doctors`, plus patient/doctor directory management and legal document publishing.
 
-### 5. Mobile-First Craftsmanship & Micro-Interactions
-* **Curved Liquid-Wave Tab Bar**: Bespoke SVG path continuous dome with a 5px backdrop blur and separation border that floats flush to the screen bottom.
-* **Intelligent Auto-Hiding**: Hides smoothly on downward scroll and reveals instantly on upward flick or reach-to-top.
-* **Touch Gestures & Haptics**: Full horizontal swipe navigation across core tabs with spring physics and active indicators.
-
----
-
-## 🧩 Core Capabilities & Features
-
-| Module | Features & Capabilities |
-|---|---|
-| **Health Vault** | Secure multi-format document storage (PDFs, images) with automated categorization (`prescription`, `lab_report`, `imaging`), patient-friendly medical domain tags (Dermatology, Hematology, Nephrology), deep inspection modal, and original file downloads via encrypted signed URLs. |
-| **Clinical Copilot** | Conversational medical intelligence grounded in the patient's real history, active prescriptions, and lab panels. Features red-flag emergency triage interception and mandatory citation linking. |
-| **Medication Intelligence** | Active pharmaceutical schedule with 3-state adherence tracking (`Taken`, `Untaken`, `Snoozed`), daily adherence scoring, refill warnings, and drug class categorization. |
-| **Screening & Risk Engine** | Personalized cardiovascular (ASCVD), renal (KDIGO eGFR), and hematology surveillance engines grounded in real diagnostic results. |
-| **Longitudinal Analytics** | Multi-metric tracker for Blood Pressure, Blood Glucose, Serum Creatinine, and Platelet trends with clinical reference ranges and abnormal variance indicators. |
-| **Consultations & Visits** | Full appointment lifecycle management with specialty tracking, consultation preparation notes with Copilot, rescheduling, and deletion modals. |
-| **Profile & Chronic Care** | Unified patient medical passport containing blood group, emergency contacts, BMI metrics, chronic condition registries, and localized language preferences (`en`, `bn`, `es`). |
+### 5. Realtime Notifications & Adaptive UI
+* **Live Alerting (`PortalNotificationBell.tsx`)**: Supabase Realtime (`useRealtimeTables`) delivers medication reminders, out-of-range critical vital alerts, and doctor access requests across Patient, Doctor, and Admin portals.
+* **Theme & Responsive Craft**: Light/dark mode with View Transitions radial reveal, active-first medication lists with section dividers, live health regimen scoring, and mobile bottom-bar navigation.
 
 ---
 
 ## 📂 Project Structure
 
-```
+```text
 chronicAi/
 ├── src/
-│   ├── app/                                # Next.js 16 App Router Routes
-│   │   ├── (auth)/                         # Login, Signup, Auth Callbacks
-│   │   ├── (dashboard)/                    # Authenticated Patient Application
-│   │   │   ├── appointments/               # Clinical Consultations & Doctor Booking
-│   │   │   ├── assistant/                  # Clinical Copilot & Grounded RAG Chat
-│   │   │   ├── chronic-care/               # Condition-Specific Care Regimens
-│   │   │   ├── dashboard/                  # Unified Health Overview & Quick Actions
-│   │   │   ├── medications/                # Pharmaceutical Regimen & Adherence Logging
-│   │   │   ├── metrics/                    # Longitudinal Health Biometrics & Trends
-│   │   │   ├── notifications/              # Clinical Alerts & Reminder Center
-│   │   │   ├── profile/                    # Personal Medical Passport & Conditions
-│   │   │   ├── screenings/                 # Calibrated Health Risk Calculators
-│   │   │   ├── settings/                   # Theme, Depth, Language & Data Export
-│   │   │   ├── timeline/                   # Chronological Longitudinal Trajectory
-│   │   │   └── vault/                      # Medical Document Vault & Inspection
-│   │   ├── api/                            # Secure Serverless Edge API Routes
-│   │   │   ├── appointments/               # Update / Delete Consultation Handlers
-│   │   │   ├── assistant/                  # RAG Clinical Stream & TTS Endpoints
-│   │   │   ├── documents/                  # Document Modification & Storage Cleaners
-│   │   │   ├── medications/                # High-Integrity Log & Adherence Handlers
-│   │   │   ├── profile/                    # Patient Attribute Synchronization
-│   │   │   └── rag/                        # Vector Embeddings & Context Retrievers
-│   │   ├── layout.tsx                      # Root Application HTML & Theme Shell
-│   │   └── page.tsx                        # High-Conversion Clinical Landing Page
-│   ├── components/                         # Modular React Component Architecture
-│   │   ├── layout/                         # DesktopNavRail, MobileTabBar, TopBar
-│   │   ├── ui/                             # Buttons, Modals, Badges, Tabs
-│   │   └── widgets/                        # Metric Charts, Waveforms, Status Strips
-│   ├── context/                            # React Context Providers
-│   │   ├── AuthContext.tsx                 # Supabase Session & Patient Identity
-│   │   ├── LanguageContext.tsx             # Multi-Language Dictionary (en, bn, es)
-│   │   └── ThemeContext.tsx                # Dark / Light Mode Provider
-│   ├── hooks/                              # Custom React Hooks
-│   │   └── useRealtime.ts                  # Reactive PostgreSQL Replication Hook
-│   ├── lib/                                # Utilities & Third-Party Service Clients
-│   │   ├── supabase/                       # Supabase SSR Client, Services & Storage
-│   │   │   ├── client.ts                   # Browser-Side Client
-│   │   │   ├── server.ts                   # Server-Side Cookie-Bound Client
-│   │   │   ├── storage.ts                  # Signed URL & Bucket Storage Handlers
-│   │   │   └── services/                   # Typed Domain Database Abstractions
-│   │   └── utils.ts                        # Metric Formatter & Styling Helpers
-│   └── types/                              # Strict TypeScript Definitions
-│       ├── database.ts                     # Supabase Generated Database Schema
-│       └── medical.ts                      # Clinical Enums, Documents & Regimens
-├── public/                                 # Static Assets, Icons, Manifest
-├── .env.example                            # Documented Environment Template
-├── next.config.ts                          # Next.js Production Build Configuration
-├── tailwind.config.ts                      # Tailwind Theme & Styling Definitions
-└── tsconfig.json                           # Strict TypeScript Configuration
+│   ├── app/
+│   │   ├── (auth)/                  # Patient & Doctor Login, Signup, Google OAuth callbacks
+│   │   ├── (dashboard)/             # Patient Portal (dashboard, vault, medications, metrics,
+│   │   │                            # chronic-care, assistant, appointments, doctors,
+│   │   │                            # timeline, notifications, profile, summaries, settings)
+│   │   ├── (doctor)/doctor/         # Doctor Portal (dashboard, queue, patients, consultations,
+│   │   │                            # follow-ups, pending, profile, register)
+│   │   ├── admin/                   # Admin Portal (verification, directory, patients, legal)
+│   │   ├── api/                     # Next.js Route Handlers (records/analyze, rag/embed,
+│   │   │                            # assistant/chat, assistant/tts, medications, admin, etc.)
+│   │   ├── docs/                    # Live Interactive API & Architecture Documentation (/docs)
+│   │   └── page.tsx                 # Landing Page
+│   ├── components/                  # Layout rails, PortalNotificationBell, shared UI & widgets
+│   ├── context/                     # AuthContext, LanguageContext (en/bn/es), ThemeContext
+│   ├── hooks/                       # useRealtime.ts (Supabase Realtime subscriptions)
+│   └── lib/                         # Supabase SSR/browser clients, biomarkers/catalog.ts,
+│                                    # bd-doctors-scraper.ts, executePatientActions.ts
+├── backend/
+│   ├── app/
+│   │   ├── ai/                      # orchestrator.py, routing.py, safety.py
+│   │   ├── mcp_server/              # server.py (Streamable HTTP), access.py, 7 clinical tools
+│   │   ├── mcp_client/              # client.py (McpGateway)
+│   │   ├── routers/                 # FastAPI routers (rag.py, mcp.py, etc.)
+│   │   ├── services/                # knowledge_store.py (ChromaDB), text_chunker.py
+│   │   ├── schemas/                 # Pydantic v2 schemas
+│   │   └── config.py                # Settings (Gemini, Supabase, ChromaDB, MCP_SERVER_URL)
+│   └── requirements.txt
+└── package.json
 ```
 
 ---
@@ -172,64 +148,60 @@ chronicAi/
 ## 🚀 Getting Started
 
 ### Prerequisites
-* [Node.js](https://nodejs.org/) `>= 20.0.0`
-* [npm](https://www.npmjs.com/) `>= 10.0.0`
-* A free [Supabase](https://supabase.com/) Account (PostgreSQL Database & Storage)
-* A [Google AI Studio](https://aistudio.google.com/) API Key (for Gemini OCR & Copilot)
+* **Node.js** `>= 20.0.0` & **npm** `>= 10.0.0`
+* **Python** `>= 3.11` (for the optional FastAPI + MCP clinical backend)
+* A **Supabase** project (PostgreSQL + `pgvector` + Auth + Storage + Realtime)
+* A **Google Gemini** API key
 
-### 1. Clone & Install
+### 1. Frontend & Next.js API Setup
 ```bash
 git clone https://github.com/Naim-006/ChronicAi.git
 cd ChronicAi
 npm install
-```
-
-### 2. Environment Configuration
-Create a `.env.local` file in the root directory:
-```bash
 cp .env.example .env.local
 ```
-Fill in your credentials:
+
+Configure `.env.local`:
 ```env
 NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
-SUPABASE_SERVICE_ROLE_KEY=your-service-role-admin-key
+NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 GEMINI_API_KEY=your-gemini-api-key
 NEXT_PUBLIC_SITE_URL=http://localhost:3000
 ```
 
-### 3. Run Development Server
+Run the Next.js app:
 ```bash
 npm run dev
 ```
-Open [http://localhost:3000](http://localhost:3000) in your browser.
+Open [http://localhost:3000](http://localhost:3000) (or [http://localhost:3000/docs](http://localhost:3000/docs) for live API documentation).
 
-### 4. Production Build & Type-Check
+### 2. Python FastAPI & MCP Server Setup (Optional Clinical Backend)
 ```bash
-npx tsc --noEmit     # Validates 100% strict TypeScript types
-npm run build        # Compiles all 33 static & dynamic Next.js routes
+cd backend
+python -m venv .venv
+# Windows: .venv\Scripts\activate | macOS/Linux: source .venv/bin/activate
+pip install -r requirements.txt
+uvicorn app.mcp_server.server:create_app --factory --port 8001
+```
+
+### 3. Type-Check & Production Build
+```bash
+npx tsc --noEmit
+npm run build
 ```
 
 ---
 
-## 🔒 Security, Privacy & Compliance Consciousness
+## 🔒 Security & Privacy
 
-* **Patient Data Isolation**: Row-Level Security (RLS) is enabled on all tables in PostgreSQL. No patient can query, read, or infer another user's health metrics.
-* **Zero Credential Exposure**: Client-side bundles are completely stripped of administrative keys. Storage uploads and document views use short-lived, encrypted Signed URLs.
-* **Non-Diagnostic Disclaimer**: Prominent, accessible clinical disclaimers in accordance with international medical software guidelines remind users that the system serves as an informational companion, not a substitute for clinical judgment.
-* **Sanitized AI Prompts**: Patient identifiers are sanitized before submission to multimodal LLM endpoints to preserve patient privacy.
-
----
-
-## 👨‍💻 Author & Contributions
-
-**Naim Hossain**  
-*Full-Stack Software Engineer & Clinical Systems Architect*  
-* GitHub: [@Naim-006](https://github.com/Naim-006)  
-* Repository: [https://github.com/Naim-006/ChronicAi.git](https://github.com/Naim-006/ChronicAi.git)
+* **Tenant Isolation**: PostgreSQL Row-Level Security (RLS) on patient EHR tables + strict 3-portal route separation (`patient`, `doctor`, `admin`).
+* **Zero Key Leakage**: Service-role and Gemini keys are strictly server-side; storage objects use short-lived signed URLs.
+* **MCP Guardrails**: All 7 MCP tools are strictly read-only (`read_only_hint=True`), bound to the authenticated user's Bearer JWT, and scrubbed of raw identifiers before LLM inference.
 
 ---
 
-## 📄 License
+## 👨‍💻 Author & License
 
-This project is licensed under the **MIT License** — feel free to use, modify, and build upon this platform for educational, research, and non-commercial health advocacy purposes.
+**Naim Hossain** & Team ChronicAI — [GitHub](https://github.com/Naim-006/ChronicAi)  
+Licensed under the **MIT License**.
