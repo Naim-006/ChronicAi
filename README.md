@@ -11,7 +11,7 @@
 [![Tailwind CSS v4](https://img.shields.io/badge/Tailwind_CSS-v4_Modern_Design-38B2AC?style=for-the-badge&logo=tailwind-css)](https://tailwindcss.com/)
 
 <p align="center">
-  <b>Production-grade personal health intelligence platform that unifies fragmented medical histories, deciphers multi-lingual handwritten prescriptions, tracks lifelong biomarkers, and delivers hallucination-resistant clinical copilot guidance grounded in real lab evidence.</b>
+  <b>Production-grade personal health intelligence platform that unifies fragmented medical histories, deciphers multi-lingual handwritten prescriptions, tracks lifelong biomarkers, and delivers hallucination-resistant clinical copilot guidance grounded in real lab evidence.</b> 
 </p>
 
 [Live Demo](https://chronic-ai.vercel.app) · [Key Architecture](#-system-architecture) · [Engineering Decisions](#-engineering-highlights--technical-decisions) · [Quickstart](#-getting-started) · [API Documentation](#-api-routes--serverless-endpoints)
