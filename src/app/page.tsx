@@ -217,8 +217,8 @@ function HeroOrbitArt({
         </motion.div>
 
         {/* DNA Orb */}
-        <div className="absolute left-6 top-14 flex h-20 w-20 items-center justify-center rounded-full border border-emerald-400/30 bg-[#0b1f1c]/80 shadow-[0_0_28px_rgba(16,185,129,0.2)] backdrop-blur-xl">
-          <svg viewBox="0 0 48 56" className="h-12 w-10 text-emerald-300" fill="none">
+        <div className="absolute left-6 top-14 flex h-20 w-20 items-center justify-center rounded-full border border-emerald-500/30 bg-white/90 shadow-lg shadow-emerald-500/15 backdrop-blur-xl dark:border-emerald-400/30 dark:bg-[#0b1f1c]/80 dark:shadow-[0_0_28px_rgba(16,185,129,0.2)]">
+          <svg viewBox="0 0 48 56" className="h-12 w-10 text-emerald-600 dark:text-emerald-300" fill="none">
             <path
               d="M14 6 C34 16, 34 26, 14 34 C-6 42, 34 48, 34 52"
               stroke="currentColor"
@@ -227,7 +227,7 @@ function HeroOrbitArt({
             />
             <path
               d="M34 6 C14 16, 14 26, 34 34 C54 42, 14 48, 14 52"
-              stroke="#5eead4"
+              stroke="#14b8a6"
               strokeWidth="2.4"
               strokeLinecap="round"
             />
@@ -235,17 +235,17 @@ function HeroOrbitArt({
         </div>
 
         {/* Vault, Clipboard, Pills */}
-        <div className="animate-float absolute left-2 top-52 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-[#0a1a17]/85 text-emerald-300 shadow-lg backdrop-blur-md">
+        <div className="animate-float absolute left-2 top-52 flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200/90 bg-white/90 text-emerald-600 shadow-lg shadow-slate-300/40 backdrop-blur-md dark:border-white/15 dark:bg-[#0a1a17]/85 dark:text-emerald-300 dark:shadow-black/40">
           <Vault className="h-5 w-5" />
         </div>
         <div
-          className="animate-float-soft absolute bottom-6 left-16 flex h-12 w-12 items-center justify-center rounded-2xl border border-white/15 bg-[#0a1a17]/85 text-teal-300 shadow-lg backdrop-blur-md"
+          className="animate-float-soft absolute bottom-6 left-16 flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200/90 bg-white/90 text-teal-600 shadow-lg shadow-slate-300/40 backdrop-blur-md dark:border-white/15 dark:bg-[#0a1a17]/85 dark:text-teal-300 dark:shadow-black/40"
           style={{ animationDelay: "0.9s" }}
         >
           <ClipboardList className="h-5 w-5" />
         </div>
         <div
-          className="animate-float absolute left-24 top-2 flex h-10 w-10 items-center justify-center rounded-xl border border-white/15 bg-[#0a1a17]/85 text-cyan-300 shadow-lg backdrop-blur-md"
+          className="animate-float absolute left-24 top-2 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/90 bg-white/90 text-cyan-600 shadow-lg shadow-slate-300/40 backdrop-blur-md dark:border-white/15 dark:bg-[#0a1a17]/85 dark:text-cyan-300 dark:shadow-black/40"
           style={{ animationDelay: "1.4s" }}
         >
           <Pill className="h-4 w-4" />
@@ -618,9 +618,9 @@ export default function LandingPage() {
                 <motion.div
                   key={item.step}
                   {...fadeUpChild}
-                  className="relative flex items-start gap-4 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/[0.03] p-5 text-left md:block md:border-none md:bg-transparent md:p-0"
+                  className="relative flex items-start gap-4 rounded-2xl border border-slate-200/80 bg-white/85 p-5 text-left dark:border-white/10 dark:bg-white/[0.03] md:block md:border-none md:bg-transparent md:p-0"
                 >
-                  <span className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-emerald-400/25 bg-[#0a1d19] font-display text-xl font-black text-emerald-400 shadow-md sm:h-14 sm:w-14">
+                  <span className="relative z-10 flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-50 font-display text-xl font-black text-emerald-700 shadow-sm dark:border-emerald-400/25 dark:bg-[#0a1d19] dark:text-emerald-400 dark:shadow-md sm:h-14 sm:w-14">
                     {item.step}
                   </span>
                   <div className="min-w-0 flex-1">
@@ -757,7 +757,7 @@ export default function LandingPage() {
                     "Doctor links expire automatically — no permanent access",
                   ].map((point) => (
                     <li key={point} className="flex items-start gap-2.5 text-xs text-slate-800 dark:text-white/80 sm:text-sm">
-                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
+                      <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
                       <span>{point}</span>
                     </li>
                   ))}
@@ -774,7 +774,7 @@ export default function LandingPage() {
                     key={card.title}
                     className="rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/85 dark:bg-white/[0.04] p-5 backdrop-blur-md"
                   >
-                    <card.icon className="h-5 w-5 text-emerald-400" />
+                    <card.icon className="h-5 w-5 text-emerald-600 dark:text-emerald-400" />
                     <p className="mt-2.5 text-xs font-bold text-slate-900 dark:text-white sm:text-sm">{card.title}</p>
                     <p className="mt-1 text-[11px] leading-relaxed text-slate-600 dark:text-white/60 sm:text-xs">
                       {card.text}
@@ -790,7 +790,7 @@ export default function LandingPage() {
         <section className="relative mx-auto max-w-6xl px-4 pb-16 sm:px-6 sm:pb-24">
           <motion.div
             {...fadeUp}
-            className="relative overflow-hidden rounded-[2rem] border border-emerald-500/25 bg-gradient-to-br from-[#0a211d] via-[#071513] to-[#081c20] px-6 py-12 text-center shadow-lg sm:px-12 sm:py-16"
+            className="relative overflow-hidden rounded-[2rem] border border-slate-200/90 bg-white/90 px-6 py-12 text-center shadow-2xl shadow-slate-300/40 backdrop-blur-2xl dark:border-white/10 dark:bg-[#0b1715]/90 dark:shadow-black/50 sm:px-12 sm:py-16"
           >
             <h2 className="font-display text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-4xl">
               Stop digging through folders of health papers.
@@ -812,7 +812,7 @@ export default function LandingPage() {
               <Button
                 variant="outline"
                 size="lg"
-                className="h-12 w-full rounded-full border-slate-200/80 dark:border-white/15 bg-white/85 dark:bg-white/[0.06] px-8 text-sm font-semibold text-slate-900 dark:text-white hover:bg-white/[0.12] sm:w-auto"
+                className="h-12 w-full rounded-full border-slate-200/80 bg-white/85 px-8 text-sm font-semibold text-slate-900 hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.06] dark:text-white dark:hover:bg-white/[0.12] sm:w-auto"
                 asChild
               >
                 <Link href="/login">I already have an account</Link>
@@ -835,14 +835,14 @@ export default function LandingPage() {
                 />
               </div>
               <span className="font-display font-extrabold text-slate-900 dark:text-white">
-                Chronic<span className="text-emerald-400">AI</span>
+                Chronic<span className="text-emerald-600 dark:text-emerald-400">AI</span>
               </span>
               <span className="hidden sm:inline">· All your health records, one calm place.</span>
             </div>
             <div className="flex flex-wrap items-center gap-4">
               <Link
                 href="/docs"
-                className="text-[11px] font-medium text-slate-500 dark:text-white/50 transition-colors hover:text-emerald-400"
+                className="text-[11px] font-medium text-slate-500 dark:text-white/50 transition-colors hover:text-emerald-600 dark:hover:text-emerald-400"
               >
                 Developer API &amp; Docs
               </Link>
