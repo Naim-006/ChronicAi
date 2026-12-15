@@ -1,28 +1,22 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { requireUser } from "@/lib/api-auth";
 
 export const runtime = "nodejs";
-
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://rzxzdwwnivvcfvmzhbia.supabase.co";
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-
-function getAdminClient() {
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-}
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const { id, userId, updates } = body;
 
-    if (!id || !userId || !updates) {
+    if (!id || !updates) {
       return NextResponse.json(
-        { success: false, message: "Missing id, userId, or updates payload" },
+        { success: false, message: "Missing id or updates payload" },
         { status: 400 }
       );
     }
 
-    const supabase = getAdminClient();
+    const auth = await requireUser(req, userId);
+    if (!auth.ok) return auth.response;
 
     const allowedFields = [
       "name",
@@ -46,13 +40,13 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const { data, error } = await supabase
+    const { data, error } = await auth.supabase
       .from("medications")
       .update(sanitizedUpdates)
       .eq("id", id)
-      .eq("user_id", userId)
+      .eq("user_id", auth.userId)
       .select()
-      .single();
+      .maybeSingle();
 
     if (error) {
       console.error("Failed to update medication via admin route:", error);
@@ -60,6 +54,10 @@ export async function POST(req: NextRequest) {
         { success: false, message: error.message },
         { status: 500 }
       );
+    }
+
+    if (!data) {
+      return NextResponse.json({ success: false, message: "Medication not found" }, { status: 404 });
     }
 
     return NextResponse.json({

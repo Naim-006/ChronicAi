@@ -1,28 +1,23 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { requireUser } from "@/lib/api-auth";
 
 export const runtime = "nodejs";
-
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://rzxzdwwnivvcfvmzhbia.supabase.co";
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-
-function getAdminClient() {
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-}
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { userId, updates } = body;
+    const { userId: claimedUserId, updates } = body;
 
-    if (!userId || !updates) {
+    if (!updates) {
       return NextResponse.json(
-        { success: false, error: "INVALID_REQUEST", message: "Missing userId or updates." },
+        { success: false, error: "INVALID_REQUEST", message: "Missing updates." },
         { status: 400 }
       );
     }
 
-    const supabase = getAdminClient();
+    const auth = await requireUser(req, claimedUserId);
+    if (!auth.ok) return auth.response;
+    const { supabase, userId } = auth;
 
     // Build sanitised payload
     const payload: any = {

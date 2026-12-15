@@ -1,37 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import { z } from "zod";
+import { requireUser } from "@/lib/api-auth";
 
 export const runtime = "nodejs";
-
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "";
-const SUPABASE_SERVICE_ROLE_KEY =
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-
-function getAdminClient() {
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-}
-
-const QuerySchema = z.object({
-  userId: z.string().uuid("Invalid userId"),
-});
 
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const parseResult = QuerySchema.safeParse({
-      userId: searchParams.get("userId"),
-    });
-
-    if (!parseResult.success) {
-      return NextResponse.json(
-        { success: false, error: "INVALID_USER_ID", details: parseResult.error.flatten() },
-        { status: 400 }
-      );
-    }
-
-    const { userId } = parseResult.data;
-    const supabase = getAdminClient();
+    const auth = await requireUser(req, searchParams.get("userId"));
+    if (!auth.ok) return auth.response;
+    const { supabase, userId } = auth;
 
     // Fetch doctor profile
     const { data: profile, error: profileError } = await supabase

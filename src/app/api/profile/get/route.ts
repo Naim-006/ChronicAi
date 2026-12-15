@@ -1,28 +1,15 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { requireUser } from "@/lib/api-auth";
 
 export const runtime = "nodejs";
-
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://rzxzdwwnivvcfvmzhbia.supabase.co";
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-
-function getAdminClient() {
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-}
 
 export async function GET(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
-    const userId = searchParams.get("userId");
+    const auth = await requireUser(req, searchParams.get("userId"));
+    if (!auth.ok) return auth.response;
+    const { supabase, userId } = auth;
 
-    if (!userId) {
-      return NextResponse.json(
-        { success: false, error: "MISSING_USER_ID", message: "Missing userId parameter." },
-        { status: 400 }
-      );
-    }
-
-    const supabase = getAdminClient();
     const { data, error } = await supabase
       .from("health_profiles")
       .select("*")

@@ -1,27 +1,40 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { requireUser } from "@/lib/api-auth";
 
 export const runtime = "nodejs";
-
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://rzxzdwwnivvcfvmzhbia.supabase.co";
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY;
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const {
       documentId,
-      userId,
+      userId: claimedUserId,
       chunks = [],
       metadata = {},
       apiKey: clientKey,
     } = body;
 
-    if (!documentId || !userId || !Array.isArray(chunks) || chunks.length === 0) {
+    if (!documentId || !Array.isArray(chunks) || chunks.length === 0) {
       return NextResponse.json(
-        { success: false, error: "INVALID_REQUEST", message: "Missing documentId, userId, or chunks." },
+        { success: false, error: "INVALID_REQUEST", message: "Missing documentId or chunks." },
         { status: 400 }
+      );
+    }
+
+    const auth = await requireUser(req, claimedUserId);
+    if (!auth.ok) return auth.response;
+    const { supabase, userId } = auth;
+
+    const { data: ownedDocument } = await supabase
+      .from("medical_documents")
+      .select("id")
+      .eq("id", documentId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (!ownedDocument) {
+      return NextResponse.json(
+        { success: false, error: "NOT_FOUND", message: "Document not found." },
+        { status: 404 }
       );
     }
 
@@ -44,14 +57,6 @@ export async function POST(req: NextRequest) {
         { status: 400 }
       );
     }
-
-    // Initialize Supabase Client with service role or caller's auth token
-    const authHeader = req.headers.get("authorization");
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY, {
-      global: {
-        headers: authHeader ? { Authorization: authHeader } : {},
-      },
-    });
 
     const insertedRows = [];
 

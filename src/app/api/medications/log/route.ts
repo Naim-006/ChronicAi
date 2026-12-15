@@ -1,28 +1,35 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { requireUser } from "@/lib/api-auth";
 
 export const runtime = "nodejs";
-
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://rzxzdwwnivvcfvmzhbia.supabase.co";
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-
-function getAdminClient() {
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-}
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { action, userId, medicationId, scheduledTime, notes } = body;
+    const { action, userId: claimedUserId, medicationId, scheduledTime, notes } = body;
 
-    if (!userId || !medicationId) {
+    if (!medicationId) {
       return NextResponse.json(
-        { success: false, message: "Missing userId or medicationId" },
+        { success: false, message: "Missing medicationId" },
         { status: 400 }
       );
     }
 
-    const supabase = getAdminClient();
+    const auth = await requireUser(req, claimedUserId);
+    if (!auth.ok) return auth.response;
+    const { supabase, userId } = auth;
+
+    // Logs may only be attached to the caller's own medication.
+    const { data: medication } = await supabase
+      .from("medications")
+      .select("id")
+      .eq("id", medicationId)
+      .eq("user_id", userId)
+      .maybeSingle();
+    if (!medication) {
+      return NextResponse.json({ success: false, message: "Medication not found" }, { status: 404 });
+    }
+
     const now = new Date();
     // 24-hour cutoff window for today's logs to handle timezone differences
     const cutoff24h = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
