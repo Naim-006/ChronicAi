@@ -19,19 +19,21 @@ export default function DashboardLayout({
   const { accountType, isLoading } = useAuth();
   const isAssistant = pathname === "/assistant";
 
-  // Doctor accounts have their own portal. Keep them out of the patient dashboard.
+  // Doctor and Admin accounts have their own portals. Keep them out of the patient dashboard.
   useEffect(() => {
     if (isLoading) return;
     if (accountType === "doctor") {
       router.replace("/doctor/dashboard");
+    } else if (accountType === "admin") {
+      router.replace("/admin");
     }
   }, [accountType, isLoading, router]);
 
-  if (!isLoading && accountType === "doctor") {
+  if (!isLoading && (accountType === "doctor" || accountType === "admin")) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[var(--background)]">
         <p className="text-sm font-medium text-[var(--muted-foreground)]">
-          Redirecting to the doctor portal…
+          Redirecting…
         </p>
       </div>
     );

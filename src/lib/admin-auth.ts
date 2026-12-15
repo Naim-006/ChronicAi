@@ -1,14 +1,16 @@
 import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
- * Admin portal access is controlled by an email allowlist (env: ADMIN_EMAILS)
- * plus an optional shared secret (env: ADMIN_SECRET_KEY) for scripting.
+ * Admin portal access is controlled by BOTH:
+ * 1. `public.accounts.account_type === "admin"` (strict role isolation)
+ * 2. An email allowlist (env: ADMIN_EMAILS) or optional x-admin-secret header.
  *
  * These helpers are server-only. Never import them into a client component.
  */
 
-const FALLBACK_ADMIN_EMAILS = ["mrnaim.cse@gmail.com", "admin@chronic.com"];
+const FALLBACK_ADMIN_EMAILS = ["admin@chronic.com"];
 
 export function getAdminEmails(): string[] {
   const raw = process.env.ADMIN_EMAILS || "";
@@ -45,9 +47,35 @@ export type AdminAuthResult =
   | { ok: true; via: "secret" | "session"; email?: string | null; userId?: string }
   | { ok: false };
 
+export async function isAuthorizedAdminSession(user: {
+  id: string;
+  email?: string | null;
+} | null): Promise<boolean> {
+  if (!user) return false;
+
+  try {
+    const admin = createAdminClient();
+    const { data: acct } = await admin
+      .from("accounts")
+      .select("account_type")
+      .eq("user_id", user.id)
+      .maybeSingle();
+
+    // Strict role isolation: if an account record exists, it MUST be 'admin'
+    if (acct?.account_type) {
+      if (acct.account_type !== "admin") return false;
+      return true;
+    }
+  } catch {
+    // Fall back to email allowlist if accounts table is unavailable
+  }
+
+  return isAdminEmail(user.email);
+}
+
 /**
  * Accept either a valid x-admin-secret header or a signed-in Supabase session
- * whose email is on the admin allowlist.
+ * with admin account_type (or allowlisted admin email).
  */
 export async function authorizeAdmin(req: NextRequest): Promise<AdminAuthResult> {
   if (hasValidAdminSecret(req)) {
@@ -55,7 +83,7 @@ export async function authorizeAdmin(req: NextRequest): Promise<AdminAuthResult>
   }
 
   const user = await getSessionUser();
-  if (user && isAdminEmail(user.email)) {
+  if (user && (await isAuthorizedAdminSession(user))) {
     return { ok: true, via: "session", email: user.email, userId: user.id };
   }
 

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ShieldCheck, ShieldAlert, Stethoscope } from "lucide-react";
-import { getSessionUser, isAdminEmail } from "@/lib/admin-auth";
+import { ShieldCheck, Stethoscope } from "lucide-react";
+import { getSessionUser, isAuthorizedAdminSession } from "@/lib/admin-auth";
 import { AdminSignOutButton } from "@/components/admin/AdminSignOutButton";
 
 export const dynamic = "force-dynamic";
@@ -17,32 +17,9 @@ export default async function AdminProtectedLayout({
     redirect("/admin/login");
   }
 
-  if (!isAdminEmail(user.email)) {
-    return (
-      <div className="flex min-h-screen items-center justify-center bg-slate-50 px-4 dark:bg-[#070d18]">
-        <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-8 text-center shadow-xl dark:border-white/10 dark:bg-[#0b1420]">
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 dark:bg-rose-950/70 dark:text-rose-400">
-            <ShieldAlert className="h-7 w-7" />
-          </div>
-          <h1 className="mt-4 text-xl font-extrabold text-slate-900 dark:text-white">
-            Not authorized
-          </h1>
-          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
-            The account <span className="font-semibold text-slate-700 dark:text-slate-200">{user.email}</span> does not
-            have administrator access. Sign out and use an allowlisted admin email.
-          </p>
-          <div className="mt-6 flex items-center justify-center gap-2">
-            <AdminSignOutButton />
-            <Link
-              href="/"
-              className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-slate-600 transition-colors hover:border-emerald-300 hover:text-emerald-600 dark:border-white/10 dark:text-slate-300"
-            >
-              Back to site
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
+  const allowed = await isAuthorizedAdminSession(user);
+  if (!allowed) {
+    redirect("/admin/login");
   }
 
   return (

@@ -39,6 +39,11 @@ export default function DoctorPortalLayout({
       return;
     }
 
+    if (accountType === "admin") {
+      router.push("/admin");
+      return;
+    }
+
     // 2. Patient accounts are a different role entirely. They may only land on
     //    /doctor/register, which explains that doctor accounts are separate.
     if (accountType === "patient") {
