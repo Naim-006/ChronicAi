@@ -561,7 +561,7 @@ python -m pytest tests/test_medical_safety.py     # one area
 
 The offline tests need no network or keys. Gemini is replaced by scripted responses, Supabase by an
 in-process fake (`tests/test_mcp_server.py`), and the MCP server runs in-process or on a local port.
-577 tests are collected; at the last run 561 passed and the 16 live tests were skipped.
+585 tests are collected; at the last run 569 passed and the 16 live tests were skipped.
 
 | Area | Test files |
 |---|---|
