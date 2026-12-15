@@ -1,9 +1,15 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
+import {
+  AnimatePresence,
+  motion,
+  MotionConfig,
+  useReducedMotion,
+} from "framer-motion";
 import {
   Home,
   Users,
@@ -12,22 +18,27 @@ import {
   CheckCircle2,
   PanelLeftClose,
   PanelLeftOpen,
-  LogOut,
-  Moon,
-  ShieldCheck,
-  Sun,
+  ArrowLeftRight,
   FolderHeart,
+  Settings,
+  BadgeCheck,
+  Lightbulb,
+  ChevronUp,
+  Stethoscope,
+  UserRound,
+  LogOut,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useTheme } from "@/context/ThemeContext";
+import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 
 interface DoctorNavItem {
   name: string;
   href: string;
-  icon: any;
+  icon: React.ComponentType<{ className?: string }>;
   badge?: string;
-  badgeColor?: "purple" | "emerald" | "amber";
+  disabled?: boolean;
+  tooltip?: string;
 }
 
 const doctorNavSections: { title: string; items: DoctorNavItem[] }[] = [
@@ -41,15 +52,44 @@ const doctorNavSections: { title: string; items: DoctorNavItem[] }[] = [
   {
     title: "Account",
     items: [
-      { name: "Profile & BMDC", href: "/doctor/profile", icon: ShieldCheck },
+      { name: "Profile & BMDC", href: "/doctor/profile", icon: BadgeCheck },
     ],
   },
 ];
 
+function ActiveEcgLine({ reducedMotion }: { reducedMotion: boolean | null }) {
+  return (
+    <svg
+      viewBox="0 0 28 14"
+      className="h-3.5 w-7 shrink-0 text-emerald-500 dark:text-emerald-300"
+      fill="none"
+      aria-hidden="true"
+    >
+      <motion.path
+        d="M1 8 H6 L9 2 L12 12 L15 5 L18 8 H27"
+        stroke="currentColor"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        initial={reducedMotion ? false : { pathLength: 0, opacity: 0.4 }}
+        animate={{ pathLength: 1, opacity: 1 }}
+        transition={{ duration: reducedMotion ? 0 : 0.45, ease: "easeOut" }}
+      />
+    </svg>
+  );
+}
+
 export function DoctorNavRail() {
   const pathname = usePathname();
+  const router = useRouter();
+  const reducedMotion = useReducedMotion();
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const { resolvedTheme, toggleTheme } = useTheme();
+  const [isProfileMenuOpen, setIsProfileMenuOpen] = useState(false);
+  const [hoverPos, setHoverPos] = useState<{ id: string; x: number; y: number } | null>(
+    null
+  );
+  const profilePopoverRef = useRef<HTMLDivElement>(null);
+  const { t } = useLanguage();
   const { user, profile, doctorProfile, isDoctor, signOut } = useAuth();
 
   const doctorName =
@@ -58,7 +98,6 @@ export function DoctorNavRail() {
     user?.user_metadata?.full_name ||
     "Doctor";
   const doctorSpecialty = doctorProfile?.specialty || "General Physician";
-  const bmdcNo = doctorProfile?.bmdc_number || "Verified BMDC";
 
   const initials = doctorName
     .replace(/^Dr\.\s+/i, "")
@@ -73,209 +112,369 @@ export function DoctorNavRail() {
     (user?.user_metadata?.avatar_url as string) ||
     null;
 
+  useEffect(() => {
+    const handleOutsideClick = (e: MouseEvent) => {
+      if (
+        profilePopoverRef.current &&
+        !profilePopoverRef.current.contains(e.target as Node)
+      ) {
+        setIsProfileMenuOpen(false);
+      }
+    };
+    const handleEscape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsProfileMenuOpen(false);
+    };
+    document.addEventListener("mousedown", handleOutsideClick);
+    document.addEventListener("keydown", handleEscape);
+    return () => {
+      document.removeEventListener("mousedown", handleOutsideClick);
+      document.removeEventListener("keydown", handleEscape);
+    };
+  }, []);
+
   const getLocalizedName = (_href: string, fallback: string) => fallback;
 
+  let itemStaggerIndex = 0;
+
   return (
-    <aside
-      className={cn(
-        "hidden lg:flex h-full shrink-0 flex-col border-r border-slate-200/80 dark:border-white/[0.08] bg-white/90 dark:bg-[#070d18]/95 backdrop-blur-2xl select-none transition-all duration-300 z-20",
-        isCollapsed ? "w-[74px]" : "w-[264px]"
-      )}
-    >
-      {/* Brand Header */}
-      <div className="flex h-[72px] items-center px-5 border-b border-slate-200/60 dark:border-white/[0.06] justify-between">
-        <Link href="/doctor/dashboard" className="flex items-center gap-3 group">
-          <div className="relative flex h-10 w-12 shrink-0 items-center justify-center rounded-xl overflow-hidden shadow-xs bg-white border border-slate-200/80 p-0.5 transition-transform group-hover:scale-105">
-            <Image
-              src="/logo.png"
-              alt="ChronicAI Logo"
-              width={46}
-              height={30}
-              className="object-contain w-full h-full scale-110"
-              priority
-            />
-          </div>
-          {!isCollapsed && (
-            <div>
-              <span className="block text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">
-                Chronic<span className="text-emerald-500 dark:text-emerald-400">AI</span>
-              </span>
-              <div className="mt-1 flex items-center gap-1.5">
-                <span className="text-[9px] font-extrabold uppercase tracking-[0.18em] text-emerald-700 dark:text-emerald-300 bg-emerald-100/80 dark:bg-emerald-950/80 border border-emerald-300/50 dark:border-emerald-600/40 px-1.5 py-0.2 rounded-md">
-                  CLINICAL
-                </span>
-                <span className="text-[9px] font-semibold text-slate-400">MD</span>
-              </div>
-            </div>
-          )}
-        </Link>
-        {!isCollapsed && (
-          <button
-            type="button"
-            onClick={() => setIsCollapsed(true)}
-            className="flex h-7 w-7 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white transition-colors cursor-pointer"
-            title="Collapse sidebar"
-          >
-            <PanelLeftClose className="h-4 w-4" />
-          </button>
-        )}
-      </div>
-
-      {/* Nav List */}
-      <div className="flex-1 overflow-y-auto px-3 py-4 space-y-4">
-        {doctorNavSections.map((section) => (
-          <div key={section.title}>
-            <div className="flex items-center justify-between mb-1.5 px-3">
-              {!isCollapsed ? (
-                <span className="text-[10px] font-bold uppercase tracking-[0.16em] text-slate-400">
-                  {section.title}
-                </span>
-              ) : (
-                section.title === "Clinical Core" && (
-                  <button
-                    type="button"
-                    onClick={() => setIsCollapsed(false)}
-                    className="flex h-6 w-6 mx-auto items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-white/10 dark:hover:text-white transition-colors cursor-pointer"
-                    title="Expand sidebar"
-                  >
-                    <PanelLeftOpen className="h-3.5 w-3.5" />
-                  </button>
-                )
-              )}
-            </div>
-            <div className="space-y-1">
-              {section.items.map((item) => {
-                const isActive =
-                  pathname === item.href ||
-                  (item.href !== "/doctor/dashboard" &&
-                    item.href !== "/dashboard" &&
-                    pathname.startsWith(item.href));
-                const Icon = item.icon;
-
-                return (
-                  <Link
-                    key={item.name}
-                    href={item.href}
-                    className={cn(
-                      "flex items-center gap-3 rounded-xl px-3 py-2 text-xs font-semibold transition-all group",
-                      isActive
-                        ? "bg-emerald-50 text-emerald-800 border border-emerald-200/90 shadow-xs dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30 dark:shadow-[0_0_14px_rgba(16,185,129,0.18)]"
-                        : "bg-transparent text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-white/[0.08] dark:hover:text-white border border-transparent",
-                      isCollapsed && "justify-center px-2"
-                    )}
-                    title={isCollapsed ? getLocalizedName(item.href, item.name) : undefined}
-                  >
-                    <Icon
-                      className={cn(
-                        "h-4 w-4 shrink-0 transition-colors",
-                        isActive
-                          ? "text-emerald-600 dark:text-emerald-400"
-                          : "text-slate-400 group-hover:text-slate-700 dark:group-hover:text-white"
-                      )}
-                    />
-                    {!isCollapsed && (
-                      <span className="truncate flex-1">
-                        {getLocalizedName(item.href, item.name)}
-                      </span>
-                    )}
-                    {!isCollapsed && item.badge && (
-                      <span
-                        className={cn(
-                          "text-[9px] font-extrabold px-1.5 py-0.5 rounded-full border shrink-0",
-                          item.badgeColor === "purple"
-                            ? "bg-purple-100 text-purple-700 border-purple-200 dark:bg-purple-950/60 dark:text-purple-300 dark:border-purple-500/40"
-                            : item.badgeColor === "amber"
-                            ? "bg-amber-100 text-amber-700 border-amber-200 dark:bg-amber-950/60 dark:text-amber-300 dark:border-amber-500/40"
-                            : "bg-emerald-100 text-emerald-700 border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-500/40"
-                        )}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Footer Doctor Profile & Verification */}
-      <div className="border-t border-slate-200/60 dark:border-white/[0.06] p-3">
+    <MotionConfig reducedMotion="user">
+      {/* Floating Wrapper: 12px margin from top, left, and bottom */}
+      <div className="relative hidden lg:block shrink-0 sticky top-3 ml-3 my-3 h-[calc(100vh-24px)] z-20">
+        {/* Slow-moving ambient teal/indigo glow behind the glass panel */}
         <div
+          aria-hidden="true"
+          className="pointer-events-none absolute -inset-2 -z-10 overflow-hidden rounded-[26px]"
+        >
+          <motion.div
+            animate={
+              reducedMotion
+                ? undefined
+                : { x: [0, 14, -8, 0], y: [0, 18, -10, 0] }
+            }
+            transition={{ duration: 18, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute -left-6 -top-6 h-44 w-44 rounded-full bg-teal-500/20 blur-3xl dark:bg-teal-400/20"
+          />
+          <motion.div
+            animate={
+              reducedMotion
+                ? undefined
+                : { x: [0, -12, 10, 0], y: [0, -16, 12, 0] }
+            }
+            transition={{ duration: 22, repeat: Infinity, ease: "easeInOut" }}
+            className="absolute -bottom-6 -right-6 h-48 w-48 rounded-full bg-indigo-500/18 blur-3xl dark:bg-indigo-500/22"
+          />
+        </div>
+
+        <motion.aside
+          initial={false}
+          animate={{ width: isCollapsed ? 72 : 264 }}
+          transition={{
+            duration: reducedMotion ? 0 : 0.22,
+            ease: [0.22, 1, 0.36, 1],
+          }}
           className={cn(
-            "flex items-center gap-2.5 rounded-xl p-2 transition-all bg-slate-50/70 dark:bg-white/[0.03] border border-slate-200/50 dark:border-white/[0.04]",
-            isCollapsed && "justify-center p-1.5"
+            "flex h-full flex-col overflow-visible rounded-[20px] select-none",
+            "border border-slate-200/80 dark:border-white/[0.08]",
+            "bg-white/95 supports-[backdrop-filter]:bg-white/80 dark:bg-[#09121e] dark:supports-[backdrop-filter]:bg-[#09121e]/72",
+            "[backdrop-filter:blur(20px)_saturate(140%)]",
+            "shadow-[0_14px_40px_-12px_rgba(15,23,42,0.18)] dark:shadow-[0_18px_48px_-12px_rgba(0,0,0,0.65)]"
           )}
         >
-          <div className="relative flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-xs font-bold text-white shadow-sm overflow-hidden">
-            {currentAvatar ? (
-              <img src={currentAvatar} alt={doctorName} className="h-full w-full object-cover" />
-            ) : (
-              initials || "DR"
-            )}
-            {isDoctor && (
-              <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full bg-emerald-400 ring-1 ring-white" />
+          {/* Brand Header */}
+          <div className="flex h-[62px] shrink-0 items-center justify-between border-b border-slate-200/60 dark:border-white/[0.06] px-4">
+            <Link
+              href="/doctor/dashboard"
+              className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
+              title="ChronicAI Doctor Dashboard"
+            >
+              <div className="relative flex h-9 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white p-0.5 shadow-xs">
+                <Image
+                  src="/logo.png"
+                  alt="ChronicAI Logo"
+                  width={42}
+                  height={28}
+                  className="h-full w-full scale-110 object-contain"
+                  priority
+                />
+              </div>
+              {!isCollapsed && (
+                <motion.div
+                  initial={reducedMotion ? false : { opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.18 }}
+                  className="min-w-0"
+                >
+                  <span className="block text-[15px] font-extrabold leading-none tracking-tight text-slate-900 dark:text-white">
+                    Chronic<span className="text-emerald-500 dark:text-emerald-400">AI</span>
+                  </span>
+                  <div className="mt-1 flex items-center gap-1.5">
+                    <span className="rounded-md border border-emerald-300/50 bg-emerald-100/80 px-1.5 py-0.2 text-[9px] font-extrabold uppercase tracking-[0.16em] text-emerald-700 dark:border-emerald-600/40 dark:bg-emerald-950/80 dark:text-emerald-300">
+                      CLINICAL
+                    </span>
+                  </div>
+                </motion.div>
+              )}
+            </Link>
+
+            {!isCollapsed && (
+              <button
+                type="button"
+                onClick={() => setIsCollapsed(true)}
+                className="flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 dark:hover:bg-white/10 dark:hover:text-white"
+                title="Collapse sidebar"
+                aria-label="Collapse sidebar"
+              >
+                <PanelLeftClose className="h-4 w-4" />
+              </button>
             )}
           </div>
-          {!isCollapsed && (
-            <div className="flex-1 min-w-0">
-              <div className="flex items-center gap-1">
-                <span className="block truncate text-xs font-bold text-slate-900 dark:text-white leading-tight">
-                  {doctorName}
-                </span>
-                {isDoctor && (
-                  <span title="Verified Practitioner">
-                    <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-500" />
-                  </span>
-                )}
-              </div>
-              <span className="block truncate text-[10px] text-slate-500 dark:text-slate-400">
-                {doctorSpecialty} · {bmdcNo}
-              </span>
-            </div>
-          )}
-        </div>
-        <div className="mt-2 flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={toggleTheme}
-            aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-            title={resolvedTheme === "dark" ? "Light mode" : "Dark mode"}
-            className={cn(
-              "flex items-center justify-center gap-2 rounded-xl border border-slate-200/80 bg-white px-2.5 py-2 text-xs font-semibold text-slate-600 transition-colors hover:bg-slate-100 dark:border-white/10 dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.08] cursor-pointer",
-              isCollapsed && "w-full px-2"
-            )}
-          >
-            {resolvedTheme === "dark" ? (
-              <Sun className="h-4 w-4 text-amber-400 shrink-0" />
-            ) : (
-              <Moon className="h-4 w-4 shrink-0" />
-            )}
-          </button>
 
-          {!isCollapsed && (
-            <button
-              type="button"
-              onClick={() => signOut()}
-              className="flex flex-1 items-center justify-center gap-2 rounded-xl px-3 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
-            >
-              <LogOut className="h-4 w-4 shrink-0" />
-              <span>Sign Out</span>
-            </button>
-          )}
-        </div>
-        {isCollapsed && (
-          <button
-            type="button"
-            onClick={() => signOut()}
-            className="mt-1.5 flex w-full items-center justify-center rounded-xl px-2 py-2 text-xs font-semibold text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40 transition-colors cursor-pointer"
-            title="Sign Out"
-          >
-            <LogOut className="h-4 w-4 shrink-0" />
-          </button>
-        )}
+          {/* Scrollable Navigation Groups */}
+          <div className="min-h-0 flex-1 overflow-y-auto px-3 py-3 space-y-3.5">
+            {isCollapsed && (
+              <button
+                type="button"
+                onClick={() => setIsCollapsed(false)}
+                className="mx-auto flex h-7 w-7 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors duration-150 hover:bg-slate-100 hover:text-slate-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 dark:hover:bg-white/10 dark:hover:text-white"
+                title="Expand sidebar"
+                aria-label="Expand sidebar"
+              >
+                <PanelLeftOpen className="h-4 w-4" />
+              </button>
+            )}
+
+            {doctorNavSections.map((section) => (
+              <div key={section.title}>
+                <div className="space-y-0.5">
+                  {section.items.map((item) => {
+                    const staggerDelay = reducedMotion ? 0 : itemStaggerIndex * 0.03;
+                    itemStaggerIndex += 1;
+
+                    const isActive =
+                      !item.disabled &&
+                      (pathname === item.href ||
+                        (item.href !== "/doctor/dashboard" &&
+                          pathname.startsWith(item.href)));
+                    const Icon = item.icon;
+                    const label = getLocalizedName(item.href, item.name);
+
+                    if (item.disabled) {
+                      return (
+                        <motion.div
+                          key={item.name}
+                          initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ duration: 0.2, delay: staggerDelay }}
+                          aria-disabled="true"
+                          title={item.tooltip || "Coming soon"}
+                          className={cn(
+                            "flex cursor-not-allowed select-none items-center gap-2.5 rounded-xl px-2.5 py-2 text-xs font-medium text-slate-400/70 dark:text-slate-500",
+                            isCollapsed && "justify-center px-2"
+                          )}
+                        >
+                          <Icon className="h-4 w-4 shrink-0 text-slate-400/60 dark:text-slate-600" />
+                          {!isCollapsed && (
+                            <span className="flex-1 truncate transition-opacity duration-150">
+                              {label}
+                            </span>
+                          )}
+                          {!isCollapsed && (
+                            <span className="rounded-md border border-slate-200/70 bg-slate-100/80 px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider text-slate-500 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-400">
+                              Soon
+                            </span>
+                          )}
+                        </motion.div>
+                      );
+                    }
+
+                    const isHovered = hoverPos?.id === item.name;
+
+                    return (
+                      <motion.div
+                        key={item.name}
+                        initial={reducedMotion ? false : { opacity: 0, y: 6 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        transition={{ duration: 0.2, delay: staggerDelay }}
+                      >
+                        <Link
+                          href={item.href}
+                          title={isCollapsed ? label : undefined}
+                          onMouseMove={(e) => {
+                            const rect = e.currentTarget.getBoundingClientRect();
+                            setHoverPos({
+                              id: item.name,
+                              x: e.clientX - rect.left,
+                              y: e.clientY - rect.top,
+                            });
+                          }}
+                          onMouseLeave={() => setHoverPos(null)}
+                          className={cn(
+                            "relative flex items-center gap-2.5 overflow-hidden rounded-xl px-2.5 py-2 text-xs font-semibold transition-colors duration-200 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70",
+                            isActive
+                              ? "text-emerald-900 dark:text-emerald-100"
+                              : "text-slate-600 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white",
+                            isCollapsed && "justify-center px-2"
+                          )}
+                        >
+                          {/* Faint cursor-following hover spotlight */}
+                          {isHovered && !isActive && !reducedMotion && (
+                            <span
+                              aria-hidden="true"
+                              className="pointer-events-none absolute inset-0 -z-10 transition-opacity duration-150"
+                              style={{
+                                background: `radial-gradient(110px circle at ${hoverPos.x}px ${hoverPos.y}px, rgba(16, 185, 129, 0.14), transparent 70%)`,
+                              }}
+                            />
+                          )}
+
+                          {/* Sliding Active Highlight */}
+                          {isActive && (
+                            <motion.span
+                              layoutId="clinical-pulse-active"
+                              transition={{
+                                type: "spring",
+                                stiffness: 420,
+                                damping: 34,
+                                duration: reducedMotion ? 0 : undefined,
+                              }}
+                              className="absolute inset-0 -z-10 rounded-xl border border-emerald-300/80 bg-emerald-100/80 shadow-xs dark:border-emerald-400/35 dark:bg-[#0c2924] dark:bg-gradient-to-r dark:from-emerald-500/20 dark:via-emerald-500/10 dark:to-transparent dark:shadow-[0_0_18px_rgba(16,185,129,0.18)]"
+                            >
+                              {/* 3px Glowing Left Bar */}
+                              <span className="absolute left-0 top-1.5 bottom-1.5 w-[3px] rounded-r-full bg-emerald-500 dark:bg-emerald-400 dark:shadow-[0_0_10px_rgba(52,211,153,0.9)]" />
+                            </motion.span>
+                          )}
+
+                          <Icon
+                            className={cn(
+                              "h-4 w-4 shrink-0 transition-transform duration-150 group-hover:translate-x-[2px]",
+                              isActive
+                                ? "text-emerald-600 dark:text-emerald-300"
+                                : "text-slate-400 group-hover:text-slate-700 dark:group-hover:text-white"
+                            )}
+                          />
+
+                          {!isCollapsed && (
+                            <span className="flex-1 truncate transition-opacity duration-150">
+                              {label}
+                            </span>
+                          )}
+
+                          {!isCollapsed && item.badge && (
+                            <span className="shrink-0 rounded-full border border-emerald-300/70 bg-emerald-500/15 px-1.5 py-0.5 text-[9px] font-extrabold text-emerald-700 dark:border-emerald-500/40 dark:bg-emerald-950/70 dark:text-emerald-300">
+                              {item.badge}
+                            </span>
+                          )}
+
+                          {!isCollapsed && isActive && (
+                            <ActiveEcgLine reducedMotion={reducedMotion} />
+                          )}
+                        </Link>
+                      </motion.div>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Pinned Footer Block: Doctor Profile Card */}
+          <div className="mt-auto shrink-0 border-t border-slate-200/60 dark:border-white/[0.06] p-3 space-y-2">
+            {/* Doctor Card + Popover */}
+            <div ref={profilePopoverRef} className="relative">
+              <AnimatePresence>
+                {isProfileMenuOpen && (
+                  <motion.div
+                    role="menu"
+                    aria-label="Doctor account options"
+                    initial={reducedMotion ? false : { opacity: 0, scale: 0.94, y: 6 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    exit={reducedMotion ? undefined : { opacity: 0, scale: 0.96, y: 4 }}
+                    transition={{ duration: 0.16, ease: "easeOut" }}
+                    className={cn(
+                      "absolute bottom-full z-50 mb-2 w-56 origin-bottom rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-xl [backdrop-filter:blur(16px)] dark:border-white/10 dark:bg-[#0c1626]/95 dark:shadow-black/50",
+                      isCollapsed ? "left-0" : "left-0 right-0 w-auto"
+                    )}
+                  >
+                    <Link
+                      href="/doctor/profile"
+                      role="menuitem"
+                      onClick={() => setIsProfileMenuOpen(false)}
+                      className="flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 dark:text-slate-200 dark:hover:bg-white/[0.07]"
+                    >
+                      <BadgeCheck className="h-3.5 w-3.5 text-emerald-500" />
+                      BMDC &amp; Credentials
+                    </Link>
+                    <div className="my-1 h-px bg-slate-200/70 dark:bg-white/[0.07]" />
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setIsProfileMenuOpen(false);
+                        signOut();
+                      }}
+                      className="flex w-full cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-rose-600 transition-colors hover:bg-rose-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70 dark:text-rose-400 dark:hover:bg-rose-500/10"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      Sign Out
+                    </button>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+
+              <button
+                type="button"
+                onClick={() => setIsProfileMenuOpen((v) => !v)}
+                aria-expanded={isProfileMenuOpen}
+                aria-haspopup="menu"
+                title={isCollapsed ? `${doctorName} — Account & BMDC` : undefined}
+                className={cn(
+                  "flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200/70 bg-slate-50/70 p-2 text-left transition-colors duration-150 hover:border-emerald-400/40 hover:bg-slate-100/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 dark:border-white/[0.06] dark:bg-white/[0.03] dark:hover:bg-white/[0.06]",
+                  isCollapsed && "justify-center p-1.5"
+                )}
+              >
+                <div className="relative flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-gradient-to-br from-emerald-500 to-teal-600 text-xs font-bold text-white ring-2 ring-emerald-400/60">
+                  {currentAvatar ? (
+                    <img
+                      src={currentAvatar}
+                      alt={doctorName}
+                      className="h-full w-full object-cover"
+                    />
+                  ) : (
+                    initials || "DR"
+                  )}
+                  {isDoctor && (
+                    <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full bg-emerald-400 ring-1 ring-[#09121e]" />
+                  )}
+                </div>
+
+                {!isCollapsed && (
+                  <>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-1">
+                        <span className="truncate text-xs font-bold leading-tight text-slate-900 dark:text-white">
+                          {doctorName}
+                        </span>
+                        {isDoctor && (
+                          <CheckCircle2 className="h-3 w-3 shrink-0 text-emerald-500" />
+                        )}
+                      </div>
+                      <span className="mt-0.5 block truncate text-[10px] text-slate-500 dark:text-slate-400">
+                        {doctorSpecialty}
+                      </span>
+                    </div>
+                    <ChevronUp
+                      className={cn(
+                        "h-3.5 w-3.5 shrink-0 text-slate-400 transition-transform duration-150",
+                        isProfileMenuOpen && "rotate-180"
+                      )}
+                    />
+                  </>
+                )}
+              </button>
+            </div>
+          </div>
+        </motion.aside>
       </div>
-    </aside>
+    </MotionConfig>
   );
 }
