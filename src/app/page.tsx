@@ -512,8 +512,20 @@ export default function LandingPage() {
               </div>
             </div>
 
-            {/* Hero Right: Static Demo Health Card */}
-            <HeroHealthCard engaged={heroEngaged} onHoverChange={setCardHovered} />
+            {/* Hero Right: 3D-Perspective Demo Health Card */}
+            <motion.div
+              initial={reducedMotion ? false : { opacity: 0, y: 18, scale: 0.97 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{ duration: 0.55, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+              style={{
+                transform: reducedMotion
+                  ? undefined
+                  : `perspective(1200px) rotateX(${(-parallax.y * 0.25).toFixed(2)}deg) rotateY(${(parallax.x * 0.25).toFixed(2)}deg)`,
+              }}
+              className="transition-transform duration-200 ease-out"
+            >
+              <HeroHealthCard engaged={heroEngaged} onHoverChange={setCardHovered} />
+            </motion.div>
           </div>
 
           {/* 3. Feature Ticker (loops seamlessly and pauses on hover) */}
@@ -542,12 +554,14 @@ export default function LandingPage() {
         {/* Features Section */}
         <section id="features" className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
           <motion.div {...fadeUp} className="mx-auto max-w-2xl text-center">
-            <span className="inline-flex rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-bold text-emerald-300">
+            <span className="inline-flex rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
               What you get
             </span>
             <h2 className="mt-3 font-display text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-4xl">
               Everything your health produces,{" "}
-              <span className="text-emerald-400">in one app</span>
+              <span className="bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent dark:from-emerald-400 dark:to-teal-300">
+                in one app
+              </span>
             </h2>
             <p className="mt-3 text-sm font-medium text-slate-600 dark:text-white/60 sm:text-base">
               No more digging through folders of PDFs. No more guessing what your
@@ -563,9 +577,10 @@ export default function LandingPage() {
               <motion.div
                 key={feature.title}
                 {...fadeUpChild}
-                className="group relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/85 dark:bg-white/[0.04] p-6 backdrop-blur-xl transition-all hover:border-emerald-400/35"
+                className="group relative overflow-hidden rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/75 dark:bg-white/[0.04] p-6 backdrop-blur-2xl shadow-xs transition-all duration-300 hover:-translate-y-1 hover:border-emerald-400/50 hover:shadow-xl hover:shadow-emerald-500/10"
               >
-                <span className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-300">
+                <div className="pointer-events-none absolute -right-8 -top-8 h-24 w-24 rounded-full bg-emerald-400/0 blur-2xl transition-colors duration-300 group-hover:bg-emerald-400/15" />
+                <span className="mb-3.5 inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-600 transition-transform duration-300 group-hover:scale-105 dark:bg-emerald-500/15 dark:text-emerald-300">
                   <feature.icon className="h-5 w-5" />
                 </span>
                 <h3 className="font-display text-base font-extrabold text-slate-900 dark:text-white">
@@ -586,7 +601,7 @@ export default function LandingPage() {
         >
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
             <motion.div {...fadeUp} className="mx-auto max-w-2xl text-center">
-              <span className="inline-flex rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-bold text-emerald-300">
+              <span className="inline-flex rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
                 How it works
               </span>
               <h2 className="mt-3 font-display text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-4xl">
