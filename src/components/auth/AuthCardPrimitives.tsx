@@ -52,12 +52,7 @@ export function AuthGlassCard({
         }
       }}
       className={cn(
-        "relative overflow-hidden rounded-[24px] border bg-white/90 dark:bg-[#0b1817]/82 p-5 text-slate-900 dark:text-white shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] [backdrop-filter:blur(24px)_saturate(140%)] transition-all duration-300 sm:p-6",
-        isCardEngaged
-          ? isDoctor
-            ? "-translate-y-1 border-emerald-400/50 shadow-[0_28px_72px_-16px_rgba(16,185,129,0.28)]"
-            : "-translate-y-1 border-cyan-400/50 shadow-[0_28px_72px_-16px_rgba(34,211,238,0.28)]"
-          : "border-slate-200/80 dark:border-white/12",
+        "relative w-full text-slate-900 dark:text-white transition-colors duration-300",
         className
       )}
     >

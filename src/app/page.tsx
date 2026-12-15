@@ -283,7 +283,7 @@ export default function LandingPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-50 via-emerald-50/40 to-teal-50/30 text-slate-900 transition-colors duration-300 dark:bg-none dark:bg-[#04100d] dark:text-white">
+      <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-50 via-emerald-50/40 to-teal-50/30 text-slate-900 transition-colors duration-300 dark:from-[#04100d] dark:via-[#061814] dark:to-[#04100d] dark:text-white">
         <AuthCustomCursor roleMode="doctor" />
 
         {/* 1. Sticky Glass Navbar */}

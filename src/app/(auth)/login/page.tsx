@@ -258,17 +258,17 @@ function LoginForm() {
           className="mt-6 space-y-[6px] text-center"
         >
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <h2 className="font-display text-xl font-extrabold tracking-tight text-white sm:text-2xl">
+            <h2 className="font-display text-xl font-extrabold tracking-tight text-slate-900 dark:text-white sm:text-2xl">
               {isDoctorLogin ? "Doctor sign in" : "Patient sign in"}
             </h2>
             {isDoctorLogin && (
-              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-400/35 bg-emerald-400/15 px-2 py-0.5 text-[10px] font-bold text-emerald-300">
-                <ShieldCheck className="h-3 w-3" />
-                BMDC verified
+              <span className="">
+                
+              
               </span>
             )}
           </div>
-          <p className="text-xs text-white/75">
+          <p className="text-xs text-slate-600 dark:text-white/75">
             {isDoctorLogin
               ? "Sign in with your BMDC-verified account."
               : "Sign in to see your health records."}
@@ -286,22 +286,22 @@ function LoginForm() {
             />
 
             <div className="my-4 flex items-center gap-3">
-              <div className="h-px flex-1 bg-white/15" />
-              <span className="text-[11px] font-medium text-white/60">
+              <div className="h-px flex-1 bg-slate-200 dark:bg-white/15" />
+              <span className="text-[11px] font-medium text-slate-500 dark:text-white/60">
                 or use email
               </span>
-              <div className="h-px flex-1 bg-white/15" />
+              <div className="h-px flex-1 bg-slate-200 dark:bg-white/15" />
             </div>
           </>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-[14px]">
           <div className="space-y-1">
-            <label htmlFor="email" className="text-xs font-semibold text-white/75">
+            <label htmlFor="email" className="text-xs font-semibold text-slate-600 dark:text-white/75">
               Email
             </label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-white/45" />
               <Input
                 id="email"
                 type="email"
@@ -311,17 +311,17 @@ function LoginForm() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="h-10 rounded-xl border-white/15 bg-white/[0.06] pl-10 text-xs text-white placeholder:text-white/35 focus-visible:border-emerald-400/60"
+                className="h-10 rounded-xl border-slate-200 dark:border-white/15 bg-slate-50/80 dark:bg-white/[0.06] pl-10 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:text-white/35 focus-visible:border-emerald-400/60"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="password" className="text-xs font-semibold text-white/75">
+            <label htmlFor="password" className="text-xs font-semibold text-slate-600 dark:text-white/75">
               Password
             </label>
             <div className="relative">
-              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
+              <Lock className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-white/45" />
               <Input
                 id="password"
                 type={showPassword ? "text" : "password"}
@@ -333,12 +333,12 @@ function LoginForm() {
                 onKeyUp={(e) => setCapsLock(e.getModifierState?.("CapsLock") ?? false)}
                 onBlur={() => setCapsLock(false)}
                 required
-                className="h-10 rounded-xl border-white/15 bg-white/[0.06] pl-10 pr-10 text-xs text-white placeholder:text-white/35 focus-visible:border-emerald-400/60"
+                className="h-10 rounded-xl border-slate-200 dark:border-white/15 bg-slate-50/80 dark:bg-white/[0.06] pl-10 pr-10 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:text-white/35 focus-visible:border-emerald-400/60"
               />
               <button
                 type="button"
                 onClick={() => setShowPassword((v) => !v)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-white/45 transition-colors hover:text-white"
+                className="absolute right-3 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 dark:text-white/45 transition-colors hover:text-slate-900 dark:text-white"
                 aria-label={showPassword ? "Hide password" : "Show password"}
               >
                 {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -368,7 +368,7 @@ function LoginForm() {
               "flex cursor-pointer select-none items-center gap-2.5 rounded-xl border border-dashed px-3 py-2 transition-colors",
               judgeMode
                 ? "border-emerald-400/60 bg-emerald-500/15"
-                : "border-white/15 bg-white/[0.04] hover:border-white/25"
+                : "border-slate-200 dark:border-white/15 bg-slate-50/80 dark:bg-white/[0.04] hover:border-white/25"
             )}
           >
             <input
@@ -381,7 +381,7 @@ function LoginForm() {
             <span className="text-xs font-semibold text-emerald-200">
               Credentials for judge
             </span>
-            <span className="ml-auto font-mono text-[10px] text-white/70">
+            <span className="ml-auto font-mono text-[10px] text-slate-600 dark:text-white/70">
               auto-fill
             </span>
           </label>
@@ -396,7 +396,7 @@ function LoginForm() {
         </form>
 
         <div className="mt-5 space-y-3 text-center">
-          <p className="text-xs text-white/75">
+          <p className="text-xs text-slate-600 dark:text-white/75">
             Don&apos;t have an account?{" "}
             <Link
               href={isDoctorLogin ? "/signup?role=doctor" : "/signup"}
@@ -420,11 +420,11 @@ export default function LoginPage() {
   return (
     <Suspense
       fallback={
-        <div className="rounded-[24px] border border-white/12 bg-[#0b1817]/82 p-12 text-center text-white backdrop-blur-xl">
+        <div className="rounded-[24px] border border-white/12 bg-[#0b1817]/82 p-12 text-center text-slate-900 dark:text-white backdrop-blur-xl">
           <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-2xl bg-emerald-500/15">
             <Loader2 className="h-5 w-5 animate-spin text-emerald-400" />
           </div>
-          <p className="mt-3 text-xs font-medium text-white/60">
+          <p className="mt-3 text-xs font-medium text-slate-500 dark:text-white/60">
             Loading secure sign-in…
           </p>
         </div>
