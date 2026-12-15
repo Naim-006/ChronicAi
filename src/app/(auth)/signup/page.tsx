@@ -75,10 +75,14 @@ export default function SignupPage() {
     setGoogleLoading(true);
     try {
       const supabase = createClient();
+      const portal = isDoctor ? "doctor" : "patient";
+      const targetRedirect = isDoctor ? "/doctor/register" : "/dashboard";
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?redirectTo=/dashboard`,
+          redirectTo: `${window.location.origin}/auth/callback?portal=${portal}&signup=1&redirectTo=${encodeURIComponent(
+            targetRedirect
+          )}`,
           queryParams: {
             access_type: "offline",
             prompt: "consent",
@@ -197,23 +201,19 @@ export default function SignupPage() {
       />
 
       <div className="mt-5">
-        {!isDoctor && (
-          <>
-            <GoogleAuthButton
-              onClick={handleGoogleSignIn}
-              loading={googleLoading}
-              disabled={googleLoading || loading}
-            />
+        <GoogleAuthButton
+          onClick={handleGoogleSignIn}
+          loading={googleLoading}
+          disabled={googleLoading || loading}
+        />
 
-            <div className="my-4 flex items-center gap-3">
-              <div className="h-px flex-1 bg-white/15" />
-              <span className="text-[11px] font-medium text-slate-500 dark:text-white/60">
-                or use email
-              </span>
-              <div className="h-px flex-1 bg-white/15" />
-            </div>
-          </>
-        )}
+        <div className="my-4 flex items-center gap-3">
+          <div className="h-px flex-1 bg-slate-200 dark:bg-white/15" />
+          <span className="text-[11px] font-medium text-slate-500 dark:text-white/60">
+            or use email
+          </span>
+          <div className="h-px flex-1 bg-slate-200 dark:bg-white/15" />
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-[14px]">
           <div className="space-y-1">

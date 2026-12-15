@@ -69,6 +69,10 @@ function LoginForm() {
       setError(
         "An account with this email already exists. Sign in with the original method for that account. If you need a doctor account, use a different email."
       );
+    } else if (err === "wrong_portal") {
+      setError(
+        "This Google account is registered for a different portal. Please sign in with the matching portal or use email and password."
+      );
     }
   }, [searchParams]);
 
@@ -107,11 +111,13 @@ function LoginForm() {
     setGoogleLoading(true);
     try {
       const supabase = createClient();
+      const portal = isDoctorLogin ? "doctor" : "patient";
+      const targetRedirect = safeRedirect || (isDoctorLogin ? "/doctor/dashboard" : "/dashboard");
       const { error: authError } = await supabase.auth.signInWithOAuth({
         provider: "google",
         options: {
-          redirectTo: `${window.location.origin}/auth/callback?redirectTo=${encodeURIComponent(
-            safeRedirect || "/dashboard"
+          redirectTo: `${window.location.origin}/auth/callback?portal=${portal}&redirectTo=${encodeURIComponent(
+            targetRedirect
           )}`,
           queryParams: {
             access_type: "offline",
@@ -249,23 +255,19 @@ function LoginForm() {
       />
 
       <div className="mt-5">
-        {!isDoctorLogin && (
-          <>
-            <GoogleAuthButton
-              onClick={handleGoogleSignIn}
-              loading={googleLoading}
-              disabled={googleLoading || loading}
-            />
+        <GoogleAuthButton
+          onClick={handleGoogleSignIn}
+          loading={googleLoading}
+          disabled={googleLoading || loading}
+        />
 
-            <div className="my-4 flex items-center gap-3">
-              <div className="h-px flex-1 bg-slate-200 dark:bg-white/15" />
-              <span className="text-[11px] font-medium text-slate-500 dark:text-white/60">
-                or use email
-              </span>
-              <div className="h-px flex-1 bg-slate-200 dark:bg-white/15" />
-            </div>
-          </>
-        )}
+        <div className="my-4 flex items-center gap-3">
+          <div className="h-px flex-1 bg-slate-200 dark:bg-white/15" />
+          <span className="text-[11px] font-medium text-slate-500 dark:text-white/60">
+            or use email
+          </span>
+          <div className="h-px flex-1 bg-slate-200 dark:bg-white/15" />
+        </div>
 
         <form onSubmit={handleSubmit} className="space-y-[14px]">
           <div className="space-y-1">

@@ -1,5 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { isAdminEmail } from "@/lib/admin-auth";
 
 function safeNext(value: string | null): string | null {
   if (!value) return null;
@@ -20,6 +22,14 @@ export async function GET(request: Request) {
   const code = searchParams.get("code");
   const requestedNext =
     safeNext(searchParams.get("redirectTo")) || safeNext(searchParams.get("next"));
+  const portalParam = searchParams.get("portal");
+  const isDoctorPortal =
+    portalParam === "doctor" || (requestedNext?.startsWith("/doctor") ?? false);
+
+  const loginErrorUrl = (errCode: string) =>
+    isDoctorPortal
+      ? `${origin}/login?redirectTo=${encodeURIComponent("/doctor/dashboard")}&error=${errCode}`
+      : `${origin}/login?error=${errCode}`;
 
   // Supabase can return OAuth/provider errors as query params (no code).
   const oauthError =
@@ -28,23 +38,25 @@ export async function GET(request: Request) {
     const message = /already|exists|registered/i.test(oauthError)
       ? "account_exists"
       : "oauth_failed";
-    return NextResponse.redirect(`${origin}/login?error=${message}`);
+    return NextResponse.redirect(loginErrorUrl(message));
   }
 
   if (!code) {
-    return NextResponse.redirect(`${origin}/login?error=oauth_failed`);
+    return NextResponse.redirect(loginErrorUrl("oauth_failed"));
   }
 
   const supabase = await createClient();
   const { data, error } = await supabase.auth.exchangeCodeForSession(code);
   if (error || !data?.user) {
-    return NextResponse.redirect(`${origin}/login?error=oauth_failed`);
+    return NextResponse.redirect(loginErrorUrl("oauth_failed"));
   }
 
   const userId = data.user.id;
+  const createdAtMs = data.user.created_at ? new Date(data.user.created_at).getTime() : 0;
+  const isNewUser = createdAtMs > 0 && Date.now() - createdAtMs < 2 * 60 * 1000;
 
   // Resolve account type so we never land a doctor in the patient area (or vice versa).
-  let accountType: "patient" | "doctor" | null = null;
+  let accountType: "patient" | "doctor" | "admin" | null = null;
   let doctor: { verification_status: string; is_active: boolean } | null = null;
 
   try {
@@ -53,11 +65,21 @@ export async function GET(request: Request) {
       .select("account_type")
       .eq("user_id", userId)
       .maybeSingle();
-    if (acct?.account_type === "doctor" || acct?.account_type === "patient") {
+    if (
+      acct?.account_type === "doctor" ||
+      acct?.account_type === "patient" ||
+      acct?.account_type === "admin"
+    ) {
       accountType = acct.account_type;
     }
   } catch {
     // accounts table may not exist yet
+  }
+
+  // Block admin accounts from signing in through patient/doctor Google OAuth.
+  if (accountType === "admin" || isAdminEmail(data.user.email)) {
+    await supabase.auth.signOut();
+    return NextResponse.redirect(loginErrorUrl("wrong_portal"));
   }
 
   try {
@@ -71,8 +93,39 @@ export async function GET(request: Request) {
     // doctor tables may not exist yet
   }
 
+  // If signing up/in with Google for the first time from the Doctor portal,
+  // promote this brand-new account to `doctor` so BMDC registration succeeds.
+  if (isDoctorPortal && accountType !== "doctor" && !doctor && isNewUser) {
+    try {
+      const adminClient = createAdminClient();
+      await adminClient
+        .from("accounts")
+        .upsert({ user_id: userId, account_type: "doctor" }, { onConflict: "user_id" });
+      await adminClient.auth.admin.updateUserById(userId, {
+        user_metadata: {
+          ...(data.user.user_metadata ?? {}),
+          account_type: "doctor",
+        },
+      });
+      accountType = "doctor";
+    } catch {
+      await supabase.auth.signOut();
+      return NextResponse.redirect(loginErrorUrl("oauth_failed"));
+    }
+  }
+
   if (!accountType) {
     accountType = doctor ? "doctor" : "patient";
+  }
+
+  // Strict portal isolation: prevent patient accounts from entering doctor portal and vice versa.
+  if (isDoctorPortal && accountType !== "doctor") {
+    await supabase.auth.signOut();
+    return NextResponse.redirect(loginErrorUrl("wrong_portal"));
+  }
+  if (!isDoctorPortal && accountType !== "patient") {
+    await supabase.auth.signOut();
+    return NextResponse.redirect(loginErrorUrl("wrong_portal"));
   }
 
   // Compute the correct destination for this account.
@@ -98,7 +151,5 @@ export async function GET(request: Request) {
     if (wantsAdmin) destination = requestedNext; // admin layout enforces access
   }
 
-  // If someone signed in with Google but this email belongs to a doctor account,
-  // route them to the doctor portal (Google is fine for sign-in; it's just not a doctor signup path).
   return redirectTo(request, origin, destination);
 }
