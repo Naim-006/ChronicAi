@@ -42,7 +42,7 @@ export default function DashboardLayout({
   return (
     <ToastProvider>
       <MobileNavProvider>
-        <div className="relative flex min-h-screen w-full max-w-full overflow-x-hidden bg-gradient-to-br from-slate-100 via-sky-50/70 to-emerald-50/60 text-slate-900 transition-colors duration-300 antialiased dark:from-[#030b09] dark:via-[#061613] dark:to-[#04100d] dark:text-white">
+        <div className="relative flex min-h-screen w-full max-w-full overflow-x-clip bg-gradient-to-br from-slate-100 via-sky-50/70 to-emerald-50/60 text-slate-900 transition-colors duration-300 antialiased dark:from-[#030b09] dark:via-[#061613] dark:to-[#04100d] dark:text-white">
           {/* Ambient aurora glowing meshes matching landing/auth/doctor/admin */}
           <div className="pointer-events-none fixed inset-0 overflow-hidden z-0 print:hidden">
             <div className="absolute -left-32 top-0 h-[28rem] w-[28rem] rounded-full bg-emerald-500/12 dark:bg-emerald-500/16 blur-[120px]" />
@@ -51,9 +51,7 @@ export default function DashboardLayout({
           </div>
 
           <div className="relative z-10 flex w-full">
-            <div className="print:hidden">
-              <DesktopNavRail />
-            </div>
+            <DesktopNavRail />
 
             <div className="flex min-w-0 flex-1 max-w-full overflow-x-hidden flex-col print:p-0 print:m-0">
               <div className="print:hidden">

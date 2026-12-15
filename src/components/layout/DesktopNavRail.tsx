@@ -114,7 +114,7 @@ export function DesktopNavRail() {
 
   return (
     <aside className={cn(
-      "hidden lg:flex shrink-0 flex-col border-r border-slate-200/80 dark:border-white/[0.08] bg-white/80 dark:bg-[#0b1715]/85 backdrop-blur-2xl select-none transition-all duration-300 z-20",
+      "hidden lg:flex lg:sticky lg:top-0 lg:h-screen lg:self-start shrink-0 flex-col print:hidden border-r border-slate-200/80 dark:border-white/[0.08] bg-white/80 dark:bg-[#0b1715]/85 backdrop-blur-2xl select-none transition-all duration-300 z-20",
       isCollapsed ? "w-[72px]" : "w-[270px]"
     )}>
       {/* Brand Header */}
