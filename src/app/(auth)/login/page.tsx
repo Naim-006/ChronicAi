@@ -43,9 +43,6 @@ function GoogleIcon({ className }: { className?: string }) {
   );
 }
 
-const JUDGE_EMAIL = "mrnaim.cse@gmail.com";
-const JUDGE_PASSWORD = "w3w423dd3";
-
 function RoleSwitch({
   isDoctor,
   onChange,
@@ -98,7 +95,6 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [judgeMode, setJudgeMode] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
 
   const configured = isSupabaseConfigured();
@@ -131,18 +127,6 @@ function LoginForm() {
       mode === "doctor" ? `/login?redirectTo=${encodeURIComponent("/doctor/dashboard")}` : "/login",
       { scroll: false }
     );
-  }
-
-  function handleJudgeToggle(checked: boolean) {
-    setJudgeMode(checked);
-    if (checked) {
-      setEmail(JUDGE_EMAIL);
-      setPassword(JUDGE_PASSWORD);
-      setError(null);
-    } else {
-      setEmail("");
-      setPassword("");
-    }
   }
 
   async function handleGoogleSignIn() {
@@ -407,31 +391,6 @@ function LoginForm() {
               <span>{error}</span>
             </div>
           )}
-
-          {/* Judge credentials toggle */}
-          <label
-            htmlFor="judge-toggle"
-            className={cn(
-              "flex cursor-pointer select-none items-center gap-2.5 rounded-2xl border border-dashed px-3 py-2.5 transition-colors",
-              judgeMode
-                ? "border-emerald-400 bg-emerald-50/80 dark:border-emerald-700 dark:bg-emerald-950/40"
-                : "border-emerald-300 bg-emerald-50/50 dark:border-emerald-800/60 dark:bg-emerald-950/20"
-            )}
-          >
-            <input
-              id="judge-toggle"
-              type="checkbox"
-              checked={judgeMode}
-              onChange={(e) => handleJudgeToggle(e.target.checked)}
-              className="h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 accent-emerald-600 text-emerald-600 focus:ring-emerald-500"
-            />
-            <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-300">
-              Credentials for judge
-            </span>
-            <span className="ml-auto text-[10px] font-medium text-emerald-700/60 dark:text-emerald-300/60">
-              auto-fill
-            </span>
-          </label>
 
           <Button
             type="submit"

@@ -79,16 +79,12 @@ export async function fetchPreVisitBrief(
   const supabase = createClient();
   const { data: sessionData } = await supabase.auth.getSession();
   const token = sessionData?.session?.access_token || "";
-  const userId = sessionData?.session?.user?.id || "";
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
-  }
-  if (userId) {
-    headers["x-user-id"] = userId;
   }
 
   const res = await fetch("/api/doctor/brief", {
@@ -109,16 +105,12 @@ export async function authorizeDocumentDownload(
   const supabase = createClient();
   const { data: sessionData } = await supabase.auth.getSession();
   const token = sessionData?.session?.access_token || "";
-  const userId = sessionData?.session?.user?.id || "";
 
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
   };
   if (token) {
     headers["Authorization"] = `Bearer ${token}`;
-  }
-  if (userId) {
-    headers["x-user-id"] = userId;
   }
 
   const res = await fetch("/api/doctor/document-auth", {

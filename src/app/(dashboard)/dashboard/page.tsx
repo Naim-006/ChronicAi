@@ -111,10 +111,10 @@ export default function DashboardPage() {
     diastolic: null,
     heartRate: null,
   });
-  const [glucoseInput, setGlucoseInput] = useState("118");
-  const [sysInput, setSysInput] = useState("122");
-  const [diaInput, setDiaInput] = useState("78");
-  const [hrInput, setHrInput] = useState("72");
+  const [glucoseInput, setGlucoseInput] = useState("");
+  const [sysInput, setSysInput] = useState("");
+  const [diaInput, setDiaInput] = useState("");
+  const [hrInput, setHrInput] = useState("");
   const [glucoseType, setGlucoseType] = useState<"fasting" | "postprandial">("fasting");
   const [logAlert, setLogAlert] = useState<string | null>(null);
 
@@ -407,52 +407,57 @@ export default function DashboardPage() {
 
   const handleSaveVitals = async (e: React.FormEvent) => {
     e.preventDefault();
-    const g = parseInt(glucoseInput) || vitals.glucose || 110;
-    const s = parseInt(sysInput) || vitals.systolic || 120;
-    const d = parseInt(diaInput) || vitals.diastolic || 80;
-    const hr = parseInt(hrInput) || vitals.heartRate || 72;
+    // Only what was typed in is saved. A filled-in default would look like a real reading.
+    const entered = (input: string) => (input ? Number(input) : null);
+    const glucose = entered(glucoseInput);
+    const systolic = entered(sysInput);
+    const diastolic = entered(diaInput);
+    const heartRate = entered(hrInput);
 
-    setVitals({
-      glucose: g,
-      systolic: s,
-      diastolic: d,
-      heartRate: hr,
-    });
+    const shared = { user_id: effectiveUserId || "", recorded_at: new Date().toISOString() };
+    const readings: Parameters<typeof logHealthMetric>[0][] = [];
+    const recorded: string[] = [];
+    if (glucose !== null) {
+      readings.push({ ...shared, metric_type: "glucose", value_primary: glucose, unit: "mg/dL", context: glucoseType });
+      recorded.push(`${glucoseType === "fasting" ? "fasting" : "post-meal"} glucose ${glucose} mg/dL`);
+    }
+    if (systolic !== null && diastolic !== null) {
+      readings.push({
+        ...shared,
+        metric_type: "blood_pressure",
+        value_primary: systolic,
+        value_secondary: diastolic,
+        unit: "mmHg",
+      });
+      recorded.push(`blood pressure ${systolic}/${diastolic} mmHg`);
+    }
+    if (heartRate !== null) {
+      readings.push({ ...shared, metric_type: "heart_rate", value_primary: heartRate, unit: "bpm" });
+      recorded.push(`pulse ${heartRate} bpm`);
+    }
+    if (readings.length === 0) return;
+
+    setVitals((prev) => ({
+      glucose: glucose ?? prev.glucose,
+      systolic: systolic ?? prev.systolic,
+      diastolic: diastolic ?? prev.diastolic,
+      heartRate: heartRate ?? prev.heartRate,
+    }));
     setShowVitalsModal(false);
+    setGlucoseInput("");
+    setSysInput("");
+    setDiaInput("");
+    setHrInput("");
 
     if (effectiveUserId) {
       try {
-        await Promise.all([
-          logHealthMetric({
-            user_id: effectiveUserId,
-            metric_type: "glucose",
-            value_primary: g,
-            unit: "mg/dL",
-            context: glucoseType,
-            recorded_at: new Date().toISOString(),
-          }),
-          logHealthMetric({
-            user_id: effectiveUserId,
-            metric_type: "blood_pressure",
-            value_primary: s,
-            value_secondary: d,
-            unit: "mmHg",
-            recorded_at: new Date().toISOString(),
-          }),
-          logHealthMetric({
-            user_id: effectiveUserId,
-            metric_type: "heart_rate",
-            value_primary: hr,
-            unit: "bpm",
-            recorded_at: new Date().toISOString(),
-          }),
-        ]);
+        await Promise.all(readings.map((reading) => logHealthMetric(reading)));
       } catch (err) {
         console.error("Failed to log metrics:", err);
       }
     }
 
-    setLogAlert(`Vitals recorded! Fasting Glucose updated to ${g} mg/dL and BP to ${s}/${d} mmHg.`);
+    setLogAlert(`Vitals recorded: ${recorded.join(", ")}.`);
     setTimeout(() => setLogAlert(null), 4000);
   };
 
@@ -1078,7 +1083,7 @@ export default function DashboardPage() {
                     Log Your Daily Vitals
                   </h3>
                   <span className="text-[11px] text-slate-500 dark:text-slate-400">
-                    Private health record
+                    Fill in only what you measured
                   </span>
                 </div>
               </div>
@@ -1127,7 +1132,7 @@ export default function DashboardPage() {
                 <div className="flex items-center gap-2">
                   <input
                     type="number"
-                    required
+                    placeholder="Optional"
                     min="40"
                     max="450"
                     value={glucoseInput}
@@ -1149,7 +1154,8 @@ export default function DashboardPage() {
                     <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block mb-1">Systolic</label>
                     <input
                       type="number"
-                      required
+                      required={diaInput !== ""}
+                      placeholder="Optional"
                       min="70"
                       max="240"
                       value={sysInput}
@@ -1161,7 +1167,8 @@ export default function DashboardPage() {
                     <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block mb-1">Diastolic</label>
                     <input
                       type="number"
-                      required
+                      required={sysInput !== ""}
+                      placeholder="Optional"
                       min="40"
                       max="140"
                       value={diaInput}
@@ -1173,7 +1180,7 @@ export default function DashboardPage() {
                     <label className="text-[10px] font-bold text-slate-500 dark:text-slate-400 block mb-1">Pulse (bpm)</label>
                     <input
                       type="number"
-                      required
+                      placeholder="Optional"
                       min="40"
                       max="200"
                       value={hrInput}
@@ -1194,7 +1201,8 @@ export default function DashboardPage() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-xs font-bold text-white shadow-md shadow-emerald-500/25 transition-all cursor-pointer"
+                  disabled={!glucoseInput && !sysInput && !diaInput && !hrInput}
+                  className="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-xs font-bold text-white shadow-md shadow-emerald-500/25 transition-all cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                 >
                   Save Entry
                 </button>

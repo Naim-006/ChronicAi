@@ -117,7 +117,10 @@ async def seed_knowledge_base():
         return
 
     supabase_url = settings.SUPABASE_URL
-    supabase_key = settings.SUPABASE_SERVICE_ROLE_KEY or settings.SUPABASE_ANON_KEY
+    supabase_key = settings.SUPABASE_SERVICE_ROLE_KEY
+    if not supabase_url or not supabase_key:
+        print("[!] SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required to write guidelines.")
+        return
 
     headers = {
         "apikey": supabase_key,

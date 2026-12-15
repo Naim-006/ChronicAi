@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { requireUser } from "@/lib/api-auth";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -29,25 +30,11 @@ export async function POST(req: NextRequest) {
 
     const { documentId } = parseResult.data;
 
-    // Caller token
-    const authHeader = req.headers.get("authorization") || "";
-    const token = authHeader.replace(/^Bearer\s+/i, "");
+    const auth = await requireUser(req);
+    if (!auth.ok) return auth.response;
 
-    const supabase = getPrivilegedClient();
-    let callerUserId: string | null = null;
-    if (token) {
-      const { data: userData } = await supabase.auth.getUser(token);
-      callerUserId = userData?.user?.id || null;
-    }
-    if (!callerUserId) {
-      callerUserId = req.headers.get("x-user-id") || null;
-    }
-    if (!callerUserId) {
-      return NextResponse.json({ success: false, error: "NOT_AUTHENTICATED" }, { status: 401 });
-    }
-
-    // Call RPC doctor_authorize_document_download
-    const { data, error } = await supabase.rpc("doctor_authorize_document_download", {
+    // Must run as the doctor: the RPC checks their grant through auth.uid() and writes the audit row.
+    const { data, error } = await auth.supabase.rpc("doctor_authorize_document_download", {
       p_document_id: documentId,
     });
 
@@ -64,8 +51,8 @@ export async function POST(req: NextRequest) {
 
     const { storage_bucket, file_path, patient_id } = data[0];
 
-    // Generate short-lived signed URL (60 seconds)
-    const { data: signedData, error: signErr } = await supabase.storage
+    // Authorized: doctors have no storage policy, so the service role signs a 60-second URL.
+    const { data: signedData, error: signErr } = await getPrivilegedClient().storage
       .from(storage_bucket || "medical-records")
       .createSignedUrl(file_path, 60);
 

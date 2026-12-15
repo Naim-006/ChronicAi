@@ -1,22 +1,21 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 /**
  * Admin portal access is controlled by an email allowlist (env: ADMIN_EMAILS)
  * plus an optional shared secret (env: ADMIN_SECRET_KEY) for scripting.
+ * There are no defaults: with neither set, nobody is an admin.
  *
  * These helpers are server-only. Never import them into a client component.
  */
 
-const FALLBACK_ADMIN_EMAILS = ["mrnaim.cse@gmail.com"];
-
 export function getAdminEmails(): string[] {
   const raw = process.env.ADMIN_EMAILS || "";
-  const list = raw
+  return raw
     .split(",")
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean);
-  return list.length > 0 ? list : FALLBACK_ADMIN_EMAILS.map((e) => e.toLowerCase());
 }
 
 export function isAdminEmail(email?: string | null): boolean {
@@ -25,12 +24,11 @@ export function isAdminEmail(email?: string | null): boolean {
 }
 
 export function hasValidAdminSecret(req: NextRequest): boolean {
-  const expected =
-    process.env.ADMIN_SECRET_KEY ||
-    (process.env.NODE_ENV !== "production" ? "dev-admin-secret" : "");
-  if (!expected) return false;
-  const provided = req.headers.get("x-admin-secret");
-  return !!provided && provided === expected;
+  const expected = process.env.ADMIN_SECRET_KEY || "";
+  const provided = req.headers.get("x-admin-secret") || "";
+  if (!expected || !provided) return false;
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(provided), digest(expected));
 }
 
 export async function getSessionUser() {

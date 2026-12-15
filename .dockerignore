@@ -45,3 +45,5 @@ coverage
 *.tsbuildinfo
 next-env.d.ts
 
+# Python backend, its virtualenv and guideline PDFs (not part of the Next.js image)
+backend

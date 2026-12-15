@@ -6,7 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint",
+    "lint": "eslint .",
     "seed:guidelines": "node scripts/seed_clinical_guidelines.mjs"
   },
   "dependencies": {

@@ -168,7 +168,7 @@ export default function DoctorQueuePage() {
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-slate-900 dark:text-white">
-            Today's Chamber Live Queue
+            Today&apos;s Chamber Live Queue
           </h1>
           <p className="mt-1 text-xs sm:text-sm text-slate-500 dark:text-slate-400">
             Realtime daily serial triage, call next patient, and instant access to pre-visit briefs.

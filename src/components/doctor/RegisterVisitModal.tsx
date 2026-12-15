@@ -83,7 +83,7 @@ export function RegisterVisitModal({
                 Issue Daily Visit Token
               </h3>
               <p className="text-xs text-slate-500 dark:text-slate-400">
-                Assign serial number for today's chamber queue
+                Assign serial number for today&apos;s chamber queue
               </p>
             </div>
           </div>

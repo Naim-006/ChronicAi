@@ -1,55 +1,39 @@
-# AI Architecture & Safety Guardrails — Universal Personal Medical AI
+# AI Architecture
 
-## 1. Modular Provider Abstraction
+ChronicAI uses Google Gemini for all language and embedding tasks. There are two AI paths today.
 
-The platform uses a pluggable AI service interface (`src/lib/ai/provider.ts`) supporting:
-- OpenAI (GPT-4o, text-embedding-3-small)
-- Google Gemini (Gemini 1.5 Pro / Flash)
-- Anthropic Claude (Claude 3.5 Sonnet)
-- Local / Fallback mock provider for offline development and deterministic unit testing.
+## 1. Backend: guideline RAG + MCP + orchestrator (`backend/`)
 
-Configuration is controlled entirely through environment variables:
-```env
-AI_PROVIDER=gemini # or openai, anthropic, mock
-AI_API_KEY=your_key_here
-AI_MODEL=gemini-1.5-pro
-AI_EMBEDDING_MODEL=text-embedding-3-small
+Full description, diagrams and examples: **[RAG_MCP_ARCHITECTURE.md](RAG_MCP_ARCHITECTURE.md)**.
+
+```mermaid
+flowchart TD
+    Q["Question + history"] --> RF["Red-flag check (code)"]
+    RF --> RT{"Routing"}
+    RT --> GEN["general: Gemini"]
+    RT --> KN["knowledge: ChromaDB guideline passages → Gemini"]
+    RT --> PA["patient: Gemini ⇄ MCP tools → Supabase (RLS)"]
+    RT --> CO["combined: guidelines + MCP tools → Gemini"]
+    GEN & KN & PA & CO --> POST["Citations · evidence notice · medicine-change filter ·<br/>figure check · outdated notice · emergency notice"]
 ```
 
----
+- Guidelines: PDFs → pypdf pages → ~600-token chunks → `gemini-embedding-001` (768 dimensions) → ChromaDB
+  (cosine). Answers cite organization, year and PDF page.
+- Patient records: only through the MCP server's 7 read-only tools, with the patient taken from their
+  Supabase access token.
+- Endpoints: `POST /api/v1/ai/chat`, `POST /api/v1/copilot/consult` (same orchestrator, consult format),
+  `POST /api/v1/assistant/ask` (records only).
 
-## 2. RAG (Retrieval-Augmented Generation) Pipeline
+## 2. Website chat (`src/app/api/assistant/chat/route.ts`)
 
-```
-[User Medical Question]
-         │
-         ▼
-[1. Clinical Safety & Emergency Classifier]
-         │
-    ┌────┴──────────────────────────┐
-    │ Red-flag detected?            │ Safe query
-    ▼                               ▼
-[Emergency Triage Alert]    [2. Multi-Context Retrieval]
-                             ├── A. Relational SQL Fetch (Active conditions, medications, recent metrics)
-                             └── B. Semantic Vector Fetch (Extracted document chunks via pgvector)
-                                    │
-                                    ▼
-                            [3. Grounded Context Synthesis]
-                                    │
-                                    ▼
-                            [4. Guardrailed LLM Execution]
-                                    │
-                                    ▼
-                            [5. Citation Anchor Parser]
-                                    │
-                                    ▼
-                            [Streamed Markdown with Clickable Source Chips]
-```
+A separate Next.js route that builds its own prompt from the patient's profile and documents and calls
+Gemini directly. It fetches guideline passages from the backend (`POST /api/v1/rag/guidelines/search`,
+configured with `RAG_BACKEND_URL`) and cites them. It has its own keyword red-flag list. It does not use the
+backend orchestrator, MCP server or the backend's safety checks.
 
----
+## Safety rules
 
-## 3. Strict Healthcare Safety Protocol
-1. **Never Independently Diagnose**: The system explicitly frames possibilities as topics for discussion with a doctor.
-2. **Never Modify or Prescribe Medications**: Dosing alterations or discontinuation suggestions are strictly blocked.
-3. **Emergency Red-Flag Interception**: If words suggesting life-threatening symptoms (e.g. crushing chest pain, anaphylaxis, severe dyspnea, stroke signs) are identified, the assistant immediately displays an Emergency Notice and instructs the user to contact local emergency services.
-4. **Mandatory Attribution**: Every assertion of historical clinical fact must point to a specific document ID or verified timeline entry.
+Both paths instruct Gemini not to diagnose, not to start, stop or change medicines, and to send people with
+urgent symptoms to emergency care. On the backend path these are also enforced in code (see section 8 of
+[RAG_MCP_ARCHITECTURE.md](RAG_MCP_ARCHITECTURE.md#8-ai-orchestrator)). Neither path has been clinically
+validated.

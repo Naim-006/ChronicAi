@@ -1,0 +1,332 @@
+{
+  "description": "Register of clinical guideline PDFs. The PDFs are not in Git. printed_page: printed number = prefix + (pdf page + add). Only status 'ready' is safe to index as is.",
+  "documents": [
+    {
+      "id": "aha-home-bp-2025",
+      "file": "AHA/Blood-pressure.pdf",
+      "title": "Home Blood Pressure Measurement Instructions",
+      "organization": "American Heart Association",
+      "year": 2025,
+      "region": "US",
+      "topic": "hypertension",
+      "status": "ready",
+      "printed_page": [],
+      "exclude_pdf_pages": [],
+      "license": "All rights reserved",
+      "notes": "",
+      "sha256": "076eb70138239fe945577b92da607b67e27b441da05b27f78ad751c9087bc3bf",
+      "pdf_pages": 1
+    },
+    {
+      "id": "acc-aha-cholesterol-2018",
+      "file": "American College Of Cardiology/2018-cholesterol-guidelines-made-simple-tool.pdf",
+      "title": "2018 Guideline on the Management of Blood Cholesterol (Guidelines Made Simple)",
+      "organization": "American College of Cardiology / American Heart Association",
+      "year": 2018,
+      "region": "US",
+      "topic": "dyslipidemia",
+      "status": "ready",
+      "printed_page": [
+        {
+          "pdf_from": 1,
+          "pdf_to": 22,
+          "add": 0,
+          "prefix": ""
+        }
+      ],
+      "exclude_pdf_pages": [],
+      "license": "All rights reserved",
+      "notes": "Check for a newer edition.",
+      "sha256": "fa09db05740314019dd7a99548b5b49d96948fb1dc881f72abad4dea576b20a0",
+      "pdf_pages": 22
+    },
+    {
+      "id": "bd-dr-tb-2020",
+      "file": "Bangladesh/Drug Resistant- Bangladesh-WHO.pdf",
+      "title": "National Guidelines and Operational Manual for Programmatic Management of Drug Resistant TB, 3rd ed.",
+      "organization": "National Tuberculosis Control Programme, Bangladesh",
+      "year": 2020,
+      "region": "BD",
+      "topic": "tuberculosis",
+      "status": "excluded",
+      "printed_page": [
+        {
+          "pdf_from": 16,
+          "pdf_to": 154,
+          "add": -15,
+          "prefix": ""
+        }
+      ],
+      "exclude_pdf_pages": [],
+      "license": "Not stated",
+      "notes": "Outside chronic-disease scope; includes superseded drug advice and unreadable forms.",
+      "sha256": "d5db2d1cdf6d31abb330a2fbc9d02f726c0963138b8ea83afcbee79f9e35ac06",
+      "pdf_pages": 154
+    },
+    {
+      "id": "bd-htn-protocol",
+      "file": "Bangladesh/Hypertension-Management.pdf",
+      "title": "Bangladesh Hypertension Management Protocol for Primary Health Care Setting",
+      "organization": "NCDC/DGHS Bangladesh; National Heart Foundation of Bangladesh; Resolve to Save Lives",
+      "year": null,
+      "region": "BD",
+      "topic": "hypertension",
+      "status": "needs_manual_transcription",
+      "printed_page": [],
+      "exclude_pdf_pages": [],
+      "license": "Not stated",
+      "notes": "Extracted reading order detaches the steps for women who may become pregnant from their heading. Do not index raw text.",
+      "sha256": "5140968000dd19a924eadc01e62539876fde7763fa2697c7627bdd9fb1b64093",
+      "pdf_pages": 1
+    },
+    {
+      "id": "bd-t2dm-protocol",
+      "file": "Bangladesh/Type-2-Diabetes Management.pdf",
+      "title": "Bangladesh Type 2 Diabetes Management Protocol at Primary Health Care Level",
+      "organization": "NCDC/DGHS Bangladesh; National Heart Foundation of Bangladesh; Resolve to Save Lives",
+      "year": null,
+      "region": "BD",
+      "topic": "type_2_diabetes",
+      "status": "needs_manual_transcription",
+      "printed_page": [],
+      "exclude_pdf_pages": [],
+      "license": "Not stated",
+      "notes": "Extracted reading order detaches step numbers from doses. Do not index raw text.",
+      "sha256": "a9a229035fc244371fe208b0d49d3b58c3482d7a024c75cdb70f50d36c1cb74e",
+      "pdf_pages": 1
+    },
+    {
+      "id": "gina-pocket-2023",
+      "file": "Global Initiative For Asthma/GINA-2023-Pocket-Guide-WMS.pdf",
+      "title": "Pocket Guide for Asthma Management and Prevention (updated 2023)",
+      "organization": "Global Initiative for Asthma",
+      "year": 2023,
+      "region": "Global",
+      "topic": "asthma",
+      "status": "needs_permission",
+      "printed_page": [
+        {
+          "pdf_from": 2,
+          "pdf_to": 21,
+          "add": -1,
+          "prefix": ""
+        },
+        {
+          "pdf_from": 22,
+          "pdf_to": 22,
+          "add": 0,
+          "prefix": ""
+        },
+        {
+          "pdf_from": 23,
+          "pdf_to": 23,
+          "add": 1,
+          "prefix": ""
+        },
+        {
+          "pdf_from": 24,
+          "pdf_to": 24,
+          "add": 2,
+          "prefix": ""
+        },
+        {
+          "pdf_from": 25,
+          "pdf_to": 50,
+          "add": 3,
+          "prefix": ""
+        }
+      ],
+      "exclude_pdf_pages": [],
+      "license": "All rights reserved",
+      "notes": "Marked 'do not copy or distribute'. Review treatment charts on PDF pages 21-24 by hand. Check for a newer edition.",
+      "sha256": "6a07cc5f9f8011bdf9b80cebfb00e944616658cfdff8a2aff80ec92da532926d",
+      "pdf_pages": 51
+    },
+    {
+      "id": "in-stg-htn-2016",
+      "file": "India/hypertension-indea.pdf",
+      "title": "Standard Treatment Guidelines: Hypertension (Quick Reference Guide)",
+      "organization": "Ministry of Health & Family Welfare, India",
+      "year": 2016,
+      "region": "IN",
+      "topic": "hypertension",
+      "status": "ready",
+      "printed_page": [
+        {
+          "pdf_from": 1,
+          "pdf_to": 54,
+          "add": 0,
+          "prefix": ""
+        }
+      ],
+      "exclude_pdf_pages": [
+        40,
+        44
+      ],
+      "license": "Not stated",
+      "notes": "Older source: should not override newer guidance. PDF pages 40 and 44 are images.",
+      "sha256": "62de7ccc3b98e5e8b368cdab9abcf3e89cf6f1fe4e8173be6b594d448145cb1b",
+      "pdf_pages": 54
+    },
+    {
+      "id": "kdigo-ckd-2024",
+      "file": "ISN/Kidney-KDIGO-2024-CKD-Guideline.pdf",
+      "title": "KDIGO 2024 Clinical Practice Guideline for the Evaluation and Management of CKD",
+      "organization": "KDIGO",
+      "year": 2024,
+      "region": "Global",
+      "topic": "chronic_kidney_disease",
+      "status": "needs_symbol_cleanup",
+      "printed_page": [
+        {
+          "pdf_from": 3,
+          "pdf_to": 199,
+          "add": 115,
+          "prefix": "S"
+        }
+      ],
+      "exclude_pdf_pages": [],
+      "license": "All rights reserved",
+      "notes": "Symbols extract wrongly: $ and some ‡ are ≥; # and £ are ≤; ¼ is =; control characters \\x03 \\x04 \\x05 \\x06 are bullet, degree, minus, plus-minus. ‡ is also a footnote mark.",
+      "sha256": "b18db280f7dc889a1a99447b779c0312cd536f939a5180b38894a5d68e4410c0",
+      "pdf_pages": 199
+    },
+    {
+      "id": "bd-dietary-2025",
+      "file": "National/dietary-guidelines.pdf",
+      "title": "National Dietary Guidelines for Bangladesh",
+      "organization": "National Nutrition Services, Bangladesh",
+      "year": 2025,
+      "region": "BD",
+      "topic": "nutrition",
+      "status": "ready",
+      "printed_page": [
+        {
+          "pdf_from": 23,
+          "pdf_to": 142,
+          "add": -22,
+          "prefix": ""
+        }
+      ],
+      "exclude_pdf_pages": [],
+      "license": "All rights reserved",
+      "notes": "",
+      "sha256": "c5aaf2faf0ea82cae2e29d733adccdefca6a2faf4acee040e2e8b020bbb8b98e",
+      "pdf_pages": 142
+    },
+    {
+      "id": "who-hearts-d-2020",
+      "file": "WHO/Diagnosis-and-Management.pdf",
+      "title": "Diagnosis and Management of Type 2 Diabetes (HEARTS-D)",
+      "organization": "World Health Organization",
+      "year": 2020,
+      "region": "Global",
+      "topic": "type_2_diabetes",
+      "status": "ready",
+      "printed_page": [
+        {
+          "pdf_from": 1,
+          "pdf_to": 35,
+          "add": 0,
+          "prefix": ""
+        }
+      ],
+      "exclude_pdf_pages": [],
+      "license": "CC BY-NC-SA 3.0 IGO (non-commercial)",
+      "notes": "",
+      "sha256": "71b216b19a227e73e0e624274974571a3530e30a0db37a3d10b6d179eefac008",
+      "pdf_pages": 35
+    },
+    {
+      "id": "who-hearts-cvd-2020",
+      "file": "WHO/WHO.pdf",
+      "title": "HEARTS Technical Package: Risk-based CVD Management",
+      "organization": "World Health Organization",
+      "year": 2020,
+      "region": "Global",
+      "topic": "cardiovascular_risk",
+      "status": "ready",
+      "printed_page": [
+        {
+          "pdf_from": 3,
+          "pdf_to": 80,
+          "add": -2,
+          "prefix": ""
+        }
+      ],
+      "exclude_pdf_pages": [
+        14,
+        15,
+        27,
+        28,
+        29,
+        30,
+        31,
+        32,
+        33,
+        34,
+        35,
+        36,
+        37,
+        38,
+        39,
+        40,
+        41,
+        42,
+        43,
+        44,
+        45,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56,
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68
+      ],
+      "license": "CC BY-NC-SA 3.0 IGO (non-commercial)",
+      "notes": "Excluded pages are colour-coded risk charts that extract as bare numbers.",
+      "sha256": "1f836448bc5f0455b717d9c1d6fc4cb057a286b8303fa940bf14c356785e2510",
+      "pdf_pages": 80
+    },
+    {
+      "id": "who-htn-drugs-2021",
+      "file": "WHO/hypertension-WHO.pdf",
+      "title": "Guideline for the Pharmacological Treatment of Hypertension in Adults",
+      "organization": "World Health Organization",
+      "year": 2021,
+      "region": "Global",
+      "topic": "hypertension",
+      "status": "ready",
+      "printed_page": [
+        {
+          "pdf_from": 13,
+          "pdf_to": 61,
+          "add": -12,
+          "prefix": ""
+        }
+      ],
+      "exclude_pdf_pages": [],
+      "license": "CC BY-NC-SA 3.0 IGO (non-commercial)",
+      "notes": "",
+      "sha256": "57f6376d5c9bc4ea6c44873625547c8a5443d5a6ad8c8c422733681563db05fb",
+      "pdf_pages": 61
+    }
+  ]
+}
