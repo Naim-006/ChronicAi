@@ -56,39 +56,25 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
           <div className="animate-blob-slow absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-sky-300/25 blur-[130px] dark:bg-teal-500/12" />
         </div>
 
-        {/* MOBILE (< lg): Compact Curved Header + Clean Sheet */}
-        <div className="relative z-10 flex min-h-screen flex-col lg:hidden">
-          <div className="relative overflow-hidden bg-gradient-to-r from-emerald-600 via-teal-600 to-emerald-700 px-4 pb-8 pt-3.5 text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
-            <div className="relative z-10 flex items-center justify-between gap-2">
+        {/* MOBILE (< lg): Seamless Fade Artwork + Bacteria + Spaced Form */}
+        <div className="relative z-10 flex min-h-screen flex-col bg-white dark:bg-[#0b1715] lg:hidden">
+          {/* Top Scenic Emerald Banner with Seamless Bottom Fade */}
+          <div className="relative overflow-hidden bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 px-4 pb-8 pt-4 text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
+            {/* Minimal floating corner controls */}
+            <div className="relative z-20 flex items-center justify-between">
               <Link
                 href="/"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md"
+                className="flex h-8 w-8 items-center justify-center rounded-full border border-white/25 bg-black/15 text-white backdrop-blur-md"
                 aria-label="Back to home"
               >
                 <ArrowLeft className="h-4 w-4" />
               </Link>
 
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm">
-                  <Image
-                    src="/brand-logo.png"
-                    alt="ChronicAI"
-                    width={28}
-                    height={28}
-                    className="h-full w-full object-contain"
-                    priority
-                  />
-                </span>
-                <h1 className="truncate font-display text-base font-extrabold tracking-tight text-white">
-                  {leftHeading}
-                </h1>
-              </div>
-
               <button
                 type="button"
                 onClick={toggleTheme}
                 aria-label="Toggle theme"
-                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md"
+                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-black/15 text-white backdrop-blur-md"
               >
                 {resolvedTheme === "dark" ? (
                   <Sun className="h-3.5 w-3.5 text-amber-300" />
@@ -97,9 +83,21 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
                 )}
               </button>
             </div>
+
+            {/* Compact Interactive Bacteria Mascot */}
+            <div className="relative z-10 -mt-2 flex flex-col items-center">
+              <BacteriaWatcher compact />
+            </div>
+
+            {/* Smooth Gradient Fade into Form Background */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-b from-transparent to-white dark:to-[#0b1715]" />
           </div>
 
-          <div className="-mt-5 flex-1 rounded-t-[1.75rem] bg-white px-5 pb-8 pt-5 shadow-2xl dark:bg-[#0b1715]">
+          {/* Centered Title + Comfortable Top Spacing Before Tabs/Form */}
+          <div className="relative z-10 -mt-4 flex-1 px-5 pb-10">
+            <h1 className="mb-5 text-center font-display text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+              {leftHeading}
+            </h1>
             {children}
           </div>
         </div>

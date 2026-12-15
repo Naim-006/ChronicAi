@@ -28,7 +28,7 @@ const LINES_BY_EMOTION: Record<EmotionState, string[]> = {
   ],
 };
 
-export function BacteriaWatcher() {
+export function BacteriaWatcher({ compact = false }: { compact?: boolean }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const [pupilOffset, setPupilOffset] = useState({ x: 0, y: 0 });
   const [isBlinking, setIsBlinking] = useState(false);
@@ -225,8 +225,8 @@ export function BacteriaWatcher() {
         className="relative cursor-pointer focus:outline-none"
       >
         <svg
-          width="168"
-          height="168"
+          width={compact ? "108" : "168"}
+          height={compact ? "108" : "168"}
           viewBox="0 0 200 200"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
