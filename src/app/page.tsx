@@ -10,7 +10,6 @@ import {
   Bell,
   Bot,
   CheckCircle2,
-  ClipboardList,
   Cpu,
   FolderLock,
   HeartPulse,
@@ -18,7 +17,6 @@ import {
   KeyRound,
   Lock,
   Moon,
-  Pill,
   ScanLine,
   Share2,
   ShieldCheck,
@@ -26,7 +24,6 @@ import {
   Sparkles,
   Stethoscope,
   Sun,
-  Vault,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTheme } from "@/context/ThemeContext";
@@ -181,80 +178,6 @@ const marqueeItems = [
   "Medication reminders",
 ];
 
-function HeroOrbitArt({
-  engaged,
-  parallax,
-}: {
-  engaged: boolean;
-  parallax: { x: number; y: number };
-}) {
-  const reducedMotion = useReducedMotion();
-
-  return (
-    <div
-      aria-hidden="true"
-      className="pointer-events-none absolute -left-24 top-1/2 hidden -translate-y-1/2 lg:block"
-      style={{
-        transform: reducedMotion
-          ? undefined
-          : `translate3d(${parallax.x}px, calc(-50% + ${parallax.y}px), 0)`,
-        transition: "transform 180ms ease-out",
-      }}
-    >
-      <div className="relative h-[380px] w-[380px]">
-        <motion.div
-          animate={reducedMotion ? undefined : { rotate: 360 }}
-          transition={{
-            duration: engaged ? 18 : 34,
-            repeat: Infinity,
-            ease: "linear",
-          }}
-          className={`absolute inset-4 rounded-full border transition-colors duration-300 ${
-            engaged ? "border-emerald-400/40" : "border-emerald-400/15"
-          }`}
-        >
-          <span className="absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]" />
-        </motion.div>
-
-        {/* DNA Orb */}
-        <div className="absolute left-6 top-14 flex h-20 w-20 items-center justify-center rounded-full border border-emerald-500/30 bg-white/90 shadow-lg shadow-emerald-500/15 backdrop-blur-xl dark:border-emerald-400/30 dark:bg-[#0b1f1c]/80 dark:shadow-[0_0_28px_rgba(16,185,129,0.2)]">
-          <svg viewBox="0 0 48 56" className="h-12 w-10 text-emerald-600 dark:text-emerald-300" fill="none">
-            <path
-              d="M14 6 C34 16, 34 26, 14 34 C-6 42, 34 48, 34 52"
-              stroke="currentColor"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-            />
-            <path
-              d="M34 6 C14 16, 14 26, 34 34 C54 42, 14 48, 14 52"
-              stroke="#14b8a6"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-            />
-          </svg>
-        </div>
-
-        {/* Vault, Clipboard, Pills */}
-        <div className="animate-float absolute left-2 top-52 flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200/90 bg-white/90 text-emerald-600 shadow-lg shadow-slate-300/40 backdrop-blur-md dark:border-white/15 dark:bg-[#0a1a17]/85 dark:text-emerald-300 dark:shadow-black/40">
-          <Vault className="h-5 w-5" />
-        </div>
-        <div
-          className="animate-float-soft absolute bottom-6 left-16 flex h-12 w-12 items-center justify-center rounded-2xl border border-slate-200/90 bg-white/90 text-teal-600 shadow-lg shadow-slate-300/40 backdrop-blur-md dark:border-white/15 dark:bg-[#0a1a17]/85 dark:text-teal-300 dark:shadow-black/40"
-          style={{ animationDelay: "0.9s" }}
-        >
-          <ClipboardList className="h-5 w-5" />
-        </div>
-        <div
-          className="animate-float absolute left-24 top-2 flex h-10 w-10 items-center justify-center rounded-xl border border-slate-200/90 bg-white/90 text-cyan-600 shadow-lg shadow-slate-300/40 backdrop-blur-md dark:border-white/15 dark:bg-[#0a1a17]/85 dark:text-cyan-300 dark:shadow-black/40"
-          style={{ animationDelay: "1.4s" }}
-        >
-          <Pill className="h-4 w-4" />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 export default function LandingPage() {
   const { resolvedTheme, toggleTheme } = useTheme();
   const reducedMotion = useReducedMotion();
@@ -388,8 +311,6 @@ export default function LandingPage() {
           <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 sm:px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-10">
             {/* Hero Left */}
             <div className="relative">
-              <HeroOrbitArt engaged={heroEngaged} parallax={parallax} />
-
               <div className="relative z-10">
                 <h1 className="font-display text-4xl font-black leading-[1.08] tracking-tight text-slate-900 dark:text-white sm:text-5xl lg:text-[3.4rem]">
                   <motion.span
