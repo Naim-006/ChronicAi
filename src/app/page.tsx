@@ -283,7 +283,7 @@ export default function LandingPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-50 via-emerald-50/40 to-teal-50/30 text-slate-900 transition-colors duration-300 dark:from-[#04100d] dark:via-[#061814] dark:to-[#04100d] dark:text-white">
+      <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-100 via-sky-50/70 to-emerald-50/60 text-slate-900 transition-colors duration-300 dark:from-[#030b09] dark:via-[#061613] dark:to-[#04100d] dark:text-white">
         <AuthCustomCursor roleMode="doctor" />
 
         {/* 1. Sticky Glass Navbar */}
@@ -674,7 +674,7 @@ export default function LandingPage() {
                 >
                   <div>
                     <div className="mb-4 flex items-center justify-between gap-2">
-                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-500/30 bg-emerald-500/15 text-emerald-300">
+                      <span className="inline-flex h-11 w-11 items-center justify-center rounded-2xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
                         <Icon className="h-5 w-5" />
                       </span>
                       <span
@@ -686,7 +686,7 @@ export default function LandingPage() {
                         {card.badge}
                       </span>
                     </div>
-                    <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-emerald-400">
+                    <span className="mb-1 block text-[11px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
                       {card.tag}
                     </span>
                     <h3 className="font-display text-lg font-bold leading-snug text-slate-900 dark:text-white">
@@ -696,8 +696,8 @@ export default function LandingPage() {
                       {card.description}
                     </p>
                   </div>
-                  <div className="mt-5 flex items-center justify-between border-t border-slate-200/80 dark:border-white/10 pt-3.5 text-[11px] font-bold text-emerald-400">
-                    <span>Part of our active roadmap</span>
+                  <div className="mt-5 flex items-center justify-between border-t border-slate-200/80 dark:border-white/10 pt-3.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-400">
+                    <span>Live in ChronicAI</span>
                     <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                   </div>
                 </motion.div>
@@ -707,24 +707,23 @@ export default function LandingPage() {
 
           <motion.div
             {...fadeUp}
-            className="mt-10 flex flex-col items-center justify-between gap-4 rounded-3xl border border-emerald-500/30 bg-gradient-to-r from-emerald-500/10 via-teal-500/5 to-emerald-500/10 p-6 text-center backdrop-blur-xl sm:flex-row sm:text-left"
+            className="mt-10 flex flex-col items-center justify-between gap-4 rounded-[2rem] border border-slate-200/90 bg-white/85 p-6 text-center shadow-lg shadow-slate-300/30 backdrop-blur-2xl dark:border-white/10 dark:bg-[#0b1715]/90 dark:shadow-black/40 sm:flex-row sm:text-left"
           >
             <div>
-              <span className="mb-1 inline-block text-[10px] font-black uppercase tracking-widest text-emerald-400">
-                Next-Aged Smart Healthcare Is Coming
+              <span className="mb-1 inline-block text-[10px] font-black uppercase tracking-widest text-emerald-600 dark:text-emerald-400">
+                Complete Clinical Ecosystem
               </span>
               <p className="text-xs font-semibold text-slate-800 dark:text-white/85 sm:text-sm">
-                Store your health records once — let autonomous intelligence safeguard your
-                health, track medications, and alert you for life.
+                Store your health records once — let grounded AI, medication tracking, and verified doctors support you for life.
               </p>
             </div>
             <Button
               size="sm"
-              className="h-9 shrink-0 rounded-full bg-emerald-500 px-5 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+              className="h-9 shrink-0 rounded-full bg-gradient-to-r from-emerald-600 to-teal-600 px-5 text-xs font-bold text-white shadow-sm hover:brightness-110 dark:from-emerald-500 dark:to-teal-400 dark:text-slate-950"
               asChild
             >
               <Link href="/signup">
-                Experience MVP Now
+                Get Started Now
                 <ArrowRight className="ml-1.5 h-3 w-3" />
               </Link>
             </Button>
@@ -735,12 +734,12 @@ export default function LandingPage() {
         <section id="safety" className="relative mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
           <motion.div
             {...fadeUp}
-            className="relative overflow-hidden rounded-[2rem] border border-emerald-500/25 bg-[#071916]/90 px-6 py-10 sm:px-12 sm:py-14"
+            className="relative overflow-hidden rounded-[2rem] border border-slate-200/90 bg-white/90 px-6 py-10 shadow-2xl shadow-slate-300/40 backdrop-blur-2xl dark:border-white/10 dark:bg-[#0b1715]/90 dark:shadow-black/50 sm:px-12 sm:py-14"
           >
-            <div className="dot-grid-light absolute inset-0 opacity-35" />
+            <div className="dot-grid-light absolute inset-0 opacity-20 dark:opacity-35" />
             <div className="relative grid items-center gap-8 lg:grid-cols-2 lg:gap-10">
               <div>
-                <span className="inline-flex rounded-full border border-emerald-400/30 bg-emerald-500/20 px-3 py-1 text-[11px] font-bold text-emerald-300">
+                <span className="inline-flex rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">
                   Security &amp; Privacy First
                 </span>
                 <h2 className="mt-3 font-display text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-4xl">
