@@ -7,7 +7,6 @@ const PROTECTED_PREFIXES = [
   "/appointments",
   "/assistant",
   "/chronic-care",
-  "/screenings",
   "/doctors",
   "/doctor",
   "/medications",

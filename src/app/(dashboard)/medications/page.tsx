@@ -682,11 +682,9 @@ export default function MedicationsPage() {
             </div>
             <div>
               <h2 className="text-sm font-extrabold text-[var(--foreground)] tracking-tight">
-                7-Day Adherence Analytics
+                7-Day Analytics
               </h2>
-              <span className="text-xs text-[var(--muted-foreground)] block">
-                Calculated from confirmed daily doses and active prescription schedules.
-              </span>
+              
             </div>
           </div>
 

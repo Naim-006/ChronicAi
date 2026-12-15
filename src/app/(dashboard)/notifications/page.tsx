@@ -153,7 +153,7 @@ export default function NotificationsPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--foreground)]">
-              Clinical Alerts & Notifications
+              Notifications
             </h1>
             {unreadCount > 0 && (
               <span className="flex h-5 items-center justify-center rounded-full bg-emerald-600 px-2 text-[10px] font-bold text-white">
@@ -161,9 +161,7 @@ export default function NotificationsPage() {
               </span>
             )}
           </div>
-          <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
-            Automated alerts, medication schedules, and clinical review tasks.
-          </p>
+        
         </div>
 
         {unreadCount > 0 && (

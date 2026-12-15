@@ -6,8 +6,6 @@ import {
   Printer,
   Share2,
   Lock,
-  Copy,
-  Check,
   AlertCircle,
   FileText,
   ChevronRight,
@@ -32,10 +30,6 @@ export default function SummariesPage() {
   const [medications, setMedications] = useState<Medication[]>([]);
   const [metrics, setMetrics] = useState<HealthMetric[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-
-  const [copiedLink, setCopiedLink] = useState(false);
-  const [shareToken, setShareToken] = useState<string | null>(null);
-  const [accessPin, setAccessPin] = useState<string | null>(null);
 
   useEffect(() => {
     let isMounted = true;
@@ -63,20 +57,6 @@ export default function SummariesPage() {
       isMounted = false;
     };
   }, [effectiveUserId]);
-
-  const handleGenerateShareLink = () => {
-    const token = `med_${Math.random().toString(36).substring(2, 10)}`;
-    const pin = Math.floor(1000 + Math.random() * 9000).toString();
-    setShareToken(`https://chronicai.health/shared/${token}?exp=24h`);
-    setAccessPin(pin);
-  };
-
-  const handleCopyLink = () => {
-    if (!shareToken) return;
-    navigator.clipboard?.writeText(`${shareToken} (PIN: ${accessPin})`);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2500);
-  };
 
   const displayName =
     profile?.full_name ||
@@ -151,48 +131,15 @@ export default function SummariesPage() {
             <Printer className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
             <span>Print / Save as PDF</span>
           </button>
-          <button
-            type="button"
-            onClick={handleGenerateShareLink}
-            className="flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-700 active:scale-95 transition-all cursor-pointer"
+          <Link
+            href="/profile"
+            className="flex items-center gap-1.5 rounded-full bg-emerald-600 px-4 py-2 text-xs font-bold text-white shadow-md shadow-emerald-600/20 hover:bg-emerald-700 active:scale-95 transition-all"
           >
             <Share2 className="h-4 w-4" />
-            <span>Generate 24h Link</span>
-          </button>
+            <span>Share via Doctor QR</span>
+          </Link>
         </div>
       </div>
-
-      {/* Share Link Banner (Screen Only) */}
-      {shareToken && (
-        <div className="rounded-2xl border border-emerald-300 dark:border-emerald-700 bg-emerald-50/70 dark:bg-emerald-950/30 p-4 shadow-sm space-y-2 print:hidden">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <ShieldCheck className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-              <span className="text-xs font-bold text-emerald-950 dark:text-emerald-200">
-                Encrypted 24-Hour Patient Portal Link Active
-              </span>
-            </div>
-            <span className="rounded-full bg-emerald-200/60 dark:bg-emerald-800/60 px-2 py-0.5 text-[10px] font-extrabold text-emerald-900 dark:text-emerald-100">
-              Expires in 24 Hours
-            </span>
-          </div>
-          <div className="flex flex-col sm:flex-row sm:items-center gap-2 pt-1">
-            <input
-              readOnly
-              value={`${shareToken}  ·  Security PIN: ${accessPin}`}
-              className="flex-1 rounded-xl border border-emerald-300 dark:border-emerald-700 bg-white dark:bg-slate-900 px-3 py-1.5 text-xs font-mono text-slate-800 dark:text-slate-200 select-all"
-            />
-            <button
-              type="button"
-              onClick={handleCopyLink}
-              className="flex items-center justify-center gap-1.5 rounded-xl bg-emerald-700 px-3 py-1.5 text-xs font-bold text-white hover:bg-emerald-800 cursor-pointer"
-            >
-              {copiedLink ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
-              <span>{copiedLink ? "Copied" : "Copy Secure Link"}</span>
-            </button>
-          </div>
-        </div>
-      )}
 
       {/* PRINT-READY SUMMARY CONTAINER */}
       <div className="print-doc-container rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white dark:bg-slate-900/80 p-6 sm:p-10 shadow-sm space-y-7 print:border-none print:shadow-none print:p-0">

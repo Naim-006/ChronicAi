@@ -106,7 +106,6 @@ export function DesktopNavRail() {
       case "/vault": return t("nav.records", "Medical Records");
       case "/timeline": return t("nav.timeline", "Medical Timeline");
       case "/chronic-care": return t("nav.chronic_care", "Chronic Care");
-      case "/screenings": return t("nav.screenings", "Screenings");
       case "/metrics": return t("nav.analytics", "Health Analytics");
       case "/medications": return t("nav.meds", "Medications");
       case "/appointments": return t("nav.appointments", "Appointments");

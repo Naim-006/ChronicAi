@@ -392,9 +392,7 @@ export default function MetricsPage() {
           <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--foreground)]">
             Health Trends &amp; Lab Results
           </h1>
-          <p className="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">
-            {normalizedList.length} lab tests and vitals tracked from your records.
-          </p>
+         
         </div>
 
         <div className="flex items-center gap-2">
@@ -701,16 +699,11 @@ export default function MetricsPage() {
                   ? "Blood Pressure & Hemodynamic Stability"
                   : "Laboratory Biomarker Profiles & Grounded Values"}
               </h2>
-              <span className="text-xs text-[var(--muted-foreground)]">
-                Verified against clinical laboratory intervals (Popular Diagnostic Centre Ltd)
-              </span>
+              
             </div>
 
             <div className="flex items-center gap-2">
-              <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
-                <CheckCircle2 className="h-3 w-3" />
-                <span>Verified Laboratory Data</span>
-              </span>
+              
             </div>
           </div>
 

@@ -66,7 +66,6 @@ export const PATIENT_NAV_SECTIONS: PatientNavSection[] = [
         translationKey: "nav.chronic_care",
         href: "/chronic-care",
         icon: ShieldCheck,
-        activeAliases: ["/screenings"],
       },
     ],
   },

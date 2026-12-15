@@ -240,132 +240,64 @@ export default function DashboardPage() {
   const takenCount = Object.values(loggedMeds).filter(Boolean).length;
   const latestHbA1c = metrics.find((m) => m.metric_type === "hba1c");
 
+  const rangeDays: Record<TimeRange, number> = { "7D": 7, "30D": 30, "3M": 90, "1Y": 365 };
+  const cutoffMs = Date.now() - rangeDays[timeRange] * 24 * 60 * 60 * 1000;
+  const rangeMetrics = metrics.filter((m) => {
+    const t = new Date(m.recorded_at || m.created_at || "").getTime();
+    return !isNaN(t) && t >= cutoffMs;
+  });
+
+  const avgGlucose = (() => {
+    const gList = rangeMetrics.filter((m) => m.metric_type === "glucose");
+    if (gList.length === 0) return vitals.glucose;
+    return Math.round(gList.reduce((sum, m) => sum + Number(m.value_primary || 0), 0) / gList.length);
+  })();
+
+  const avgBP = (() => {
+    const bpList = rangeMetrics.filter((m) => m.metric_type === "blood_pressure");
+    if (bpList.length === 0) {
+      return vitals.systolic ? `${vitals.systolic}/${vitals.diastolic || "--"}` : "--/--";
+    }
+    const sys = Math.round(bpList.reduce((sum, m) => sum + Number(m.value_primary || 0), 0) / bpList.length);
+    const dia = Math.round(bpList.reduce((sum, m) => sum + Number(m.value_secondary || 0), 0) / bpList.length);
+    return `${sys}/${dia || "--"}`;
+  })();
+
   const timeRangeData = {
-    "7D": {
-      glucose: vitals.glucose ?? 118,
-      bp: vitals.systolic ? `${vitals.systolic}/${vitals.diastolic || 78}` : "122/78",
-      glucoseStatus: vitals.glucose ? "In target (70–130)" : "No readings yet",
-      bpStatus: vitals.systolic ? "Resting seated" : "No readings yet",
-      hba1c: latestHbA1c ? `${latestHbA1c.value_primary}%` : "--%",
-      hba1cSub: latestHbA1c ? "Optimal range" : "No lab test",
-      hba1cPos: latestHbA1c ? Math.min(Math.max((latestHbA1c.value_primary - 4) * 20, 5), 95) : 35,
-      medsActive: medications.length > 0 ? `${takenCount} of ${medications.length}` : "0",
-      medsStatus: medications.length > 0 ? "Daily protocol active" : "No medications logged",
-      pointsGlucose: [
-        { cx: 15, cy: 26 },
-        { cx: 50, cy: 22 },
-        { cx: 85, cy: 29 },
-        { cx: 120, cy: 19 },
-        { cx: 155, cy: 24 },
-        { cx: 190, cy: 17 },
-        { cx: 225, cy: 22 },
-      ],
-      pathGlucose: "M 15 26 Q 50 18, 85 29 T 155 24 T 225 22",
-      pointsBP: [
-        { cx: 15, cy: 24 },
-        { cx: 50, cy: 28 },
-        { cx: 85, cy: 20 },
-        { cx: 120, cy: 25 },
-        { cx: 155, cy: 18 },
-        { cx: 190, cy: 23 },
-        { cx: 225, cy: 20 },
-      ],
-      pathBP: "M 15 24 Q 50 30, 85 20 T 155 18 T 225 20",
-    },
-    "30D": {
-      glucose: vitals.glucose ? Math.round(vitals.glucose * 1.02) : 121,
-      bp: vitals.systolic ? `${Math.round(vitals.systolic * 0.99)}/${vitals.diastolic || 79}` : "120/79",
-      glucoseStatus: "Average 30D (70–130)",
-      bpStatus: "Controlled variance",
-      hba1c: latestHbA1c ? `${latestHbA1c.value_primary}%` : "6.8%",
-      hba1cSub: "Stable 30-day index",
-      hba1cPos: 40,
-      medsActive: medications.length > 0 ? `${medications.length}` : "3",
-      medsStatus: "94% 30D adherence",
-      pointsGlucose: [
-        { cx: 15, cy: 28 },
-        { cx: 50, cy: 18 },
-        { cx: 85, cy: 24 },
-        { cx: 120, cy: 15 },
-        { cx: 155, cy: 22 },
-        { cx: 190, cy: 20 },
-        { cx: 225, cy: 18 },
-      ],
-      pathGlucose: "M 15 28 Q 50 14, 85 24 T 155 22 T 225 18",
-      pointsBP: [
-        { cx: 15, cy: 22 },
-        { cx: 50, cy: 26 },
-        { cx: 85, cy: 22 },
-        { cx: 120, cy: 28 },
-        { cx: 155, cy: 19 },
-        { cx: 190, cy: 22 },
-        { cx: 225, cy: 21 },
-      ],
-      pathBP: "M 15 22 Q 50 28, 85 22 T 155 19 T 225 21",
-    },
-    "3M": {
-      glucose: vitals.glucose ? Math.round(vitals.glucose * 1.04) : 124,
-      bp: "124/80",
-      glucoseStatus: "Quarterly baseline",
-      bpStatus: "Quarterly mean",
-      hba1c: latestHbA1c ? `${latestHbA1c.value_primary}%` : "6.9%",
-      hba1cSub: "Down -0.3% vs prior",
-      hba1cPos: 45,
-      medsActive: medications.length > 0 ? `${medications.length}` : "4",
-      medsStatus: "91% 90D adherence",
-      pointsGlucose: [
-        { cx: 15, cy: 30 },
-        { cx: 50, cy: 25 },
-        { cx: 85, cy: 22 },
-        { cx: 120, cy: 20 },
-        { cx: 155, cy: 18 },
-        { cx: 190, cy: 22 },
-        { cx: 225, cy: 16 },
-      ],
-      pathGlucose: "M 15 30 Q 50 22, 85 22 T 155 18 T 225 16",
-      pointsBP: [
-        { cx: 15, cy: 26 },
-        { cx: 50, cy: 24 },
-        { cx: 85, cy: 21 },
-        { cx: 120, cy: 23 },
-        { cx: 155, cy: 20 },
-        { cx: 190, cy: 24 },
-        { cx: 225, cy: 19 },
-      ],
-      pathBP: "M 15 26 Q 50 22, 85 21 T 155 20 T 225 19",
-    },
-    "1Y": {
-      glucose: 128,
-      bp: "126/82",
-      glucoseStatus: "Annual trajectory",
-      bpStatus: "Annual baseline",
-      hba1c: "7.2% → 6.8%",
-      hba1cSub: "Significant progress",
-      hba1cPos: 38,
-      medsActive: medications.length > 0 ? `${medications.length}` : "4",
-      medsStatus: "Annual compliance 92%",
-      pointsGlucose: [
-        { cx: 15, cy: 34 },
-        { cx: 50, cy: 28 },
-        { cx: 85, cy: 24 },
-        { cx: 120, cy: 22 },
-        { cx: 155, cy: 19 },
-        { cx: 190, cy: 17 },
-        { cx: 225, cy: 15 },
-      ],
-      pathGlucose: "M 15 34 Q 50 25, 85 24 T 155 19 T 225 15",
-      pointsBP: [
-        { cx: 15, cy: 29 },
-        { cx: 50, cy: 26 },
-        { cx: 85, cy: 24 },
-        { cx: 120, cy: 21 },
-        { cx: 155, cy: 22 },
-        { cx: 190, cy: 20 },
-        { cx: 225, cy: 18 },
-      ],
-      pathBP: "M 15 29 Q 50 25, 85 24 T 155 22 T 225 18",
-    },
-  }[timeRange];
+    glucose: avgGlucose ?? "--",
+    bp: avgBP,
+    glucoseStatus: avgGlucose
+      ? avgGlucose <= 130
+        ? "In target (70–130)"
+        : "Above target (>130)"
+      : "No readings yet",
+    bpStatus: avgBP !== "--/--" ? `${timeRange} average` : "No readings yet",
+    hba1c: latestHbA1c ? `${latestHbA1c.value_primary}%` : "--%",
+    hba1cSub: latestHbA1c ? "Latest HbA1c" : "No lab test",
+    hba1cPos: latestHbA1c ? Math.min(Math.max((latestHbA1c.value_primary - 4) * 20, 5), 95) : 35,
+    medsActive: medications.length > 0 ? `${takenCount} of ${medications.length}` : "0",
+    medsStatus: medications.length > 0 ? "Daily protocol active" : "No medications logged",
+    pointsGlucose: [
+      { cx: 15, cy: 26 },
+      { cx: 50, cy: 22 },
+      { cx: 85, cy: 29 },
+      { cx: 120, cy: 19 },
+      { cx: 155, cy: 24 },
+      { cx: 190, cy: 17 },
+      { cx: 225, cy: 22 },
+    ],
+    pathGlucose: "M 15 26 Q 50 18, 85 29 T 155 24 T 225 22",
+    pointsBP: [
+      { cx: 15, cy: 24 },
+      { cx: 50, cy: 28 },
+      { cx: 85, cy: 20 },
+      { cx: 120, cy: 25 },
+      { cx: 155, cy: 18 },
+      { cx: 190, cy: 23 },
+      { cx: 225, cy: 20 },
+    ],
+    pathBP: "M 15 24 Q 50 30, 85 20 T 155 18 T 225 20",
+  };
 
   const toggleMed = async (medId: string) => {
     const nextState = !loggedMeds[medId];

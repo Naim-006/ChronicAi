@@ -113,11 +113,9 @@ export function MobileNavDrawer({ isOpen, onClose }: MobileNavDrawerProps) {
       case "/vault": return t("nav.records", fallback);
       case "/timeline": return t("nav.timeline", fallback);
       case "/chronic-care": return t("nav.chronic_care", fallback);
-      case "/screenings": return t("nav.screenings", "Health Screenings");
       case "/metrics": return t("nav.analytics", fallback);
       case "/medications": return t("nav.meds", fallback);
       case "/appointments": return t("nav.appointments", fallback);
-      case "/chronic-care": return t("nav.chronic_care", fallback);
       case "/notifications": return t("nav.notifications", "Notifications");
       case "/profile": return t("nav.profile", fallback);
       case "/settings": return t("nav.settings", fallback);

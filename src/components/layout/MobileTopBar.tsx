@@ -3,7 +3,7 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, Search, User, Settings, LogOut, ChevronDown, Stethoscope, Moon, Sun } from "lucide-react";
+import { Bell, User, Settings, LogOut, ChevronDown, Stethoscope, Moon, Sun } from "lucide-react";
 import { useMobileNav } from "./MobileNavContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
@@ -149,7 +149,6 @@ const pageTitles: Record<string, { title: string; parent?: string }> = {
   "/medications": { title: "Medications", parent: "/dashboard" },
   "/metrics": { title: "Health Analytics", parent: "/dashboard" },
   "/chronic-care": { title: "Chronic Care", parent: "/dashboard" },
-  "/screenings": { title: "Health Screenings", parent: "/dashboard" },
   "/notifications": { title: "Notifications", parent: "/dashboard" },
   "/profile": { title: "Profile", parent: "/dashboard" },
   "/summaries": { title: "Summaries", parent: "/dashboard" },
@@ -198,7 +197,6 @@ export function MobileTopBar() {
     "/medications": t("nav.meds", "Medications"),
     "/metrics": t("nav.analytics", "Health Analytics"),
     "/chronic-care": t("nav.chronic_care", "Chronic Care"),
-    "/screenings": t("nav.screenings", "Health Screenings"),
     "/notifications": t("nav.notifications", "Notifications"),
     "/profile": t("nav.profile", "Profile"),
     "/settings": t("nav.settings", "Settings"),
@@ -252,7 +250,6 @@ export function MobileTopBar() {
             aria-label="Notifications"
           >
             <Bell className="h-4 w-4" />
-            <span className="absolute top-2.5 right-2.5 h-2 w-2 rounded-full bg-rose-500 ring-2 ring-white dark:ring-slate-900" />
           </Link>
 
           <ProfileDropdown />
@@ -288,15 +285,6 @@ export function MobileTopBar() {
         </div>
 
         <div className="flex items-center gap-3.5">
-          <div className="relative hidden xl:block">
-            <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
-            <input
-              type="search"
-              placeholder="Search records, meds, visits…"
-              className="h-10 w-80 rounded-full border border-slate-200/80 dark:border-white/10 bg-slate-100/80 dark:bg-white/[0.05] backdrop-blur-md pl-10 pr-4 text-xs text-slate-900 dark:text-white outline-none transition-all placeholder:text-slate-400 dark:placeholder:text-slate-500 focus:border-emerald-500/50 focus:bg-white dark:focus:bg-white/[0.08] focus:ring-2 focus:ring-emerald-500/20"
-            />
-          </div>
-
           <ThemeIconButton className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-slate-200/80 bg-slate-100/80 text-slate-600 backdrop-blur-md transition-all hover:bg-slate-200/70 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-white/[0.1] dark:hover:text-white" />
 
           <Link
@@ -306,10 +294,6 @@ export function MobileTopBar() {
             aria-label="Notifications"
           >
             <Bell className="h-4 w-4" />
-            <span className="absolute top-2 right-2 flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75"></span>
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500"></span>
-            </span>
           </Link>
 
           <ProfileDropdown />
