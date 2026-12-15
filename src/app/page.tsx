@@ -24,6 +24,7 @@ import {
   ShieldCheck,
   Smartphone,
   Sparkles,
+  Stethoscope,
   Sun,
   Vault,
 } from "lucide-react";
@@ -55,39 +56,39 @@ const fadeUpChild = {
 const features = [
   {
     icon: FolderLock,
-    title: "Medical Vault",
+    title: "Medical Vault & OCR",
     description:
-      "Keep every prescription, lab result, scan, and discharge paper in one safe place.",
-  },
-  {
-    icon: History,
-    title: "Health Timeline",
-    description:
-      "See every visit, test, and medicine change in date order, all in one list.",
-  },
-  {
-    icon: Pill,
-    title: "Medications",
-    description:
-      "Track what you take each day, get refill reminders, and never miss a dose.",
+      "Upload prescriptions, lab PDFs, and discharge summaries. Multimodal AI extracts structured values and indexes them for search.",
   },
   {
     icon: Bot,
-    title: "AI Health Assistant",
+    title: "RAG & MCP AI Copilot",
     description:
-      "Ask about your records and get answers that quote the exact document they came from.",
+      "Ask about your labs or meds. Answers are grounded via pgvector RAG and MCP Server clinical tools with exact source citations.",
   },
   {
-    icon: HeartPulse,
-    title: "Chronic Care",
+    icon: Stethoscope,
+    title: "Find Specialist & Book",
     description:
-      "Log glucose, blood pressure, and weight. Get alerts when something looks off.",
+      "Browse verified doctors across Bangladesh by city, specialty, or hospital, inspect chamber details, and book appointments.",
   },
   {
     icon: Share2,
-    title: "Doctor Sharing",
+    title: "2-Mode QR & Doctor Portal",
     description:
-      "Send your doctor a clean summary or a private link that expires on its own.",
+      "Share Approval-Required or Instant-Access QR codes with BMDC-verified doctors. Rotate your QR anytime to revoke all access.",
+  },
+  {
+    icon: HeartPulse,
+    title: "Chronic Care & Meds",
+    description:
+      "Track daily medications, glucose, blood pressure, and HbA1c trends in one calm daily workflow.",
+  },
+  {
+    icon: History,
+    title: "Timeline & Care Team",
+    description:
+      "Keep every visit, diagnosis, and your personal healthcare providers organized in chronological order.",
   },
 ];
 
@@ -133,12 +134,12 @@ const futureHighlights = [
   },
   {
     icon: KeyRound,
-    tag: "Doctor Access",
-    badge: "One-Time Secret Code",
+    tag: "MCP & RAG Engine",
+    badge: "Live Architecture",
     badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30",
-    title: "Doctor Sharing & Emergency Code",
+    title: "MCP Server & Grounded RAG Pipeline",
     description:
-      "Share your verified health dossier with physicians via tamper-proof PDF or private expiring links. In an emergency, doctors can simply enter your Patient ID and your one-time Secret Access Code to view your full history with zero app installation.",
+      "Powered by Model Context Protocol (MCP) server tooling and Supabase pgvector RAG. Clinical queries retrieve exact patient chunks, structured vitals, and verified guidelines before generating any response.",
   },
   {
     icon: Smartphone,
@@ -170,14 +171,14 @@ const futureHighlights = [
 ];
 
 const marqueeItems = [
-  "Lab results",
-  "Prescriptions",
+  "Lab results & OCR",
+  "Vector RAG Copilot",
+  "MCP Clinical Tools",
+  "Specialist Directory",
+  "2-Mode QR Consent",
+  "BMDC Doctor Portal",
   "Vitals & trends",
-  "Doctor visits",
   "Medication reminders",
-  "AI answers with sources",
-  "Emergency card",
-  "Private doctor links",
 ];
 
 function HeroOrbitArt({
@@ -330,6 +331,9 @@ export default function LandingPage() {
               <a href="#safety" className="transition-colors hover:text-emerald-600 dark:hover:text-emerald-300">
                 Safety
               </a>
+              <Link href="/docs" className="transition-colors hover:text-emerald-600 dark:hover:text-emerald-300">
+                API Docs
+              </Link>
             </nav>
 
             <div className="flex items-center gap-2">

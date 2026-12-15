@@ -38,12 +38,12 @@ import { useTheme } from "@/context/ThemeContext";
 import { Button } from "@/components/ui/button";
 
 type DocSection = "overview" | "architecture" | "api" | "schemas" | "safety" | "quickstart";
-type ApiCategory = "all" | "ai" | "medications" | "records" | "profile";
+type ApiCategory = "all" | "ai" | "medications" | "records" | "profile" | "directory" | "doctor" | "admin";
 
 interface ApiEndpoint {
   id: string;
-  category: "ai" | "medications" | "records" | "profile";
-  method: "POST" | "GET" | "DELETE";
+  category: "ai" | "medications" | "records" | "profile" | "directory" | "doctor" | "admin";
+  method: "POST" | "GET" | "PATCH" | "DELETE";
   path: string;
   title: string;
   description: string;
@@ -337,6 +337,110 @@ const API_ENDPOINTS: ApiEndpoint[] = [
         user_id: "usr_4829a1b0-2300-4821",
         updated_at: "2026-11-21T21:22:00Z",
       },
+    },
+  },
+  {
+    id: "directory-doctors",
+    category: "directory",
+    method: "GET",
+    path: "/api/directory/doctors",
+    title: "Find Specialist Doctor Directory",
+    description:
+      "Queries the verified BD specialist directory (public.directory_doctors with snapshot fallback). Supports search query (q), city, specialty, hospital filters, and pagination.",
+    headers: [{ name: "Accept", type: "application/json", required: false, desc: "Returns JSON" }],
+    responseBody: {
+      source: "supabase",
+      total: 150,
+      page: 1,
+      totalPages: 13,
+      doctors: [
+        {
+          id: "doc-1",
+          name: "Prof. Dr. Nasir Uddin",
+          specialty: "Oral & Maxillofacial Surgery",
+          city: "Dhaka",
+          primary_hospital: "LABAID Cancer Hospital & Super Specialty Centre",
+          fee: "1000 BDT",
+          bmdc_number: "475",
+        },
+      ],
+      filters: {
+        cities: ["Chittagong", "Dhaka", "Khulna", "Mymensingh", "Rajshahi", "Rangpur", "Sylhet"],
+        specialties: ["Cardiology", "Medicine", "Oral & Maxillofacial Surgery"],
+        hospitals: ["LABAID Cancer Hospital & Super Specialty Centre"],
+      },
+    },
+  },
+  {
+    id: "directory-sync",
+    category: "admin",
+    method: "POST",
+    path: "/api/directory/sync",
+    title: "Admin Multi-Source Web Crawler & Diff Sync",
+    description:
+      "Admin-only endpoint that crawls bddoctorsdirectory.com (or a custom public doctor/hospital URL), compares each profile against public.directory_doctors, and only inserts new or updates changed records.",
+    headers: [
+      { name: "Content-Type", type: "application/json", required: true, desc: "Must be application/json" },
+      { name: "x-admin-secret", type: "string", required: false, desc: "Optional admin secret if no admin session cookie" },
+    ],
+    requestBody: {
+      offset: 0,
+      limit: 25,
+      onlyNew: true,
+    },
+    responseBody: {
+      scraped: 25,
+      inserted: 12,
+      updated: 3,
+      unchanged: 10,
+      totalAvailable: 919,
+    },
+  },
+  {
+    id: "doctor-request-access",
+    category: "doctor",
+    method: "POST",
+    path: "/api/doctor/request-access",
+    title: "2-Mode QR / Patient Code Access Request",
+    description:
+      "Allows a verified doctor to scan or enter a patient's code. Standard codes (CA-...) create a pending approval request in access_requests; Instant Access codes (CA-DIRECT-...) immediately grant active access in access_grants.",
+    headers: [
+      { name: "Content-Type", type: "application/json", required: true, desc: "Must be application/json" },
+    ],
+    requestBody: {
+      patientCode: "CA-DIRECT-CA-849201-7F2A",
+      requestedScope: ["profile", "medications", "metrics", "documents", "consultations"],
+    },
+    responseBody: {
+      success: true,
+      status: "instant_granted",
+    },
+  },
+  {
+    id: "patient-revoke-all",
+    category: "profile",
+    method: "POST",
+    path: "/api/patient/revoke-all-access",
+    title: "Zero-Trust QR Rotation & Revocation",
+    description:
+      "Called automatically when a patient regenerates their Permanent or Instant QR code. Deactivates all active access_grants (sets revoked_at) and expires pending access_requests.",
+    headers: [{ name: "Content-Type", type: "application/json", required: true, desc: "Authenticated patient session" }],
+    responseBody: {
+      success: true,
+    },
+  },
+  {
+    id: "legal-docs",
+    category: "admin",
+    method: "GET",
+    path: "/api/legal",
+    title: "Fetch Terms & Privacy Policy URLs",
+    description:
+      "Returns public Supabase Storage URLs for the active Terms & Conditions and Privacy Policy documents managed from the Admin Portal (/api/admin/legal).",
+    headers: [],
+    responseBody: {
+      termsUrl: "https://project.supabase.co/storage/v1/object/public/legal-docs/terms/terms.pdf",
+      privacyUrl: "https://project.supabase.co/storage/v1/object/public/legal-docs/privacy/privacy.pdf",
     },
   },
 ];
@@ -643,9 +747,11 @@ export default function DocumentationPage() {
                   <span className="text-[10px] font-extrabold uppercase tracking-wider text-blue-600 dark:text-blue-400 block mb-1">
                     Layer 3: Delivery
                   </span>
-                  <h4 className="font-bold text-slate-900 dark:text-white text-sm">Grounded Clinical RAG</h4>
+                  <h4 className="font-bold text-slate-900 dark:text-white text-sm">
+                    Grounded Clinical RAG &amp; MCP Server
+                  </h4>
                   <p className="mt-1 text-xs text-slate-600 dark:text-slate-400 leading-relaxed">
-                    Clinical Copilot grounds all answers strictly in the patient&apos;s retrieved documents, provides clickable document citations, and halts on acute emergency red-flags.
+                    Clinical Copilot combines pgvector RAG with Model Context Protocol (MCP) server tools to ground every answer strictly in retrieved patient records, structured vitals, and verified clinical guidelines.
                   </p>
                 </div>
               </div>
@@ -671,7 +777,7 @@ export default function DocumentationPage() {
 
                 {/* Filter Pills */}
                 <div className="flex items-center gap-1 overflow-x-auto pb-1 scrollbar-none">
-                  {(["all", "ai", "medications", "records", "profile"] as ApiCategory[]).map((cat) => (
+                  {(["all", "ai", "directory", "doctor", "medications", "records", "profile", "admin"] as ApiCategory[]).map((cat) => (
                     <button
                       key={cat}
                       type="button"
