@@ -35,15 +35,15 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
       : "Join as a Patient"
     : isDoctor
     ? "Welcome back, Doctor"
-    : "Welcome back, Patient";
+    : "Welcome back";
 
   const leftSubtext = isSignup
     ? isDoctor
       ? "Create your practitioner account to manage patient briefs."
       : "Create your account to keep your health records in one calm place."
     : isDoctor
-    ? "Sign in to access your BMDC-verified workspace."
-    : "Sign in to access your personal health vault.";
+    ? ""
+    : "";
 
   return (
     <MotionConfig reducedMotion="user">
