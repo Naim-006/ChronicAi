@@ -1,8 +1,9 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ShieldCheck, Stethoscope } from "lucide-react";
+import { ShieldCheck } from "lucide-react";
 import { getSessionUser, isAuthorizedAdminSession } from "@/lib/admin-auth";
 import { AdminSignOutButton } from "@/components/admin/AdminSignOutButton";
+import { AdminNavLinks, AdminMobileBottomBar } from "@/components/admin/AdminNavLinks";
 
 export const dynamic = "force-dynamic";
 
@@ -41,15 +42,7 @@ export default async function AdminProtectedLayout({
             Admin console
           </span>
 
-          <nav className="mt-6 space-y-1">
-            <Link
-              href="/admin"
-              className="flex items-center gap-2.5 rounded-xl bg-emerald-50 px-3 py-2.5 text-xs font-bold text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-300"
-            >
-              <Stethoscope className="h-4 w-4" />
-              Doctor reviews
-            </Link>
-          </nav>
+          <AdminNavLinks />
 
           <div className="mt-auto space-y-3 border-t border-slate-200 pt-4 dark:border-white/10">
             <div className="flex items-center gap-2 text-[11px] text-slate-500 dark:text-slate-400">
@@ -74,7 +67,9 @@ export default async function AdminProtectedLayout({
             <AdminSignOutButton />
           </header>
 
-          <main className="flex-1 px-4 py-6 sm:px-6 lg:px-8">{children}</main>
+          <main className="flex-1 px-4 py-6 pb-24 sm:px-6 lg:px-8 lg:pb-10">{children}</main>
+
+          <AdminMobileBottomBar />
         </div>
       </div>
     </div>
