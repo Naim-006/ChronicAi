@@ -8,30 +8,39 @@ import { ArrowLeft, Moon, Sun } from "lucide-react";
 import { MotionConfig } from "framer-motion";
 import { useTheme } from "@/context/ThemeContext";
 import { BacteriaWatcher } from "@/components/auth/BacteriaWatcher";
-import { AuthCustomCursor } from "@/components/auth/AuthCustomCursor";
+import { AuthSceneProvider, useAuthScene } from "@/components/auth/AuthSceneContext";
 
 function AuthLayoutInner({ children }: { children: React.ReactNode }) {
   const { resolvedTheme, toggleTheme } = useTheme();
   const pathname = usePathname();
   const searchParams = useSearchParams();
+  const { roleMode } = useAuthScene();
   const isSignup = pathname?.startsWith("/signup");
   const isDoctor =
+    roleMode === "doctor" ||
     searchParams?.get("role") === "doctor" ||
     searchParams?.get("redirectTo")?.startsWith("/doctor") ||
     false;
 
-  const portalLabel = isSignup
+  const leftTitle = isSignup
     ? isDoctor
-      ? "Doctor Sign Up"
-      : "Patient Sign Up"
+      ? "Join as a Doctor"
+      : "Join as a Patient"
     : isDoctor
-    ? "Doctor Sign In"
-    : "Patient Sign In";
+    ? "Welcome back, Doctor"
+    : "Welcome back, Patient";
+
+  const leftSubtitle = isSignup
+    ? isDoctor
+      ? "Create your BMDC-verified account to review shared patient records."
+      : "Create your account to keep your health records in one calm place."
+    : isDoctor
+    ? "Sign in to access your BMDC-verified clinical workspace."
+    : "Sign in to access your health vault and AI copilot.";
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden bg-gradient-to-br from-slate-100 via-sky-50/70 to-emerald-50/60 text-slate-900 transition-colors duration-300 dark:from-[#030b09] dark:via-[#061613] dark:to-[#04100d] dark:text-white">
-        <AuthCustomCursor roleMode={isDoctor ? "doctor" : "patient"} />
         {/* Soft ambient backdrop */}
         <div className="pointer-events-none fixed inset-0 overflow-hidden">
           <div className="animate-blob absolute -left-24 -top-24 h-96 w-96 rounded-full bg-emerald-300/25 blur-[120px] dark:bg-emerald-500/15" />
@@ -76,7 +85,7 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
                 />
               </div>
               <h1 className="mt-2.5 font-display text-2xl font-black tracking-tight text-white">
-                {isSignup ? "Create account" : "Welcome back"}
+                {leftTitle}
               </h1>
             </div>
           </div>
@@ -86,9 +95,9 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
           </div>
         </div>
 
-        {/* DESKTOP (lg+): Clean Wider Split-Screen Card fitting 100vh */}
-        <div className="relative z-10 hidden h-screen overflow-hidden flex-col lg:flex">
-          <header className="mx-auto flex w-full max-w-6xl shrink-0 items-center justify-between px-8 pt-3.5">
+        {/* DESKTOP (lg+): Clean Wider Split-Screen Card */}
+        <div className="relative z-10 hidden min-h-screen flex-col lg:flex">
+          <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-8 pt-4">
             <Link href="/" className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white p-1 shadow-xs dark:border-white/15">
                 <Image
@@ -129,10 +138,10 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
             </div>
           </header>
 
-          <main className="mx-auto flex w-full max-w-6xl flex-1 min-h-0 items-center justify-center px-8 py-2">
-            <div className="grid w-full max-w-[920px] grid-cols-12 overflow-hidden rounded-[2rem] border border-slate-200/90 bg-white p-2.5 shadow-2xl shadow-slate-300/45 dark:border-white/10 dark:bg-[#0b1715] dark:shadow-black/60">
+          <main className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-8 py-3">
+            <div className="grid w-full max-w-[960px] grid-cols-12 overflow-hidden rounded-[2rem] border border-slate-200/90 bg-white p-3 shadow-2xl shadow-slate-300/45 dark:border-white/10 dark:bg-[#0b1715] dark:shadow-black/60">
               {/* Left Visual Panel: Welcome + Cursor-Tracking Bacteria Mascot */}
-              <div className="col-span-5 relative flex flex-col items-center justify-between overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 p-6 text-center text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
+              <div className="col-span-5 relative flex flex-col items-center justify-between overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 p-7 text-center text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
                 <svg
                   viewBox="0 0 200 400"
                   className="pointer-events-none absolute -right-12 top-0 h-full w-48 opacity-15"
@@ -145,10 +154,13 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
                   />
                 </svg>
 
-                <div className="relative z-10 pt-1">
+                <div className="relative z-10 space-y-1.5 pt-1">
                   <h1 className="font-display text-2xl font-black tracking-tight text-white xl:text-3xl">
-                    {isSignup ? "Join ChronicAI" : "Welcome back"}
+                    {leftTitle}
                   </h1>
+                  <p className="mx-auto max-w-[235px] text-xs leading-relaxed text-emerald-50/85">
+                    {leftSubtitle}
+                  </p>
                 </div>
 
                 <div className="relative z-10 my-2">
@@ -160,13 +172,9 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
                 </p>
               </div>
 
-              {/* Right Panel: Vertical Accent Separator + Clean Form */}
-              <div className="col-span-7 relative flex flex-col justify-center px-6 py-4 xl:px-8">
-                <div
-                  aria-hidden="true"
-                  className="pointer-events-none absolute bottom-6 left-2 top-6 w-1 rounded-full bg-gradient-to-b from-emerald-400 via-teal-400 to-cyan-400 opacity-85"
-                />
-                <div className="pl-3">{children}</div>
+              {/* Right Panel: Just the Clean Form (no separator line) */}
+              <div className="col-span-7 flex flex-col justify-center px-7 py-5 xl:px-9">
+                {children}
               </div>
             </div>
           </main>
@@ -179,7 +187,9 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
     <Suspense fallback={<div className="min-h-screen bg-slate-100 dark:bg-[#030b09]" />}>
-      <AuthLayoutInner>{children}</AuthLayoutInner>
+      <AuthSceneProvider>
+        <AuthLayoutInner>{children}</AuthLayoutInner>
+      </AuthSceneProvider>
     </Suspense>
   );
 }
