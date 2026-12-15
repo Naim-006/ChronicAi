@@ -161,12 +161,15 @@ export default function AdminDashboardPage() {
   return (
     <div className="space-y-6">
       {/* Header */}
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+      <div className="flex flex-col gap-4 rounded-3xl border border-slate-200/90 bg-white/85 p-5 shadow-lg shadow-slate-300/30 backdrop-blur-2xl dark:border-white/10 dark:bg-[#0b1715]/90 dark:shadow-black/40 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div>
-          <h1 className="font-display text-2xl font-black tracking-tight text-slate-900 dark:text-white">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+            Admin Console
+          </span>
+          <h1 className="mt-2 font-display text-2xl font-black tracking-tight text-slate-900 dark:text-white">
             Doctor verification
           </h1>
-          <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
+          <p className="mt-1 text-xs text-slate-500 dark:text-white/60 sm:text-sm">
             Approve, reject or suspend doctor applications. Only verified doctors can access the
             clinical portal.
           </p>
@@ -176,7 +179,7 @@ export default function AdminDashboardPage() {
           size="sm"
           onClick={loadDoctors}
           disabled={loading}
-          className="w-fit rounded-xl"
+          className="w-fit cursor-pointer rounded-xl border-slate-200/90 bg-white/80 text-xs font-semibold hover:bg-slate-100 dark:border-white/10 dark:bg-white/[0.05] dark:hover:bg-white/10"
         >
           <RefreshCw className={cn("mr-1.5 h-3.5 w-3.5", loading && "animate-spin")} />
           Refresh
