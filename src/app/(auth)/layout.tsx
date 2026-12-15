@@ -1,6 +1,6 @@
 "use client";
 
-import React, { Suspense } from "react";
+import React, { Suspense, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useSearchParams } from "next/navigation";
@@ -8,21 +8,28 @@ import { ArrowLeft, Moon, Sun } from "lucide-react";
 import { MotionConfig } from "framer-motion";
 import { useTheme } from "@/context/ThemeContext";
 import { BacteriaWatcher } from "@/components/auth/BacteriaWatcher";
+import { AuthCustomCursor } from "@/components/auth/AuthCustomCursor";
 import { AuthSceneProvider, useAuthScene } from "@/components/auth/AuthSceneContext";
 
 function AuthLayoutInner({ children }: { children: React.ReactNode }) {
   const { resolvedTheme, toggleTheme } = useTheme();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-  const { roleMode } = useAuthScene();
+  const { roleMode, setRoleMode } = useAuthScene();
+
   const isSignup = pathname?.startsWith("/signup");
-  const isDoctor =
-    roleMode === "doctor" ||
+  const paramIsDoctor =
     searchParams?.get("role") === "doctor" ||
     searchParams?.get("redirectTo")?.startsWith("/doctor") ||
     false;
 
-  const leftTitle = isSignup
+  useEffect(() => {
+    setRoleMode(paramIsDoctor ? "doctor" : "patient");
+  }, [paramIsDoctor, setRoleMode]);
+
+  const isDoctor = roleMode === "doctor";
+
+  const leftHeading = isSignup
     ? isDoctor
       ? "Join as a Doctor"
       : "Join as a Patient"
@@ -30,17 +37,19 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
     ? "Welcome back, Doctor"
     : "Welcome back, Patient";
 
-  const leftSubtitle = isSignup
+  const leftSubtext = isSignup
     ? isDoctor
-      ? "Create your BMDC-verified account to review shared patient records."
+      ? "Create your practitioner account to manage patient briefs."
       : "Create your account to keep your health records in one calm place."
     : isDoctor
-    ? "Sign in to access your BMDC-verified clinical workspace."
-    : "Sign in to access your health vault and AI copilot.";
+    ? "Sign in to access your BMDC-verified workspace."
+    : "Sign in to access your personal health vault.";
 
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden bg-gradient-to-br from-slate-100 via-sky-50/70 to-emerald-50/60 text-slate-900 transition-colors duration-300 dark:from-[#030b09] dark:via-[#061613] dark:to-[#04100d] dark:text-white">
+        <AuthCustomCursor roleMode={isDoctor ? "doctor" : "patient"} />
+
         {/* Soft ambient backdrop */}
         <div className="pointer-events-none fixed inset-0 overflow-hidden">
           <div className="animate-blob absolute -left-24 -top-24 h-96 w-96 rounded-full bg-emerald-300/25 blur-[120px] dark:bg-emerald-500/15" />
@@ -85,7 +94,7 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
                 />
               </div>
               <h1 className="mt-2.5 font-display text-2xl font-black tracking-tight text-white">
-                {leftTitle}
+                {leftHeading}
               </h1>
             </div>
           </div>
@@ -140,7 +149,7 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
 
           <main className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-8 py-3">
             <div className="grid w-full max-w-[960px] grid-cols-12 overflow-hidden rounded-[2rem] border border-slate-200/90 bg-white p-3 shadow-2xl shadow-slate-300/45 dark:border-white/10 dark:bg-[#0b1715] dark:shadow-black/60">
-              {/* Left Visual Panel: Welcome + Cursor-Tracking Bacteria Mascot */}
+              {/* Left Visual Panel: Role-Aware Welcome + Cursor-Tracking Bacteria Mascot */}
               <div className="col-span-5 relative flex flex-col items-center justify-between overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 p-7 text-center text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
                 <svg
                   viewBox="0 0 200 400"
@@ -156,10 +165,10 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
 
                 <div className="relative z-10 space-y-1.5 pt-1">
                   <h1 className="font-display text-2xl font-black tracking-tight text-white xl:text-3xl">
-                    {leftTitle}
+                    {leftHeading}
                   </h1>
-                  <p className="mx-auto max-w-[235px] text-xs leading-relaxed text-emerald-50/85">
-                    {leftSubtitle}
+                  <p className="mx-auto max-w-[230px] text-xs leading-relaxed text-emerald-50/85">
+                    {leftSubtext}
                   </p>
                 </div>
 
@@ -186,10 +195,10 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
 
 export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<div className="min-h-screen bg-slate-100 dark:bg-[#030b09]" />}>
-      <AuthSceneProvider>
+    <AuthSceneProvider>
+      <Suspense fallback={<div className="min-h-screen bg-slate-100 dark:bg-[#030b09]" />}>
         <AuthLayoutInner>{children}</AuthLayoutInner>
-      </AuthSceneProvider>
-    </Suspense>
+      </Suspense>
+    </AuthSceneProvider>
   );
 }
