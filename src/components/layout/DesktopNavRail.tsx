@@ -19,10 +19,13 @@ import {
   PanelLeftClose,
   PanelLeftOpen,
   Bell,
+  Moon,
+  Sun,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
 
 interface NavItem {
   name: string;
@@ -79,6 +82,7 @@ export function DesktopNavRail() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const { t } = useLanguage();
   const { user, profile, isDoctor } = useAuth();
+  const { resolvedTheme, toggleTheme } = useTheme();
 
   const displayName = profile?.full_name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Patient";
   const initials = displayName
@@ -115,22 +119,20 @@ export function DesktopNavRail() {
 
   return (
     <aside className={cn(
-      "hidden lg:flex shrink-0 flex-col border-r border-slate-200/80 dark:border-white/[0.08] bg-white/80 dark:bg-[#070d18]/90 backdrop-blur-2xl select-none transition-all duration-300 z-20",
+      "hidden lg:flex shrink-0 flex-col border-r border-slate-200/80 dark:border-white/[0.08] bg-white/80 dark:bg-[#0b1715]/85 backdrop-blur-2xl select-none transition-all duration-300 z-20",
       isCollapsed ? "w-[72px]" : "w-[270px]"
     )}>
       {/* Brand Header */}
       <div className="flex h-[72px] items-center px-5 border-b border-slate-200/60 dark:border-white/[0.06]">
         <Link href="/dashboard" className="flex items-center gap-3 group">
-          <div className="relative flex h-10 w-12 shrink-0 items-center justify-center rounded-xl overflow-hidden shadow-xs bg-white border border-slate-200/80 p-0.5 transition-transform group-hover:scale-105">
-            <Image
-              src="/brand-logo.png"
-              alt="ChronicAI Logo"
-              width={46}
-              height={30}
-              className="object-contain w-full h-full scale-110"
-              priority
-            />
-          </div>
+          <Image
+            src="/brand-logo.png"
+            alt="ChronicAI Logo"
+            width={40}
+            height={40}
+            className="h-9 w-9 shrink-0 object-contain transition-transform group-hover:scale-105"
+            priority
+          />
           {!isCollapsed && (
             <div>
               <span className="block text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">
@@ -154,7 +156,7 @@ export function DesktopNavRail() {
                   {section.title}
                 </span>
               )}
-              {section.title === "Main" && (
+              {section.title === "Daily Care" && (
                 <button
                   type="button"
                   onClick={() => setIsCollapsed(!isCollapsed)}
@@ -214,8 +216,25 @@ export function DesktopNavRail() {
         ))}
       </div>
 
-      {/* Footer Profile & Version */}
-      <div className="border-t border-slate-200/60 dark:border-white/[0.06] p-3">
+      {/* Footer Theme Toggle & Profile */}
+      <div className="border-t border-slate-200/60 dark:border-white/[0.06] p-3 space-y-2">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          className={cn(
+            "flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200/70 bg-slate-50/70 px-3 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/[0.06] dark:bg-white/[0.04] dark:text-slate-200 dark:hover:bg-white/[0.08]",
+            isCollapsed && "justify-center px-2"
+          )}
+        >
+          {resolvedTheme === "dark" ? (
+            <Sun className="h-4 w-4 shrink-0 text-amber-400" />
+          ) : (
+            <Moon className="h-4 w-4 shrink-0 text-slate-600" />
+          )}
+          {!isCollapsed && <span>{resolvedTheme === "dark" ? "Light" : "Dark"}</span>}
+        </button>
+
         <Link
           href="/profile"
           className={cn(

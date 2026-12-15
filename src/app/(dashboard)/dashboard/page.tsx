@@ -25,6 +25,7 @@ import {
   Sun,
   ShieldCheck,
   HelpCircle,
+  QrCode,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -550,6 +551,114 @@ export default function DashboardPage() {
           </div>
         </div>
 
+        {/* Guided Care Setup Checklist (for new or incomplete profiles) */}
+        {(documents.length === 0 || medications.length === 0 || metrics.length === 0) && (
+          <div className="mb-5 rounded-3xl border border-emerald-200/90 bg-white/85 p-4 sm:p-5 shadow-md shadow-slate-300/25 backdrop-blur-2xl dark:border-emerald-500/20 dark:bg-[#0b1715]/85 dark:shadow-black/30">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  Care Setup Guide
+                </span>
+                <h3 className="mt-1.5 text-sm font-extrabold text-slate-900 dark:text-white">
+                  Complete your chronic care workspace in 4 quick steps
+                </h3>
+              </div>
+              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                {[
+                  Boolean(profile?.full_name),
+                  documents.length > 0,
+                  medications.length > 0,
+                  metrics.length > 0,
+                ].filter(Boolean).length}
+                /4 completed
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <Link
+                href="/profile"
+                className="flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 transition-all hover:border-emerald-400/50 dark:border-white/10 dark:bg-white/[0.04]"
+              >
+                <CheckCircle2
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    profile?.full_name ? "text-emerald-500" : "text-slate-300 dark:text-slate-600"
+                  )}
+                />
+                <div className="min-w-0">
+                  <span className="block text-xs font-bold text-slate-900 dark:text-white truncate">
+                    1. Health Profile &amp; QR
+                  </span>
+                  <span className="block text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    Ready for clinic sharing
+                  </span>
+                </div>
+              </Link>
+
+              <Link
+                href="/vault"
+                className="flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 transition-all hover:border-emerald-400/50 dark:border-white/10 dark:bg-white/[0.04]"
+              >
+                <CheckCircle2
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    documents.length > 0 ? "text-emerald-500" : "text-slate-300 dark:text-slate-600"
+                  )}
+                />
+                <div className="min-w-0">
+                  <span className="block text-xs font-bold text-slate-900 dark:text-white truncate">
+                    2. Upload Lab / Rx
+                  </span>
+                  <span className="block text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    {documents.length > 0 ? `${documents.length} record(s) indexed` : "Auto-OCR & AI citations"}
+                  </span>
+                </div>
+              </Link>
+
+              <Link
+                href="/medications"
+                className="flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 transition-all hover:border-emerald-400/50 dark:border-white/10 dark:bg-white/[0.04]"
+              >
+                <CheckCircle2
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    medications.length > 0 ? "text-emerald-500" : "text-slate-300 dark:text-slate-600"
+                  )}
+                />
+                <div className="min-w-0">
+                  <span className="block text-xs font-bold text-slate-900 dark:text-white truncate">
+                    3. Set Medications
+                  </span>
+                  <span className="block text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    {medications.length > 0 ? `${medications.length} active med(s)` : "1-tap dose reminders"}
+                  </span>
+                </div>
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => setShowVitalsModal(true)}
+                className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 text-left transition-all hover:border-emerald-400/50 dark:border-white/10 dark:bg-white/[0.04]"
+              >
+                <CheckCircle2
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    metrics.length > 0 ? "text-emerald-500" : "text-slate-300 dark:text-slate-600"
+                  )}
+                />
+                <div className="min-w-0">
+                  <span className="block text-xs font-bold text-slate-900 dark:text-white truncate">
+                    4. Log Today&apos;s Vitals
+                  </span>
+                  <span className="block text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    {metrics.length > 0 ? `${metrics.length} reading(s) logged` : "Glucose, BP & pulse"}
+                  </span>
+                </div>
+              </button>
+            </div>
+          </div>
+        )}
+
         {/* 4 Glassmorphism Vital Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
           {/* 1. Fasting Glucose */}
@@ -768,7 +877,7 @@ export default function DashboardPage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
           {/* 1. Log Vitals */}
           <button
             type="button"
@@ -841,13 +950,31 @@ export default function DashboardPage() {
               </span>
             </div>
           </Link>
+
+          {/* 5. Share QR with Doctor */}
+          <Link
+            href="/profile"
+            className="glass-card col-span-2 sm:col-span-1 p-3.5 sm:p-4 flex items-center gap-3 group transition-all hover:border-emerald-500/40"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-500/15 text-teal-600 dark:bg-teal-500/20 dark:text-teal-300 border border-teal-500/25 dark:border-teal-500/30 shadow-xs transition-transform group-hover:scale-105">
+              <QrCode className="h-5 w-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="block text-xs font-bold text-slate-900 dark:text-white truncate">
+                Share QR
+              </span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate block">
+                Doctor access ID
+              </span>
+            </div>
+          </Link>
         </div>
       </section>
 
       {/* SECTION 3: Today's Activity & Upcoming Care */}
       <section className="grid gap-4 lg:grid-cols-2">
         {/* Left: Today's Activity (Realtime Waveform & Condition Card) */}
-        <div className="glass-card relative overflow-hidden p-5 sm:p-6 bg-gradient-to-br from-emerald-50/70 via-white/80 to-slate-50/80 dark:from-emerald-950/40 dark:via-[#0d182b]/80 dark:to-[#09101f] border border-emerald-200/80 dark:border-emerald-500/20 shadow-xl">
+        <div className="glass-card relative overflow-hidden p-5 sm:p-6 bg-gradient-to-br from-emerald-50/80 via-white/85 to-slate-50/80 dark:from-emerald-950/35 dark:via-[#0b1715]/90 dark:to-[#04100d] border border-emerald-200/80 dark:border-emerald-500/20 shadow-xl">
           <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-10 left-10 h-36 w-36 rounded-full bg-teal-500/10 blur-3xl" />
 
@@ -1132,7 +1259,7 @@ export default function DashboardPage() {
                     max="450"
                     value={glucoseInput}
                     onChange={(e) => setGlucoseInput(e.target.value)}
-                    className="flex-1 h-11 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#070d18] px-3.5 text-sm font-bold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                    className="flex-1 h-11 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0b1715] px-3.5 text-sm font-bold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                   />
                   <span className="text-xs font-bold text-slate-500 dark:text-slate-400">mg/dL</span>
                 </div>
@@ -1154,7 +1281,7 @@ export default function DashboardPage() {
                       max="240"
                       value={sysInput}
                       onChange={(e) => setSysInput(e.target.value)}
-                      className="w-full h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#070d18] px-3 text-xs font-bold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                      className="w-full h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0b1715] px-3 text-xs font-bold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -1166,7 +1293,7 @@ export default function DashboardPage() {
                       max="140"
                       value={diaInput}
                       onChange={(e) => setDiaInput(e.target.value)}
-                      className="w-full h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#070d18] px-3 text-xs font-bold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                      className="w-full h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0b1715] px-3 text-xs font-bold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -1178,7 +1305,7 @@ export default function DashboardPage() {
                       max="200"
                       value={hrInput}
                       onChange={(e) => setHrInput(e.target.value)}
-                      className="w-full h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#070d18] px-3 text-xs font-bold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                      className="w-full h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0b1715] px-3 text-xs font-bold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
                 </div>

@@ -136,19 +136,17 @@ export function MobileNavDrawer({ isOpen, onClose }: MobileNavDrawerProps) {
       />
 
       {/* Left Sidebar Drawer */}
-      <div className="relative z-10 h-full w-[285px] max-w-[85vw] flex flex-col bg-white/95 dark:bg-[#070d18]/95 backdrop-blur-xl border-r border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden animate-in slide-in-from-left duration-250">
+      <div className="relative z-10 h-full w-[285px] max-w-[85vw] flex flex-col bg-white/95 dark:bg-[#0b1715]/95 backdrop-blur-2xl border-r border-slate-200 dark:border-white/10 shadow-2xl overflow-hidden animate-in slide-in-from-left duration-250">
         {/* Compact Clean Header */}
-        <div className="h-16 flex items-center justify-between px-4 border-b border-slate-100 dark:border-white/10 bg-gradient-to-r from-emerald-50/50 to-white dark:from-emerald-950/20 dark:to-[#070d18]/50">
+        <div className="h-16 flex items-center justify-between px-4 border-b border-slate-100 dark:border-white/10 bg-gradient-to-r from-emerald-50/50 to-white dark:from-emerald-950/25 dark:to-[#0b1715]/60">
           <div className="flex items-center gap-2.5">
-            <div className="relative flex h-9 w-11 shrink-0 items-center justify-center rounded-xl overflow-hidden shadow-xs bg-white border border-slate-200/80 p-0.5">
-              <Image
-                src="/brand-logo.png"
-                alt="ChronicAI Logo"
-                width={42}
-                height={28}
-                className="object-contain w-full h-full scale-110"
-              />
-            </div>
+            <Image
+              src="/brand-logo.png"
+              alt="ChronicAI Logo"
+              width={36}
+              height={36}
+              className="h-9 w-9 shrink-0 object-contain"
+            />
             <div>
               <span className="block text-sm font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">
                 ChronicAI
@@ -249,7 +247,7 @@ export function MobileNavDrawer({ isOpen, onClose }: MobileNavDrawerProps) {
         </div>
 
         {/* Compact Profile Footer */}
-        <div className="border-t border-slate-100 dark:border-white/10 p-2.5 bg-slate-50/50 dark:bg-[#070d18]/50">
+        <div className="border-t border-slate-100 dark:border-white/10 p-2.5 bg-slate-50/50 dark:bg-[#0b1715]/60">
           <Link
             href="/profile"
             onClick={onClose}
