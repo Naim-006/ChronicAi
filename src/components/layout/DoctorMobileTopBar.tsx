@@ -3,13 +3,13 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeftRight, CheckCircle2, LogOut, Settings, User } from "lucide-react";
+import { CheckCircle2, LogOut, Moon, ShieldCheck, Sun } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
-import { useLanguage } from "@/context/LanguageContext";
+import { useTheme } from "@/context/ThemeContext";
 
 export function DoctorMobileTopBar() {
   const { user, profile, doctorProfile, isDoctor, signOut } = useAuth();
-  const { t } = useLanguage();
+  const { resolvedTheme, toggleTheme } = useTheme();
   const [isMenuOpen, setIsMenuOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
 
@@ -72,8 +72,21 @@ export function DoctorMobileTopBar() {
         </div>
       </Link>
 
-      {/* Profile */}
+      {/* Theme Toggle & Profile */}
       <div className="flex items-center gap-2">
+        <button
+          type="button"
+          onClick={toggleTheme}
+          aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+          className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200/80 bg-white text-slate-600 transition-colors hover:bg-slate-100 dark:border-white/10 dark:bg-white/[0.06] dark:text-slate-300 dark:hover:bg-white/10"
+        >
+          {resolvedTheme === "dark" ? (
+            <Sun className="h-4 w-4 text-amber-400" />
+          ) : (
+            <Moon className="h-4 w-4" />
+          )}
+        </button>
+
         {/* Profile Dropdown */}
         <div className="relative" ref={menuRef}>
           <button
@@ -105,12 +118,12 @@ export function DoctorMobileTopBar() {
 
               <div className="py-1">
                 <Link
-                  href="/settings"
+                  href="/doctor/profile"
                   onClick={() => setIsMenuOpen(false)}
                   className="flex items-center gap-2.5 px-3 py-2 text-xs font-medium text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/[0.06] rounded-xl transition-colors"
                 >
-                  <Settings className="h-4 w-4 text-slate-400" />
-                  <span>Account Settings</span>
+                  <ShieldCheck className="h-4 w-4 text-emerald-500" />
+                  <span>Profile &amp; BMDC</span>
                 </Link>
               </div>
 

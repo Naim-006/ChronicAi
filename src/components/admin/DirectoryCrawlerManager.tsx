@@ -1,32 +1,81 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Globe, Loader2, RefreshCw, Search, ShieldCheck, Stethoscope } from "lucide-react";
+import { useCallback, useEffect, useState } from "react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Globe,
+  Loader2,
+  Pencil,
+  RefreshCw,
+  Search,
+  ShieldCheck,
+  Stethoscope,
+  Trash2,
+  X,
+} from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 
+interface AdminDirectoryDoctor {
+  id: string;
+  source_url: string;
+  name: string;
+  alternate_name: string | null;
+  specialty: string;
+  city: string | null;
+  primary_hospital: string | null;
+  address: string | null;
+  phone: string | null;
+  fee: string | null;
+  bmdc_number: string | null;
+}
+
 export function DirectoryCrawlerManager() {
+  const [doctors, setDoctors] = useState<AdminDirectoryDoctor[]>([]);
   const [totalInDirectory, setTotalInDirectory] = useState<number | null>(null);
   const [sourceType, setSourceType] = useState<string>("");
+  const [loadingList, setLoadingList] = useState(true);
+  const [q, setQ] = useState("");
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+
   const [syncing, setSyncing] = useState(false);
   const [syncProgress, setSyncProgress] = useState<string | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [customUrl, setCustomUrl] = useState("");
 
-  const loadCount = async () => {
+  const [editingDoc, setEditingDoc] = useState<AdminDirectoryDoctor | null>(null);
+  const [savingEdit, setSavingEdit] = useState(false);
+  const [editError, setEditError] = useState<string | null>(null);
+
+  const loadDirectory = useCallback(async () => {
+    setLoadingList(true);
     try {
-      const res = await fetch("/api/directory/doctors?limit=1");
+      const params = new URLSearchParams();
+      if (q.trim()) params.set("q", q.trim());
+      params.set("page", String(page));
+      params.set("limit", "10");
+
+      const res = await fetch(`/api/directory/doctors?${params.toString()}`);
       const data = await res.json();
       if (res.ok) {
+        setDoctors(data.doctors || []);
         setTotalInDirectory(data.total ?? 0);
+        setTotalPages(data.totalPages || 1);
         setSourceType(data.source || "");
       }
-    } catch {}
-  };
+    } catch {
+      // ignore
+    } finally {
+      setLoadingList(false);
+    }
+  }, [q, page]);
 
   useEffect(() => {
-    loadCount();
-  }, []);
+    const t = setTimeout(loadDirectory, 200);
+    return () => clearTimeout(t);
+  }, [loadDirectory]);
 
   const handleSync = async (onlyNew: boolean) => {
     setSyncing(true);
@@ -82,7 +131,7 @@ export function DirectoryCrawlerManager() {
           break;
         }
       }
-      await loadCount();
+      await loadDirectory();
     } catch {
       setSyncMessage("Could not sync directory.");
     } finally {
@@ -113,7 +162,7 @@ export function DirectoryCrawlerManager() {
           `Scraped ${data.scraped} profile(s) from URL: ${data.inserted} added, ${data.updated} updated, ${data.unchanged} unchanged.`
         );
         setCustomUrl("");
-        await loadCount();
+        await loadDirectory();
       }
     } catch {
       setSyncMessage("Could not scrape that URL.");
@@ -123,8 +172,43 @@ export function DirectoryCrawlerManager() {
     }
   };
 
+  const handleSaveEdit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!editingDoc) return;
+    setSavingEdit(true);
+    setEditError(null);
+    try {
+      const res = await fetch(`/api/admin/directory/${editingDoc.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(editingDoc),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setEditError(data?.error || "Failed to update doctor");
+        return;
+      }
+      setEditingDoc(null);
+      await loadDirectory();
+    } catch {
+      setEditError("Failed to update doctor.");
+    } finally {
+      setSavingEdit(false);
+    }
+  };
+
+  const handleDeleteDoctor = async (doc: AdminDirectoryDoctor) => {
+    if (!confirm(`Remove ${doc.name} from directory?`)) return;
+    try {
+      const res = await fetch(`/api/admin/directory/${doc.id}`, { method: "DELETE" });
+      if (res.ok) {
+        await loadDirectory();
+      }
+    } catch {}
+  };
+
   return (
-    <section className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-white/10 dark:bg-slate-900/70 space-y-4">
+    <section className="rounded-3xl border border-slate-200/80 bg-white p-6 shadow-xs dark:border-white/10 dark:bg-slate-900/70 space-y-5">
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div className="flex items-start gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
@@ -143,7 +227,7 @@ export function DirectoryCrawlerManager() {
               )}
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
-              Crawl new doctors from bddoctorsdirectory.com or any public medical directory URL and save changes to Supabase.
+              Crawl new doctors from bddoctorsdirectory.com or any public URL, and edit or remove directory entries.
             </p>
           </div>
         </div>
@@ -215,6 +299,278 @@ export function DirectoryCrawlerManager() {
         <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
           {syncMessage}
         </p>
+      )}
+
+      {/* Directory List & Edit */}
+      <div className="space-y-3 border-t border-slate-100 pt-4 dark:border-white/[0.06]">
+        <div className="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+          <h3 className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+            Directory List ({totalInDirectory ?? 0})
+          </h3>
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+            <Input
+              type="search"
+              placeholder="Search name, city, specialty..."
+              value={q}
+              onChange={(e) => {
+                setQ(e.target.value);
+                setPage(1);
+              }}
+              className="h-9 pl-8 text-xs"
+            />
+          </div>
+        </div>
+
+        <div className="overflow-x-auto rounded-2xl border border-slate-200/80 dark:border-white/10">
+          <table className="w-full text-left text-xs">
+            <thead className="border-b border-slate-200/80 bg-slate-50/70 text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:border-white/10 dark:bg-slate-950/40 dark:text-slate-400">
+              <tr>
+                <th className="px-3.5 py-2.5">Doctor</th>
+                <th className="px-3.5 py-2.5">Specialty</th>
+                <th className="px-3.5 py-2.5">City</th>
+                <th className="px-3.5 py-2.5">Hospital</th>
+                <th className="px-3.5 py-2.5">Fee / BMDC</th>
+                <th className="px-3.5 py-2.5 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 dark:divide-white/[0.05]">
+              {loadingList ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-6 text-center text-slate-400">
+                    Loading directory…
+                  </td>
+                </tr>
+              ) : doctors.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-6 text-center text-slate-400">
+                    No directory doctors found.
+                  </td>
+                </tr>
+              ) : (
+                doctors.map((doc) => (
+                  <tr
+                    key={doc.id || doc.source_url}
+                    className="hover:bg-slate-50/70 dark:hover:bg-white/[0.02]"
+                  >
+                    <td className="px-3.5 py-2.5 font-bold text-slate-900 dark:text-white">
+                      {doc.name}
+                    </td>
+                    <td className="px-3.5 py-2.5 text-emerald-700 dark:text-emerald-300">
+                      {doc.specialty}
+                    </td>
+                    <td className="px-3.5 py-2.5 text-slate-600 dark:text-slate-300">
+                      {doc.city || "—"}
+                    </td>
+                    <td className="max-w-[180px] truncate px-3.5 py-2.5 text-slate-500 dark:text-slate-400">
+                      {doc.primary_hospital || "—"}
+                    </td>
+                    <td className="px-3.5 py-2.5 text-slate-500 dark:text-slate-400">
+                      {[doc.fee, doc.bmdc_number ? `BMDC ${doc.bmdc_number}` : null]
+                        .filter(Boolean)
+                        .join(" · ") || "—"}
+                    </td>
+                    <td className="px-3.5 py-2.5 text-right">
+                      <div className="inline-flex items-center gap-1.5">
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={sourceType !== "supabase"}
+                          onClick={() => {
+                            setEditError(null);
+                            setEditingDoc({ ...doc });
+                          }}
+                          className="h-7 cursor-pointer rounded-lg px-2 text-[11px]"
+                          title={
+                            sourceType !== "supabase"
+                              ? "Click Sync New Doctors first to store in Supabase"
+                              : "Edit doctor"
+                          }
+                        >
+                          <Pencil className="mr-1 h-3 w-3" />
+                          Edit
+                        </Button>
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="outline"
+                          disabled={sourceType !== "supabase"}
+                          onClick={() => handleDeleteDoctor(doc)}
+                          className="h-7 cursor-pointer rounded-lg px-2 text-[11px] text-rose-600 hover:text-rose-700"
+                        >
+                          <Trash2 className="h-3 w-3" />
+                        </Button>
+                      </div>
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+
+        {totalPages > 1 && (
+          <div className="flex items-center justify-between text-xs text-slate-500">
+            <span>
+              Page {page} of {totalPages}
+            </span>
+            <div className="flex items-center gap-1.5">
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={page <= 1}
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                className="h-7 rounded-lg px-2 text-xs"
+              >
+                <ChevronLeft className="h-3.5 w-3.5" />
+                Prev
+              </Button>
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                disabled={page >= totalPages}
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                className="h-7 rounded-lg px-2 text-xs"
+              >
+                Next
+                <ChevronRight className="h-3.5 w-3.5" />
+              </Button>
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* Edit Doctor Modal */}
+      {editingDoc && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+          onClick={() => setEditingDoc(null)}
+        >
+          <div
+            className="w-full max-w-lg rounded-3xl border border-slate-200 bg-white p-6 shadow-2xl dark:border-white/10 dark:bg-slate-900 space-y-4"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-slate-100 pb-3 dark:border-white/10">
+              <h3 className="text-sm font-bold text-slate-900 dark:text-white">
+                Edit Directory Doctor
+              </h3>
+              <button
+                type="button"
+                onClick={() => setEditingDoc(null)}
+                className="cursor-pointer rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleSaveEdit} className="space-y-3 text-xs">
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-600 dark:text-slate-300">Name *</label>
+                  <Input
+                    required
+                    value={editingDoc.name}
+                    onChange={(e) => setEditingDoc({ ...editingDoc, name: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-600 dark:text-slate-300">
+                    Specialty *
+                  </label>
+                  <Input
+                    required
+                    value={editingDoc.specialty}
+                    onChange={(e) => setEditingDoc({ ...editingDoc, specialty: e.target.value })}
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-2">
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-600 dark:text-slate-300">City</label>
+                  <Input
+                    value={editingDoc.city || ""}
+                    onChange={(e) => setEditingDoc({ ...editingDoc, city: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-600 dark:text-slate-300">
+                    Primary Hospital
+                  </label>
+                  <Input
+                    value={editingDoc.primary_hospital || ""}
+                    onChange={(e) =>
+                      setEditingDoc({ ...editingDoc, primary_hospital: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="grid gap-3 sm:grid-cols-3">
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-600 dark:text-slate-300">Phone</label>
+                  <Input
+                    value={editingDoc.phone || ""}
+                    onChange={(e) => setEditingDoc({ ...editingDoc, phone: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-600 dark:text-slate-300">Fee</label>
+                  <Input
+                    value={editingDoc.fee || ""}
+                    onChange={(e) => setEditingDoc({ ...editingDoc, fee: e.target.value })}
+                  />
+                </div>
+                <div className="space-y-1">
+                  <label className="font-semibold text-slate-600 dark:text-slate-300">
+                    BMDC No.
+                  </label>
+                  <Input
+                    value={editingDoc.bmdc_number || ""}
+                    onChange={(e) =>
+                      setEditingDoc({ ...editingDoc, bmdc_number: e.target.value })
+                    }
+                  />
+                </div>
+              </div>
+
+              <div className="space-y-1">
+                <label className="font-semibold text-slate-600 dark:text-slate-300">Address</label>
+                <Input
+                  value={editingDoc.address || ""}
+                  onChange={(e) => setEditingDoc({ ...editingDoc, address: e.target.value })}
+                />
+              </div>
+
+              {editError && (
+                <p className="rounded-xl border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700 dark:border-rose-900/50 dark:bg-rose-950/40 dark:text-rose-300">
+                  {editError}
+                </p>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setEditingDoc(null)}
+                  className="rounded-xl text-xs"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  disabled={savingEdit}
+                  className="cursor-pointer rounded-xl bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700"
+                >
+                  {savingEdit ? "Saving…" : "Save Changes"}
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
     </section>
   );

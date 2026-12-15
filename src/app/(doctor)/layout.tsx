@@ -137,18 +137,18 @@ export default function DoctorPortalLayout({
           <div className="absolute left-1/3 bottom-0 h-96 w-96 rounded-full bg-cyan-500/10 dark:bg-cyan-500/12 blur-[120px]" />
         </div>
 
-        <div className="relative z-10 flex w-full">
-          <div className="print:hidden">
+        <div className="relative z-10 flex w-full lg:h-screen lg:overflow-hidden">
+          <div className="hidden lg:block lg:shrink-0 print:hidden">
             <DoctorNavRail />
           </div>
 
-          <div className="flex min-w-0 flex-1 max-w-full overflow-x-hidden flex-col print:p-0 print:m-0">
+          <div className="flex min-w-0 flex-1 max-w-full flex-col overflow-x-hidden lg:h-screen lg:overflow-hidden print:p-0 print:m-0">
             <div className="print:hidden">
               <DoctorMobileTopBar />
             </div>
 
-            <main className="w-full flex-1 page-transition print:p-0 print:m-0 print:max-w-none px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-28 sm:pb-24 lg:pb-10">
-              {children}
+            <main className="w-full flex-1 overflow-y-auto page-transition print:p-0 print:m-0 print:max-w-none px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 lg:pb-10">
+              <div className="mx-auto w-full max-w-6xl">{children}</div>
             </main>
 
             <div className="print:hidden">
