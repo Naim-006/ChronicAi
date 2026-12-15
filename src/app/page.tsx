@@ -115,58 +115,58 @@ const steps = [
 
 const futureHighlights = [
   {
-    icon: Cpu,
-    tag: "Native AI Model",
-    badge: "In Active R&D",
-    badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
-    title: "Dedicated Personal Health AI Advisor",
-    description:
-      "We are training native, proprietary AI models specialized in clinical reasoning. Rather than generic answers, you get a 24/7 personal health advisor that deeply understands your lifelong biology, detects subtle biomarker shifts, and warns you before emergencies.",
-  },
-  {
-    icon: ScanLine,
-    tag: "Drop & Auto-Manage",
-    badge: "Smart Vision OCR",
-    badgeColor: "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30",
-    title: "Drop & Forget Medical Records",
-    description:
-      "Simply snap a photo of any handwritten prescription or drop a lab PDF — boom: our smart system instantly parses it, extracts numbers, programs daily medication reminders, tracks chronic risk, and schedules follow-up doctor appointments.",
-  },
-  {
     icon: KeyRound,
     tag: "MCP & RAG Engine",
     badge: "Live Architecture",
-    badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30",
+    badgeColor: "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 border-emerald-500/30",
     title: "MCP Server & Grounded RAG Pipeline",
     description:
       "Powered by Model Context Protocol (MCP) server tooling and Supabase pgvector RAG. Clinical queries retrieve exact patient chunks, structured vitals, and verified guidelines before generating any response.",
   },
   {
-    icon: Smartphone,
-    tag: "Mobile Ecosystem",
-    badge: "iOS & Android",
-    badgeColor: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30",
-    title: "Native Cross-Platform Apps",
+    icon: ScanLine,
+    tag: "Multimodal OCR",
+    badge: "Bilingual Vision",
+    badgeColor: "bg-teal-500/15 text-teal-700 dark:text-teal-300 border-teal-500/30",
+    title: "Instant Prescription & Lab Parsing",
     description:
-      "High-performance native mobile companion apps featuring biometric FaceID login, real-time background sensor sync with Apple Health and Google Health Connect, and push alerts that ensure you never miss medicine times.",
+      "Snap a photo of handwritten Bengali/English prescriptions or upload lab PDFs. Multimodal AI extracts dosages, biomarkers, and dates directly into your longitudinal health timeline.",
+  },
+  {
+    icon: Cpu,
+    tag: "Three-Portal System",
+    badge: "Role-Isolated",
+    badgeColor: "bg-blue-500/15 text-blue-700 dark:text-blue-300 border-blue-500/30",
+    title: "Patient, Doctor & Admin Portals",
+    description:
+      "Dedicated, strictly isolated workspaces: patients manage their health vault and QR consent; BMDC-verified doctors view pre-visit briefs; admins oversee verification, legal docs, and the specialist directory.",
+  },
+  {
+    icon: Smartphone,
+    tag: "Mobile-First UX",
+    badge: "Responsive PWA",
+    badgeColor: "bg-indigo-500/15 text-indigo-700 dark:text-indigo-300 border-indigo-500/30",
+    title: "2-Mode QR & Instant Check-In",
+    description:
+      "Choose between Approval-Required QR codes or Instant-Access QR codes for rapid clinic check-ins. Rotating your QR code immediately revokes all prior doctor access grants.",
   },
   {
     icon: Lock,
-    tag: "Server Encryption",
-    badge: "Zero-Knowledge",
+    tag: "Zero-Trust Security",
+    badge: "RLS + Encryption",
     badgeColor: "bg-amber-500/15 text-amber-700 dark:text-amber-300 border-amber-500/30",
-    title: "Encrypted Cloud & Vault Security",
+    title: "Row-Level Isolated Health Vault",
     description:
-      "All medical documents, extracted metrics, and vector embeddings are fortified with military-grade server encryption at rest and in transit. Strict patient isolation ensures nobody can view unencrypted data without your direct authorization.",
+      "All medical documents, extracted metrics, and vector embeddings are protected by Supabase Row-Level Security and strict role isolation across every API and route.",
   },
   {
     icon: Sparkles,
-    tag: "Smart Longevity",
-    badge: "The Next Era",
+    tag: "Specialist Network",
+    badge: "Live Directory",
     badgeColor: "bg-purple-500/15 text-purple-700 dark:text-purple-300 border-purple-500/30",
-    title: "A New Age of Smart Healthcare",
+    title: "Searchable Specialist Directory",
     description:
-      "Moving beyond reactive sick-care into proactive longevity. Continuous predictive algorithms analyze decades of longitudinal records to help you take action years before symptoms appear.",
+      "Discover verified doctors across Bangladesh by city, specialty, or hospital, inspect chamber fees and locations, and schedule appointments in one seamless flow.",
   },
 ];
 
@@ -283,7 +283,7 @@ export default function LandingPage() {
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative min-h-screen overflow-x-hidden bg-slate-50 text-slate-900 transition-colors duration-300 dark:bg-[#04100d] dark:text-white">
+      <div className="relative min-h-screen overflow-x-hidden bg-gradient-to-br from-slate-50 via-emerald-50/40 to-teal-50/30 text-slate-900 transition-colors duration-300 dark:bg-none dark:bg-[#04100d] dark:text-white">
         <AuthCustomCursor roleMode="doctor" />
 
         {/* 1. Sticky Glass Navbar */}
@@ -323,10 +323,7 @@ export default function LandingPage() {
                 href="#vision"
                 className="flex items-center gap-1.5 transition-colors hover:text-emerald-600 dark:hover:text-emerald-300"
               >
-                Future Vision
-                <span className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0.5 text-[9px] font-bold uppercase text-emerald-700 dark:border-emerald-400/35 dark:bg-emerald-400/15 dark:text-emerald-300">
-                  Next
-                </span>
+                Platform
               </a>
               <a href="#safety" className="transition-colors hover:text-emerald-600 dark:hover:text-emerald-300">
                 Safety
@@ -625,27 +622,26 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Future Vision Section */}
+        {/* Platform Architecture Section */}
         <section id="vision" className="relative mx-auto max-w-6xl px-4 py-16 sm:px-6 sm:py-24">
           <motion.div {...fadeUp} className="mx-auto max-w-3xl text-center">
-            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/15 px-3.5 py-1 text-xs font-bold text-emerald-300">
+            <div className="inline-flex items-center gap-2 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-1 text-xs font-bold text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
               <span className="relative flex h-2 w-2">
                 <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
                 <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
               </span>
-              <span>Current MVP v1.0 · The Vision Beyond</span>
+              <span>Production Clinical Platform · Multi-Portal Architecture</span>
             </div>
 
             <h2 className="mt-4 font-display text-2xl font-black tracking-tight text-slate-900 dark:text-white sm:text-4xl lg:text-5xl">
-              This MVP is just day one.{" "}
-              <span className="bg-gradient-to-r from-emerald-400 via-teal-300 to-emerald-400 bg-clip-text text-transparent">
-                We are building something much bigger.
+              Built for real-world{" "}
+              <span className="bg-gradient-to-r from-emerald-600 via-teal-500 to-emerald-500 bg-clip-text text-transparent dark:from-emerald-400 dark:via-teal-300 dark:to-emerald-400">
+                chronic care &amp; clinical trust.
               </span>
             </h2>
             <p className="mt-4 text-xs leading-relaxed text-slate-600 dark:text-white/65 sm:text-base">
-              ChronicAI currently proves what is possible with unified medical vaults and
-              grounded record retrieval. We are actively engineering a complete personal
-              health intelligence ecosystem.
+              ChronicAI unites a patient-owned medical vault, grounded pgvector RAG &amp; MCP server
+              tooling, a verified specialist directory, and a BMDC-verified doctor portal.
             </p>
           </motion.div>
 

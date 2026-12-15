@@ -162,12 +162,12 @@ export default function SignupPage() {
           <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-full bg-emerald-500/20 text-emerald-300">
             <CheckCircle2 className="h-6 w-6" />
           </span>
-          <h2 className="font-display text-xl font-extrabold text-white">
+          <h2 className="font-display text-xl font-extrabold text-slate-900 dark:text-white">
             Check your email
           </h2>
-          <p className="mt-2 max-w-xs text-xs leading-relaxed text-white/75">
+          <p className="mt-2 max-w-xs text-xs leading-relaxed text-slate-700 dark:text-white/75">
             We sent a confirmation link to{" "}
-            <span className="font-semibold text-white">{email}</span>. Click it to
+            <span className="font-semibold text-slate-900 dark:text-white">{email}</span>. Click it to
             activate your {isDoctor ? "doctor" : "patient"} account, then sign in.
           </p>
           {isDoctor && (
@@ -178,7 +178,7 @@ export default function SignupPage() {
           )}
           <Button
             variant="outline"
-            className="mt-5 rounded-xl border-white/15 bg-white/[0.06] text-xs text-white hover:bg-white/[0.12]"
+            className="mt-5 rounded-xl border-slate-200 dark:border-white/15 bg-slate-50/70 dark:bg-white/[0.06] text-xs text-slate-900 dark:text-white hover:bg-white/[0.12]"
             asChild
           >
             <Link href="/login">Back to sign in</Link>
@@ -206,11 +206,11 @@ export default function SignupPage() {
           className="mt-6 space-y-[6px] text-center"
         >
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <h2 className="font-display text-xl font-extrabold tracking-tight text-white">
+            <h2 className="font-display text-xl font-extrabold tracking-tight text-slate-900 dark:text-white">
               {isDoctor ? "Create doctor account" : "Create your account"}
             </h2>
           </div>
-          <p className="text-xs text-white/75">
+          <p className="text-xs text-slate-700 dark:text-white/75">
             {isDoctor
               ? "Use your name as registered with BMDC."
               : "Keep your health records in one place."}
@@ -229,7 +229,7 @@ export default function SignupPage() {
 
             <div className="my-4 flex items-center gap-3">
               <div className="h-px flex-1 bg-white/15" />
-              <span className="text-[11px] font-medium text-white/60">
+              <span className="text-[11px] font-medium text-slate-500 dark:text-white/60">
                 or use email
               </span>
               <div className="h-px flex-1 bg-white/15" />
@@ -239,11 +239,11 @@ export default function SignupPage() {
 
         <form onSubmit={handleSubmit} className="space-y-[14px]">
           <div className="space-y-1">
-            <label htmlFor="fullName" className="text-xs font-semibold text-white/75">
+            <label htmlFor="fullName" className="text-xs font-semibold text-slate-700 dark:text-white/75">
               {isDoctor ? "Full name (as on BMDC)" : "Full name"}
             </label>
             <div className="relative">
-              <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
+              <User className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-white/45" />
               <Input
                 id="fullName"
                 type="text"
@@ -252,17 +252,17 @@ export default function SignupPage() {
                 value={fullName}
                 onChange={(e) => setFullName(e.target.value)}
                 required
-                className="h-9 rounded-xl border-white/15 bg-white/[0.06] pl-10 text-xs text-white placeholder:text-white/35 focus-visible:border-emerald-400/60"
+                className="h-9 rounded-xl border-slate-200 dark:border-white/15 bg-slate-50/70 dark:bg-white/[0.06] pl-10 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:text-white/35 focus-visible:border-emerald-400/60"
               />
             </div>
           </div>
 
           <div className="space-y-1">
-            <label htmlFor="email" className="text-xs font-semibold text-white/75">
+            <label htmlFor="email" className="text-xs font-semibold text-slate-700 dark:text-white/75">
               Email
             </label>
             <div className="relative">
-              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/45" />
+              <Mail className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400 dark:text-white/45" />
               <Input
                 id="email"
                 type="email"
@@ -271,18 +271,18 @@ export default function SignupPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="h-9 rounded-xl border-white/15 bg-white/[0.06] pl-10 text-xs text-white placeholder:text-white/35 focus-visible:border-emerald-400/60"
+                className="h-9 rounded-xl border-slate-200 dark:border-white/15 bg-slate-50/70 dark:bg-white/[0.06] pl-10 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:text-white/35 focus-visible:border-emerald-400/60"
               />
             </div>
           </div>
 
           <div className="grid gap-[14px] sm:grid-cols-2">
             <div className="space-y-1">
-              <label htmlFor="password" className="text-xs font-semibold text-white/75">
+              <label htmlFor="password" className="text-xs font-semibold text-slate-700 dark:text-white/75">
                 Password
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/45" />
+                <Lock className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-white/45" />
                 <Input
                   id="password"
                   type={showPassword ? "text" : "password"}
@@ -292,12 +292,12 @@ export default function SignupPage() {
                   onChange={(e) => setPassword(e.target.value)}
                   required
                   minLength={8}
-                  className="h-9 rounded-xl border-white/15 bg-white/[0.06] pl-9 pr-9 text-xs text-white placeholder:text-white/35 focus-visible:border-emerald-400/60"
+                  className="h-9 rounded-xl border-slate-200 dark:border-white/15 bg-slate-50/70 dark:bg-white/[0.06] pl-9 pr-9 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:text-white/35 focus-visible:border-emerald-400/60"
                 />
                 <button
                   type="button"
                   onClick={() => setShowPassword((v) => !v)}
-                  className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-white/45 transition-colors hover:text-white"
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 cursor-pointer text-slate-400 dark:text-white/45 transition-colors hover:text-slate-900 dark:text-white"
                   aria-label={showPassword ? "Hide password" : "Show password"}
                 >
                   {showPassword ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
@@ -306,11 +306,11 @@ export default function SignupPage() {
             </div>
 
             <div className="space-y-1">
-              <label htmlFor="confirmPassword" className="text-xs font-semibold text-white/75">
+              <label htmlFor="confirmPassword" className="text-xs font-semibold text-slate-700 dark:text-white/75">
                 Confirm
               </label>
               <div className="relative">
-                <Lock className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-white/45" />
+                <Lock className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400 dark:text-white/45" />
                 <Input
                   id="confirmPassword"
                   type={showPassword ? "text" : "password"}
@@ -320,7 +320,7 @@ export default function SignupPage() {
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   required
                   minLength={8}
-                  className="h-9 rounded-xl border-white/15 bg-white/[0.06] pl-9 text-xs text-white placeholder:text-white/35 focus-visible:border-emerald-400/60"
+                  className="h-9 rounded-xl border-slate-200 dark:border-white/15 bg-slate-50/70 dark:bg-white/[0.06] pl-9 text-xs text-slate-900 dark:text-white placeholder:text-slate-400 dark:text-white/35 focus-visible:border-emerald-400/60"
                 />
               </div>
             </div>
@@ -348,7 +348,7 @@ export default function SignupPage() {
         </form>
 
         <div className="mt-5 space-y-3 text-center">
-          <p className="text-xs text-white/75">
+          <p className="text-xs text-slate-700 dark:text-white/75">
             Already have an account?{" "}
             <Link
               href={isDoctor ? "/login?redirectTo=%2Fdoctor%2Fdashboard" : "/login"}

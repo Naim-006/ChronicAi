@@ -12,20 +12,20 @@ interface ThemeContextType {
 }
 
 const ThemeContext = createContext<ThemeContextType>({
-  theme: "dark",
-  resolvedTheme: "dark",
+  theme: "light",
+  resolvedTheme: "light",
   setTheme: () => {},
   toggleTheme: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
-  const [theme, setThemeState] = useState<Theme>("dark");
-  const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("dark");
+  const [theme, setThemeState] = useState<Theme>("light");
+  const [resolvedTheme, setResolvedTheme] = useState<"light" | "dark">("light");
 
   useEffect(() => {
-    // Read saved theme from localStorage, defaulting to dark mode
+    // Read saved theme from localStorage, defaulting to light mode
     const saved = localStorage.getItem("chronicai_theme") as Theme | null;
-    const initialTheme: Theme = saved && ["light", "dark", "system"].includes(saved) ? saved : "dark";
+    const initialTheme: Theme = saved && ["light", "dark", "system"].includes(saved) ? saved : "light";
     setThemeState(initialTheme);
   }, []);
 

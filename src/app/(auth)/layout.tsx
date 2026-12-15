@@ -1,294 +1,103 @@
 "use client";
 
+import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { usePathname } from "next/navigation";
-import { AnimatePresence, motion, MotionConfig, useReducedMotion } from "framer-motion";
-import {
-  Activity,
-  ArrowLeft,
-  BadgeCheck,
-  Bot,
-  FileLock2,
-  Pill,
-} from "lucide-react";
-import { AuthSceneProvider, useAuthScene } from "@/components/auth/AuthSceneContext";
-import { DnaOrbScene } from "@/components/auth/DnaOrbScene";
-import { AuthCustomCursor } from "@/components/auth/AuthCustomCursor";
-
-const highlights = [
-  {
-    icon: FileLock2,
-    title: "Your records, organized",
-    text: "Prescriptions, lab reports and scans in one place.",
-  },
-  {
-    icon: Bot,
-    title: "Ask about your reports",
-    text: "Answers show which document they came from.",
-  },
-  {
-    icon: Activity,
-    title: "See changes over time",
-    text: "Track sugar, blood pressure and other readings.",
-  },
-];
-
-function Sparkline() {
-  return (
-    <svg viewBox="0 0 88 26" className="mt-2 h-6 w-full" fill="none" aria-hidden="true">
-      <path
-        d="M1 19 L14 16 L26 18 L38 11 L50 13 L62 7 L74 9 L87 3"
-        stroke="url(#spark)"
-        strokeWidth="2"
-        strokeLinecap="round"
-        strokeLinejoin="round"
-      />
-      <defs>
-        <linearGradient id="spark" x1="0" y1="0" x2="88" y2="0" gradientUnits="userSpaceOnUse">
-          <stop stopColor="#34d399" />
-          <stop offset="1" stopColor="#5eead4" />
-        </linearGradient>
-      </defs>
-    </svg>
-  );
-}
-
-function AuthShell({ children }: { children: React.ReactNode }) {
-  const pathname = usePathname();
-  const { isCardEngaged, roleMode, pulseKey } = useAuthScene();
-  const reducedMotion = useReducedMotion();
-
-  return (
-    <MotionConfig reducedMotion="user">
-      <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-[#04100d] text-white">
-        <AuthCustomCursor roleMode={roleMode} />
-        {/* Ambient cosmic clinical background */}
-        <div className="pointer-events-none fixed inset-0 overflow-hidden">
-          <div className="animate-blob absolute -left-24 -top-24 h-96 w-96 rounded-full bg-emerald-500/20 blur-[120px]" />
-          <div className="animate-blob-slow absolute right-1/4 top-1/3 h-96 w-96 rounded-full bg-teal-400/12 blur-[130px]" />
-          <div className="animate-blob absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-cyan-500/12 blur-[120px]" />
-          <div className="dot-grid-light absolute inset-0 opacity-30 [mask-image:radial-gradient(ellipse_75%_75%_at_40%_40%,black,transparent)]" />
-        </div>
-
-        {/* Top Bar */}
-        <header className="relative z-20 flex items-center justify-between px-5 pt-5 sm:px-8 lg:px-10">
-          <Link href="/" className="flex w-fit items-center gap-3">
-            <span className="relative flex h-10 w-14 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-white/15 bg-white p-1 shadow-lg shadow-emerald-500/20">
-              <Image
-                src="/logo.png"
-                alt="ChronicAI Logo"
-                width={52}
-                height={34}
-                className="h-full w-full scale-110 object-contain"
-                priority
-              />
-            </span>
-            <span className="font-display text-lg font-black tracking-tight text-white">
-              Chronic<span className="text-emerald-400">AI</span>
-            </span>
-          </Link>
-
-          <Link
-            href="/"
-            className="hidden items-center gap-1.5 text-xs font-semibold text-white/60 transition-colors hover:text-emerald-300 sm:inline-flex"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back to home
-          </Link>
-        </header>
-
-        {/* Main 3-Column Stage (Login card first on mobile) */}
-        <main className="relative z-10 mx-auto flex w-full max-w-[1440px] flex-1 flex-col justify-center px-4 py-4 sm:px-8 lg:grid lg:grid-cols-[1.02fr_0.82fr_1.06fr] lg:items-center lg:gap-6 lg:px-10 lg:py-4">
-          {/* LEFT: Brand story, features, HbA1c & doses cards, trust badges */}
-          <aside
-            className={`order-2 mt-8 transition-opacity duration-300 lg:order-1 lg:mt-0 ${
-              isCardEngaged ? "lg:opacity-75" : "opacity-100"
-            }`}
-          >
-            <h1 className="max-w-md font-display text-3xl font-black leading-[1.12] tracking-tight text-white xl:text-[2.5rem]">
-              All your health records,{" "}
-              <span className="bg-gradient-to-r from-emerald-300 via-teal-200 to-emerald-400 bg-clip-text text-transparent">
-                in one place.
-              </span>
-            </h1>
-            <p className="mt-3 max-w-md text-xs leading-relaxed text-white/75 sm:text-sm">
-              Keep your reports and prescriptions together, and find them when you need them.
-            </p>
-
-            <ul className="mt-6 space-y-3.5">
-              {highlights.map(({ icon: Icon, title, text }) => (
-                <li key={title} className="group flex gap-3">
-                  <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-white/10 bg-white/[0.06] text-emerald-300 transition-colors group-hover:border-emerald-400/40 group-hover:bg-emerald-400/10">
-                    <Icon className="h-4 w-4" />
-                  </span>
-                  <span>
-                    <span className="block text-[13px] font-bold text-white/95">
-                      {title}
-                    </span>
-                    <span className="mt-0.5 block max-w-xs text-[11px] leading-relaxed text-white/75">
-                      {text}
-                    </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-
-            {/* Demo Preview Cards (HbA1c + Today's doses) */}
-            <div className="mt-6 grid max-w-md grid-cols-2 gap-3">
-              <div className="animate-float rounded-2xl border border-white/10 bg-white/[0.05] p-3.5 shadow-xl shadow-black/25 backdrop-blur-xl">
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="text-[11px] font-semibold text-white/80">HbA1c</span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="rounded-full border border-white/15 bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold text-white/75">
-                      Sample
-                    </span>
-                    <BadgeCheck className="h-3.5 w-3.5 text-emerald-400" />
-                  </div>
-                </div>
-                <div className="mt-1 flex items-baseline gap-1">
-                  <span className="font-display text-2xl font-black">6.8</span>
-                  <span className="text-xs text-white/70">%</span>
-                </div>
-                <p className="mt-0.5 text-[10px] font-medium text-emerald-300">
-                  Within ADA target
-                </p>
-                <Sparkline />
-              </div>
-
-              <div
-                className="animate-float-soft rounded-2xl border border-white/10 bg-white/[0.05] p-3.5 shadow-xl shadow-black/25 backdrop-blur-xl"
-                style={{ animationDelay: "1.2s" }}
-              >
-                <div className="flex items-center justify-between gap-1.5">
-                  <span className="text-[11px] font-semibold text-white/80">
-                    Today&apos;s doses
-                  </span>
-                  <div className="flex items-center gap-1.5">
-                    <span className="rounded-full border border-white/15 bg-white/10 px-1.5 py-0.5 text-[9px] font-semibold text-white/75">
-                      Sample
-                    </span>
-                    <Pill className="h-3.5 w-3.5 text-teal-300" />
-                  </div>
-                </div>
-                <div className="mt-1 flex items-baseline gap-1">
-                  <span className="font-display text-2xl font-black">3/3</span>
-                  <span className="text-xs text-white/70">taken</span>
-                </div>
-                <div className="mt-2 flex gap-1.5">
-                  {[0, 1, 2].map((i) => (
-                    <span
-                      key={i}
-                      className="h-1.5 flex-1 rounded-full bg-emerald-400/80"
-                    />
-                  ))}
-                </div>
-                <p className="mt-2 text-[10px] font-medium text-white/70">
-                  Adherence 100% this week
-                </p>
-              </div>
-            </div>
-          </aside>
-
-          {/* CENTER: Glowing Glass DNA Orb Scene */}
-          <div className="order-3 mt-6 flex items-center justify-center lg:order-2 lg:mt-0">
-            <div className="hidden lg:block">
-              <DnaOrbScene />
-            </div>
-            <div className="lg:hidden">
-              <DnaOrbScene compact />
-            </div>
-          </div>
-
-          {/* RIGHT: Glass Login Card surrounded by Orbit Rings (first on mobile) */}
-          <div className="order-1 relative flex items-center justify-center lg:order-3">
-            {/* Orbit Rings surrounding the login card */}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 hidden items-center justify-center sm:flex"
-            >
-              {pulseKey > 0 && !reducedMotion && (
-                <motion.div
-                  key={`card-pulse-${pulseKey}`}
-                  initial={{ scale: 0.88, opacity: 0.55 }}
-                  animate={{ scale: 1.18, opacity: 0 }}
-                  transition={{ duration: 0.65, ease: "easeOut" }}
-                  className={`absolute h-[500px] w-[500px] rounded-full border-2 ${
-                    roleMode === "doctor" ? "border-emerald-400/50" : "border-cyan-400/50"
-                  }`}
-                />
-              )}
-
-              <motion.div
-                animate={reducedMotion ? undefined : { rotate: 360 }}
-                transition={{
-                  duration: isCardEngaged ? 16 : 32,
-                  repeat: Infinity,
-                  ease: "linear",
-                }}
-                className={`absolute h-[490px] w-[490px] rounded-full border transition-colors duration-300 ${
-                  isCardEngaged
-                    ? roleMode === "doctor"
-                      ? "border-emerald-400/40 shadow-[0_0_32px_rgba(52,211,153,0.16)]"
-                      : "border-cyan-400/40 shadow-[0_0_32px_rgba(34,211,238,0.16)]"
-                    : "border-emerald-400/15"
-                }`}
-              >
-                <span
-                  className={`absolute -top-1 left-1/2 h-2 w-2 -translate-x-1/2 rounded-full ${
-                    roleMode === "doctor"
-                      ? "bg-emerald-400 shadow-[0_0_12px_#34d399]"
-                      : "bg-cyan-400 shadow-[0_0_12px_#22d3ee]"
-                  }`}
-                />
-              </motion.div>
-
-              <motion.div
-                animate={reducedMotion ? undefined : { rotate: -360 }}
-                transition={{
-                  duration: isCardEngaged ? 22 : 42,
-                  repeat: Infinity,
-                  ease: "linear",
-                }}
-                className={`absolute h-[430px] w-[430px] rounded-full border border-dashed transition-colors duration-300 ${
-                  isCardEngaged ? "border-teal-300/35" : "border-teal-400/15"
-                }`}
-              />
-            </div>
-
-            <div className="relative z-10 w-full max-w-md">
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={pathname}
-                  initial={reducedMotion ? false : { opacity: 0, y: 8, scale: 0.99 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={reducedMotion ? undefined : { opacity: 0, y: -8, scale: 0.99 }}
-                  transition={{ duration: 0.2, ease: "easeOut" }}
-                >
-                  {children}
-                </motion.div>
-              </AnimatePresence>
-            </div>
-          </div>
-        </main>
-
-        {/* Footer Disclaimer */}
-        <footer className="relative z-10 px-6 pb-5 text-center text-[11px] leading-relaxed text-white/70">
-          ChronicAI does not replace medical advice from a doctor.
-        </footer>
-      </div>
-    </MotionConfig>
-  );
-}
+import { ArrowLeft, Moon, Sun, ShieldCheck } from "lucide-react";
+import { MotionConfig } from "framer-motion";
+import { useTheme } from "@/context/ThemeContext";
+import { ClinicalLamp } from "@/components/auth/ClinicalLamp";
 
 export default function AuthLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const { resolvedTheme, toggleTheme } = useTheme();
+
   return (
-    <AuthSceneProvider>
-      <AuthShell>{children}</AuthShell>
-    </AuthSceneProvider>
+    <MotionConfig reducedMotion="user">
+      <div className="relative flex min-h-screen w-full flex-col overflow-hidden bg-gradient-to-br from-slate-50 via-emerald-50/40 to-teal-50/30 text-slate-900 transition-colors duration-300 dark:bg-none dark:bg-[#050d0c] dark:text-white">
+        {/* Eye-soothing ambient backdrop */}
+        <div className="pointer-events-none fixed inset-0 overflow-hidden">
+          <div className="animate-blob absolute -left-24 -top-24 h-96 w-96 rounded-full bg-emerald-400/20 blur-[120px] dark:bg-emerald-500/15" />
+          <div className="animate-blob-slow absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-teal-400/15 blur-[130px] dark:bg-teal-500/12" />
+        </div>
+
+        {/* Minimal Top Bar */}
+        <header className="relative z-20 mx-auto flex w-full max-w-6xl items-center justify-between px-5 pt-5 sm:px-8">
+          <Link href="/" className="flex items-center gap-2.5">
+            <span className="relative flex h-9 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white p-1 shadow-xs dark:border-white/15">
+              <Image
+                src="/logo.png"
+                alt="ChronicAI Logo"
+                width={44}
+                height={30}
+                className="h-full w-full object-contain"
+                priority
+              />
+            </span>
+            <span className="font-display text-lg font-black tracking-tight text-slate-900 dark:text-white">
+              Chronic<span className="text-emerald-600 dark:text-emerald-400">AI</span>
+            </span>
+          </Link>
+
+          <div className="flex items-center gap-3">
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200/80 bg-white/80 text-slate-600 shadow-xs backdrop-blur-md transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.06] dark:text-white/75 dark:hover:bg-white/10"
+            >
+              {resolvedTheme === "dark" ? (
+                <Sun className="h-4 w-4 text-amber-400" />
+              ) : (
+                <Moon className="h-4 w-4" />
+              )}
+            </button>
+
+            <Link
+              href="/"
+              className="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-600 transition-colors hover:text-emerald-600 dark:text-white/65 dark:hover:text-emerald-300"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              <span className="hidden sm:inline">Back to home</span>
+            </Link>
+          </div>
+        </header>
+
+        {/* Clean 2-Column Stage */}
+        <main className="relative z-10 mx-auto grid w-full max-w-5xl flex-1 items-center gap-10 px-4 py-8 sm:px-8 lg:grid-cols-2 lg:gap-14">
+          {/* Left: Interactive Lamp & Calm Welcome */}
+          <div className="hidden flex-col items-center text-center lg:flex">
+            <ClinicalLamp />
+
+            <div className="mt-8 space-y-3 max-w-sm">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/80 px-3 py-1 text-[11px] font-bold text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-300">
+                <ShieldCheck className="h-3.5 w-3.5" />
+                Private Clinical Workspace
+              </span>
+              <h1 className="font-display text-3xl font-black leading-tight tracking-tight text-slate-900 dark:text-white">
+                Welcome back to{" "}
+                <span className="bg-gradient-to-r from-emerald-600 to-teal-500 bg-clip-text text-transparent dark:from-emerald-300 dark:to-teal-300">
+                  ChronicAI
+                </span>
+              </h1>
+              <p className="text-sm leading-relaxed text-slate-600 dark:text-slate-400">
+                Your medical vault, grounded AI copilot, and doctor sharing—all in one calm place.
+              </p>
+            </div>
+          </div>
+
+          {/* Right: Clean Glassmorphic Auth Form */}
+          <div className="mx-auto w-full max-w-md">{children}</div>
+        </main>
+
+        {/* Minimal Footer */}
+        <footer className="relative z-10 px-6 pb-5 text-center text-[11px] text-slate-500 dark:text-white/45">
+          Encrypted &amp; private · ChronicAI is not a substitute for professional medical advice.
+        </footer>
+      </div>
+    </MotionConfig>
   );
 }

@@ -52,12 +52,12 @@ export function AuthGlassCard({
         }
       }}
       className={cn(
-        "relative overflow-hidden rounded-[24px] border bg-[#0b1817]/82 p-5 text-white shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] [backdrop-filter:blur(24px)_saturate(140%)] transition-all duration-300 sm:p-6",
+        "relative overflow-hidden rounded-[24px] border bg-white/90 dark:bg-[#0b1817]/82 p-5 text-slate-900 dark:text-white shadow-[0_24px_64px_-16px_rgba(0,0,0,0.75)] [backdrop-filter:blur(24px)_saturate(140%)] transition-all duration-300 sm:p-6",
         isCardEngaged
           ? isDoctor
             ? "-translate-y-1 border-emerald-400/50 shadow-[0_28px_72px_-16px_rgba(16,185,129,0.28)]"
             : "-translate-y-1 border-cyan-400/50 shadow-[0_28px_72px_-16px_rgba(34,211,238,0.28)]"
-          : "border-white/12",
+          : "border-slate-200/80 dark:border-white/12",
         className
       )}
     >
@@ -107,7 +107,7 @@ export function AuthRoleSwitch({
     <div
       role="tablist"
       aria-label={ariaLabel}
-      className="relative grid grid-cols-2 gap-1 rounded-2xl border border-white/10 bg-black/30 p-1"
+      className="relative grid grid-cols-2 gap-1 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-slate-100/80 dark:bg-black/30 p-1"
     >
       {options.map(({ id, label, icon: Icon }) => {
         const active = id === "doctor" ? isDoctor : !isDoctor;
@@ -128,7 +128,7 @@ export function AuthRoleSwitch({
             }}
             className={cn(
               "relative z-10 flex h-9 cursor-pointer items-center justify-center gap-1.5 overflow-hidden rounded-xl text-xs font-bold transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70",
-              active ? "text-white" : "text-white/55 hover:text-white"
+              active ? "text-slate-900 dark:text-white" : "text-slate-500 dark:text-white/55 hover:text-slate-900 dark:text-white"
             )}
           >
             {active && (
@@ -183,7 +183,7 @@ export function GoogleAuthButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex h-10 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-white/15 bg-white/[0.06] px-4 text-xs font-bold text-white transition-all hover:border-white/25 hover:bg-white/[0.1] active:scale-[0.98] disabled:opacity-50"
+      className="flex h-10 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-slate-200/80 dark:border-white/15 bg-white dark:bg-white/[0.06] px-4 text-xs font-bold text-slate-900 dark:text-white transition-all hover:border-white/25 hover:bg-white/[0.1] active:scale-[0.98] disabled:opacity-50"
     >
       {loading ? (
         <Loader2 className="h-4 w-4 animate-spin text-cyan-300" />
@@ -276,7 +276,7 @@ export function AuthTermsLine({ actionLabel }: { actionLabel: "signing in" | "cr
   }, []);
 
   return (
-    <p className="text-balance text-[12px] leading-relaxed text-white/60">
+    <p className="text-balance text-[12px] leading-relaxed text-slate-500 dark:text-white/60">
       By {actionLabel}, you agree to our{" "}
       {legalDocs.termsUrl ? (
         <a
@@ -288,7 +288,7 @@ export function AuthTermsLine({ actionLabel }: { actionLabel: "signing in" | "cr
           Terms &amp; Conditions
         </a>
       ) : (
-        <span className="whitespace-nowrap font-semibold text-white/85">
+        <span className="whitespace-nowrap font-semibold text-slate-700 dark:text-white/85">
           Terms &amp; Conditions
         </span>
       )}{" "}
@@ -303,7 +303,7 @@ export function AuthTermsLine({ actionLabel }: { actionLabel: "signing in" | "cr
           Privacy Policy
         </a>
       ) : (
-        <span className="whitespace-nowrap font-semibold text-white/85">
+        <span className="whitespace-nowrap font-semibold text-slate-700 dark:text-white/85">
           Privacy Policy
         </span>
       )}

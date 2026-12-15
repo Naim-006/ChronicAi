@@ -46,7 +46,7 @@ export default function RootLayout({
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${plusJakarta.variable} ${manrope.variable} ${hindSiliguri.variable} dark h-full`}
+      className={`${plusJakarta.variable} ${manrope.variable} ${hindSiliguri.variable} h-full`}
     >
       <body className="h-full font-sans text-[var(--foreground)] antialiased selection:bg-emerald-100 selection:text-emerald-900">
         <ThemeProvider>
