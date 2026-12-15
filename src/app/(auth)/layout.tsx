@@ -106,16 +106,14 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
         <div className="relative z-10 hidden min-h-screen flex-col lg:flex">
           <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-8 pt-4">
             <Link href="/" className="flex items-center gap-2.5">
-              <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white p-1 shadow-xs dark:border-white/15">
-                <Image
-                  src="/brand-logo.png"
-                  alt="ChronicAI Logo"
-                  width={32}
-                  height={32}
-                  className="h-full w-full object-contain"
-                  priority
-                />
-              </span>
+              <Image
+                src="/brand-logo.png"
+                alt="ChronicAI Logo"
+                width={36}
+                height={36}
+                className="h-9 w-9 shrink-0 object-contain mix-blend-multiply dark:mix-blend-normal"
+                priority
+              />
               <span className="font-display text-lg font-black tracking-tight text-slate-900 dark:text-white">
                 Chronic<span className="text-emerald-600 dark:text-emerald-400">AI</span>
               </span>

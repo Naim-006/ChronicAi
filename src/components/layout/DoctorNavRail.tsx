@@ -191,16 +191,14 @@ export function DoctorNavRail() {
               className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
               title="ChronicAI Doctor Dashboard"
             >
-              <div className="relative flex h-9 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white p-0.5 shadow-xs">
-                <Image
-                  src="/brand-logo.png"
-                  alt="ChronicAI Logo"
-                  width={42}
-                  height={28}
-                  className="h-full w-full scale-110 object-contain"
-                  priority
-                />
-              </div>
+              <Image
+                src="/brand-logo.png"
+                alt="ChronicAI Logo"
+                width={38}
+                height={38}
+                className="h-9 w-9 shrink-0 object-contain mix-blend-multiply dark:mix-blend-normal"
+                priority
+              />
               {!isCollapsed && (
                 <motion.div
                   initial={reducedMotion ? false : { opacity: 0 }}

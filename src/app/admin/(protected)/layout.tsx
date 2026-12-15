@@ -36,10 +36,8 @@ export default async function AdminProtectedLayout({
         {/* Sidebar */}
         <aside className="hidden w-64 shrink-0 flex-col border-r border-slate-200/80 bg-white/80 p-5 backdrop-blur-2xl dark:border-white/10 dark:bg-[#0b1715]/85 lg:flex">
           <Link href="/admin" className="flex items-center gap-2.5">
-            <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-emerald-200 bg-white p-1 shadow-xs dark:border-white/10 dark:bg-white">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/brand-logo.png" alt="ChronicAI" className="h-full w-full object-contain" />
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/brand-logo.png" alt="ChronicAI" className="h-9 w-9 shrink-0 object-contain mix-blend-multiply dark:mix-blend-normal" />
             <span className="font-display text-lg font-black tracking-tight">
               Chronic<span className="text-emerald-600 dark:text-emerald-400">AI</span>
             </span>
@@ -66,10 +64,8 @@ export default async function AdminProtectedLayout({
           {/* Mobile top bar */}
           <header className="sticky top-0 z-30 flex items-center justify-between border-b border-slate-200/80 bg-white/85 px-4 py-3 backdrop-blur-2xl dark:border-white/10 dark:bg-[#0b1715]/90 lg:hidden">
             <Link href="/admin" className="flex items-center gap-2">
-              <span className="flex h-8 w-8 items-center justify-center overflow-hidden rounded-lg border border-emerald-200 bg-white p-0.5 dark:border-white/10">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src="/brand-logo.png" alt="ChronicAI" className="h-full w-full object-contain" />
-              </span>
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src="/brand-logo.png" alt="ChronicAI" className="h-8 w-8 shrink-0 object-contain mix-blend-multiply dark:mix-blend-normal" />
               <span className="font-display text-sm font-black tracking-tight">
                 Admin <span className="text-emerald-600 dark:text-emerald-400">Console</span>
               </span>
