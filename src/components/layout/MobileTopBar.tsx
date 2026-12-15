@@ -3,11 +3,12 @@
 import React, { useState, useRef, useEffect } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Bell, User, Settings, LogOut, ChevronDown, Stethoscope, Moon, Sun } from "lucide-react";
+import { User, Settings, LogOut, ChevronDown, Stethoscope, Moon, Sun } from "lucide-react";
 import { useMobileNav } from "./MobileNavContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
+import { PortalNotificationBell } from "@/components/shared/PortalNotificationBell";
 
 function ProfileDropdown() {
   const { user, profile, isDoctor, signOut } = useAuth();
@@ -178,7 +179,7 @@ export function MobileTopBar() {
   const pathname = usePathname();
   const { openDrawer } = useMobileNav();
   const { t } = useLanguage();
-  const { user, profile } = useAuth();
+  const { user, profile, effectiveUserId } = useAuth();
 
   const displayName = profile?.full_name || user?.user_metadata?.full_name || user?.email?.split("@")[0] || "Patient";
   const initials = displayName
@@ -243,14 +244,11 @@ export function MobileTopBar() {
         <div className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <ThemeIconButton />
 
-          <Link
-            href="/notifications"
-            className="relative flex h-10 w-10 items-center justify-center rounded-2xl bg-slate-100 dark:bg-white/5 border border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-200 transition-colors hover:bg-slate-200 dark:hover:bg-white/10"
-            title="Notifications & Alerts"
-            aria-label="Notifications"
-          >
-            <Bell className="h-4 w-4" />
-          </Link>
+          <PortalNotificationBell
+            userId={effectiveUserId}
+            allHref="/notifications"
+            buttonClassName="rounded-2xl"
+          />
 
           <ProfileDropdown />
         </div>
@@ -287,14 +285,10 @@ export function MobileTopBar() {
         <div className="flex items-center gap-3.5">
           <ThemeIconButton className="flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-slate-200/80 bg-slate-100/80 text-slate-600 backdrop-blur-md transition-all hover:bg-slate-200/70 hover:text-slate-900 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:bg-white/[0.1] dark:hover:text-white" />
 
-          <Link
-            href="/notifications"
-            className="relative flex h-10 w-10 items-center justify-center rounded-full border border-slate-200/80 dark:border-white/10 bg-slate-100/80 dark:bg-white/[0.05] backdrop-blur-md text-slate-600 dark:text-slate-300 transition-all hover:bg-slate-200/70 dark:hover:bg-white/[0.1] hover:text-slate-900 dark:hover:text-white"
-            title="Notifications & Alerts"
-            aria-label="Notifications"
-          >
-            <Bell className="h-4 w-4" />
-          </Link>
+          <PortalNotificationBell
+            userId={effectiveUserId}
+            allHref="/notifications"
+          />
 
           <ProfileDropdown />
         </div>

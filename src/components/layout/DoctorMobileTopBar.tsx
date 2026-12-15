@@ -6,6 +6,7 @@ import Image from "next/image";
 import { CheckCircle2, LogOut, Moon, ShieldCheck, Sun } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
+import { PortalNotificationBell } from "@/components/shared/PortalNotificationBell";
 
 export function DoctorMobileTopBar() {
   const { user, profile, doctorProfile, isDoctor, signOut } = useAuth();
@@ -70,8 +71,12 @@ export function DoctorMobileTopBar() {
         </div>
       </Link>
 
-      {/* Theme Toggle & Profile */}
+      {/* Notifications, Theme Toggle & Profile */}
       <div className="flex items-center gap-2">
+        <PortalNotificationBell
+          userId={user?.id}
+          buttonClassName="h-9 w-9 rounded-xl"
+        />
         <button
           type="button"
           onClick={toggleTheme}

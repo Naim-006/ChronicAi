@@ -1,94 +1,119 @@
 "use client";
 
-import React, { useState, useRef, useEffect } from "react";
+import React, { useState, useRef, useEffect, useCallback } from "react";
 import Link from "next/link";
 import {
-  Send,
-  Stethoscope,
-  FileText,
-  AlertTriangle,
-  RefreshCw,
-  ShieldCheck,
-  CheckCircle2,
-  Loader2,
   Activity,
-  Pill,
-  Calendar,
-  Paperclip,
-  X,
-  Copy,
+  AlertTriangle,
   Check,
+  CheckCircle2,
+  Copy,
+  FileText,
+  Loader2,
+  Menu,
   MessageSquare,
-  Plus,
-  Clock,
-  Sparkles,
-  ChevronDown,
-  Share2,
-  BookmarkPlus,
-  Sliders,
   Mic,
   MicOff,
-  ChevronRight,
-  HelpCircle,
+  Paperclip,
+  Pencil,
+  Pill,
+  Plus,
+  Send,
+  ShieldCheck,
+  Sparkles,
+  Stethoscope,
+  Trash2,
   Volume2,
   VolumeX,
+  X,
 } from "lucide-react";
-import { AIMessage, AICitation, AIConversation, MedicalDocument } from "@/types/medical";
+import { AIMessage, AICitation, MedicalDocument } from "@/types/medical";
 import { formatDate, cn } from "@/lib/utils";
 import { useAuth } from "@/context/AuthContext";
 import { useLanguage } from "@/context/LanguageContext";
 import { getDocuments } from "@/lib/supabase/services/documents";
 import {
+  createConversation,
+  deleteConversation,
   getConversations,
   getMessages,
-  createConversation,
+  renameConversation,
   saveMessage,
 } from "@/lib/supabase/services/copilot";
 import { useRealtimeTable } from "@/hooks/useRealtime";
 import ReactMarkdown from "react-markdown";
 import remarkGfm from "remark-gfm";
 
+interface ExecutedActionBadge {
+  type: string;
+  label: string;
+  status: "done" | "skipped";
+}
+
+interface ChatMessage extends AIMessage {
+  executedActions?: ExecutedActionBadge[];
+}
+
 interface ChatSession {
   id: string;
   title: string;
   date: string;
-  messages: AIMessage[];
+  isLocalOnly?: boolean;
+  messages: ChatMessage[];
 }
 
-const promptSuggestions = [
-  { text: "Compare my HbA1c from May to November", category: "Labs", icon: Activity },
-  { text: "Are there any interactions with Metformin and Lisinopril?", category: "Meds", icon: Pill },
-  { text: "What key questions should I ask my doctor?", category: "Visits", icon: Calendar },
-  { text: "Explain what my eGFR of 68 mL/min means", category: "Kidney", icon: FileText },
+const PROMPT_SUGGESTIONS = [
+  {
+    text: "Summarize my latest lab report & key findings",
+    sub: "Grounded in your vault",
+    icon: FileText,
+  },
+  {
+    text: "Log my BP 122/80 and fasting glucose 108",
+    sub: "Update vitals directly",
+    icon: Activity,
+  },
+  {
+    text: "Add Metformin 500mg twice daily after meals",
+    sub: "Manage medications",
+    icon: Pill,
+  },
+  {
+    text: "What questions should I ask my doctor next visit?",
+    sub: "Visit preparation",
+    icon: Stethoscope,
+  },
 ];
+
+const DEFAULT_TITLES = new Set(["New Chat", "New Health Consultation", "Health Consultation"]);
+
+function isUuid(val: string) {
+  return /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(val);
+}
 
 export default function AssistantPage() {
   const { profile, user, effectiveUserId } = useAuth();
-  const [userDocs, setUserDocs] = useState<MedicalDocument[]>([]);
+  const { language } = useLanguage();
   const patientName =
     profile?.full_name ||
     user?.user_metadata?.full_name ||
     user?.email?.split("@")[0] ||
     "there";
 
+  const [userDocs, setUserDocs] = useState<MedicalDocument[]>([]);
   const [sessions, setSessions] = useState<ChatSession[]>([
     {
-      id: "conv-initial",
-      title: "Health Consultation",
+      id: "conv-local-initial",
+      title: "New Chat",
       date: "Today",
-      messages: [
-        {
-          id: "msg-welcome",
-          conversation_id: "conv-initial",
-          role: "assistant",
-          content: "Hello! I'm here to help you understand your medical reports, track your medications, and answer questions about your health.\n\nWhat would you like to look at today?",
-          created_at: new Date().toISOString(),
-        },
-      ],
+      isLocalOnly: true,
+      messages: [],
     },
   ]);
-  const [activeSessionId, setActiveSessionId] = useState<string>("conv-initial");
+  const [activeSessionId, setActiveSessionId] = useState<string>("conv-local-initial");
   const [showHistoryMobile, setShowHistoryMobile] = useState(false);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [editingTitle, setEditingTitle] = useState("");
   const [explanationDepth, setExplanationDepth] = useState<"plain" | "clinical">("plain");
 
   const [inputQuery, setInputQuery] = useState("");
@@ -100,17 +125,114 @@ export default function AssistantPage() {
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [speakingMsgId, setSpeakingMsgId] = useState<string | null>(null);
   const [isAudioLoading, setIsAudioLoading] = useState(false);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  const { language } = useLanguage();
   const [isListening, setIsListening] = useState(false);
+
+  const audioRef = useRef<HTMLAudioElement | null>(null);
   const recognitionRef = useRef<any>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  // Automatically derive voice speech recognition & speech synthesis language from Settings
   const activeVoiceLang = language === "bn" ? "bn-BD" : language === "es" ? "es-ES" : "en-US";
+  const storageKey = effectiveUserId ? `chronicai_copilot_sessions_${effectiveUserId}` : null;
 
-  // Clean markdown syntax for natural voice synthesis
-  const cleanMarkdownForSpeech = (md: string) => {
-    return md
+  const currentSession =
+    sessions.find((s) => s.id === activeSessionId) || sessions[0];
+
+  // Persist sessions locally as a resilient backup
+  useEffect(() => {
+    if (!storageKey || typeof window === "undefined") return;
+    try {
+      const nonEmpty = sessions.filter((s) => s.messages.length > 0 || isUuid(s.id));
+      if (nonEmpty.length > 0) {
+        localStorage.setItem(storageKey, JSON.stringify(nonEmpty.slice(0, 25)));
+      }
+    } catch {}
+  }, [sessions, storageKey]);
+
+  const loadFromServer = useCallback(
+    async (keepActiveId?: string) => {
+      if (!effectiveUserId) return;
+      try {
+        const convs = await getConversations(effectiveUserId);
+        if (convs && convs.length > 0) {
+          const loaded: ChatSession[] = await Promise.all(
+            convs.map(async (c) => {
+              const msgs = await getMessages(c.id);
+              return {
+                id: c.id,
+                title: c.title || "New Chat",
+                date: formatDate(c.updated_at),
+                isLocalOnly: false,
+                messages: msgs,
+              };
+            })
+          );
+          setSessions((prev) => {
+            // Preserve any unsaved local draft session that still has 0 messages
+            const localDraft = prev.find(
+              (s) => s.isLocalOnly && s.messages.length === 0 && s.id === activeSessionId
+            );
+            return localDraft ? [localDraft, ...loaded] : loaded;
+          });
+          if (!keepActiveId) {
+            setActiveSessionId((curr) =>
+              curr === "conv-local-initial" && loaded.length > 0 ? loaded[0].id : curr
+            );
+          }
+          return;
+        }
+      } catch {}
+
+      // Fallback to local cache if server has 0 conversations
+      if (storageKey && typeof window !== "undefined") {
+        try {
+          const raw = localStorage.getItem(storageKey);
+          if (raw) {
+            const cached: ChatSession[] = JSON.parse(raw);
+            if (Array.isArray(cached) && cached.length > 0) {
+              setSessions(cached);
+              setActiveSessionId(cached[0].id);
+            }
+          }
+        } catch {}
+      }
+    },
+    [effectiveUserId, storageKey, activeSessionId]
+  );
+
+  useEffect(() => {
+    if (!effectiveUserId) return;
+    getDocuments(effectiveUserId).then((docs) => setUserDocs(docs || []));
+    loadFromServer();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [effectiveUserId]);
+
+  useRealtimeTable({
+    table: "ai_conversations",
+    filter: effectiveUserId ? `user_id=eq.${effectiveUserId}` : undefined,
+    enabled: Boolean(effectiveUserId),
+    onChange: () => {
+      loadFromServer(activeSessionId);
+    },
+  });
+
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+  }, [currentSession?.messages.length, isTyping]);
+
+  useEffect(() => {
+    return () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current = null;
+      }
+      if (typeof window !== "undefined" && "speechSynthesis" in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  const cleanMarkdownForSpeech = (md: string) =>
+    md
       .replace(/###?\s+/g, "")
       .replace(/\*\*([^*]+)\*\*/g, "$1")
       .replace(/\*([^*]+)\*/g, "$1")
@@ -119,10 +241,8 @@ export default function AssistantPage() {
       .replace(/[📊💡🩺📋⚠️•\-]/g, "")
       .replace(/\n+/g, " ")
       .trim();
-  };
 
   const handleSpeak = (msgId: string, content: string) => {
-    // If clicking the currently playing message, stop playback immediately
     if (speakingMsgId === msgId) {
       if (audioRef.current) {
         audioRef.current.pause();
@@ -137,10 +257,8 @@ export default function AssistantPage() {
       return;
     }
 
-    // Stop any previously playing audio
     if (audioRef.current) {
       audioRef.current.pause();
-      audioRef.current.currentTime = 0;
       audioRef.current = null;
     }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
@@ -150,7 +268,6 @@ export default function AssistantPage() {
     const plainText = cleanMarkdownForSpeech(content);
     if (!plainText) return;
 
-    // Detect language: check if text has Bengali characters or settings language is Bengali
     const hasBengali = /[\u0980-\u09FF]/.test(plainText);
     const targetLang = hasBengali ? "bn" : language === "es" ? "es" : "en";
 
@@ -162,7 +279,6 @@ export default function AssistantPage() {
       (profile?.preferences as any)?.gemini_api_key ||
       "";
 
-    // Call server-side High-Fidelity Human AI Voice API (Gemini Native / Azure Edge)
     fetch("/api/assistant/tts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -173,7 +289,7 @@ export default function AssistantPage() {
       }),
     })
       .then(async (res) => {
-        if (!res.ok) throw new Error(`TTS HTTP error: ${res.status}`);
+        if (!res.ok) throw new Error(`TTS HTTP ${res.status}`);
         const blob = await res.blob();
         const objectUrl = URL.createObjectURL(blob);
         const audio = new Audio(objectUrl);
@@ -183,26 +299,21 @@ export default function AssistantPage() {
           setIsAudioLoading(false);
           setSpeakingMsgId(msgId);
         };
-
         audio.onended = () => {
           setSpeakingMsgId(null);
           setIsAudioLoading(false);
           URL.revokeObjectURL(objectUrl);
           audioRef.current = null;
         };
-
         audio.onerror = () => {
           setIsAudioLoading(false);
           setSpeakingMsgId(null);
           URL.revokeObjectURL(objectUrl);
         };
-
         return audio.play();
       })
-      .catch((err) => {
-        console.warn("Neural audio streaming error, falling back to browser synthesis:", err);
+      .catch(() => {
         setIsAudioLoading(false);
-        // Fallback to local browser speech synthesis if audio playback fails
         if (typeof window !== "undefined" && "speechSynthesis" in window) {
           const utterance = new SpeechSynthesisUtterance(plainText.slice(0, 400));
           utterance.lang = activeVoiceLang;
@@ -216,217 +327,120 @@ export default function AssistantPage() {
       });
   };
 
-  useEffect(() => {
-    return () => {
-      if (audioRef.current) {
-        audioRef.current.pause();
-        audioRef.current = null;
-      }
-      if (typeof window !== "undefined" && "speechSynthesis" in window) {
-        window.speechSynthesis.cancel();
-      }
-    };
-  }, []);
-
   const handleToggleVoice = () => {
     if (isListening) {
-      if (recognitionRef.current) {
-        try {
-          recognitionRef.current.stop();
-        } catch {}
-      }
+      try {
+        recognitionRef.current?.stop();
+      } catch {}
       setIsListening(false);
       return;
     }
 
-    if (typeof window !== "undefined") {
-      const SpeechRecognition =
-        (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
-
-      if (SpeechRecognition) {
-        try {
-          const recognition = new SpeechRecognition();
-          recognition.continuous = false;
-          recognition.interimResults = true;
-          recognition.lang = activeVoiceLang;
-
-          recognition.onstart = () => {
-            setIsListening(true);
-          };
-
-          recognition.onresult = (event: any) => {
-            const transcript = Array.from(event.results)
-              .map((result: any) => result[0].transcript)
-              .join("");
-            setInputQuery(transcript);
-          };
-
-          recognition.onerror = () => {
-            setIsListening(false);
-          };
-
-          recognition.onend = () => {
-            setIsListening(false);
-          };
-
-          recognitionRef.current = recognition;
-          recognition.start();
-          return;
-        } catch (err) {
-          console.warn("Speech recognition error:", err);
-        }
-      }
+    const SpeechRecognition =
+      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+    if (!SpeechRecognition) {
+      alert("Voice input is not supported in this browser. Please try Chrome or Edge.");
+      return;
     }
 
-    // Fallback timer if speech recognition is unsupported or blocked
-    setIsListening(true);
-    setTimeout(() => {
-      setIsListening(false);
-    }, 4500);
-  };
+    const recognition = new SpeechRecognition();
+    recognition.lang = activeVoiceLang;
+    recognition.interimResults = true;
+    recognition.continuous = false;
 
-  useEffect(() => {
-    return () => {
-      if (recognitionRef.current) {
-        try {
-          recognitionRef.current.stop();
-        } catch {}
+    recognition.onstart = () => setIsListening(true);
+    recognition.onresult = (event: any) => {
+      let transcript = "";
+      for (let i = 0; i < event.results.length; i++) {
+        transcript += event.results[i][0].transcript;
       }
+      setInputQuery(transcript);
     };
-  }, []);
+    recognition.onerror = () => setIsListening(false);
+    recognition.onend = () => setIsListening(false);
 
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-
-  const currentSession =
-    sessions.find((s) => s.id === activeSessionId) || sessions[0];
-
-  const scrollToBottom = () => {
-    messagesEndRef.current?.scrollIntoView({ behavior: "smooth" });
+    recognitionRef.current = recognition;
+    recognition.start();
   };
-
-  useEffect(() => {
-    scrollToBottom();
-  }, [currentSession.messages, isTyping]);
-
-  useEffect(() => {
-    let isMounted = true;
-    if (effectiveUserId) {
-      getDocuments(effectiveUserId).then((docs) => {
-        if (isMounted) setUserDocs(docs || []);
-      });
-      getConversations(effectiveUserId).then(async (convs) => {
-        if (!isMounted) return;
-        if (convs && convs.length > 0) {
-          const loaded: ChatSession[] = await Promise.all(
-            convs.map(async (c) => {
-              const msgs = await getMessages(c.id);
-              return {
-                id: c.id,
-                title: c.title,
-                date: formatDate(c.updated_at),
-                messages: msgs,
-              };
-            })
-          );
-          if (isMounted && loaded.length > 0) {
-            setSessions(loaded);
-            setActiveSessionId(loaded[0].id);
-          }
-        }
-      });
-    }
-    return () => {
-      isMounted = false;
-    };
-  }, [effectiveUserId]);
-
-  useRealtimeTable({
-    table: "ai_conversations",
-    filter: effectiveUserId ? `user_id=eq.${effectiveUserId}` : undefined,
-    enabled: Boolean(effectiveUserId),
-    onChange: () => {
-      if (!effectiveUserId) return;
-      getConversations(effectiveUserId).then(async (convs) => {
-        if (convs && convs.length > 0) {
-          const loaded: ChatSession[] = await Promise.all(
-            convs.map(async (c) => {
-              const msgs = await getMessages(c.id);
-              return {
-                id: c.id,
-                title: c.title,
-                date: formatDate(c.updated_at),
-                messages: msgs,
-              };
-            })
-          );
-          if (loaded.length > 0) {
-            setSessions(loaded);
-          }
-        }
-      });
-    },
-  });
 
   const handleCreateNewSession = async () => {
-    const welcomeMsg: AIMessage = {
-      id: `msg-welcome-${Date.now()}`,
-      conversation_id: `conv-${Date.now()}`,
-      role: "assistant",
-      content: `Hello ${patientName}. I am your Clinical Assistant, grounded directly in your verified medical records, diagnostic lab panels, and health guidelines.\n\nHow can I assist you with your health records, lab panels, or medication schedule today?`,
-      created_at: new Date().toISOString(),
-    };
-
-    if (effectiveUserId) {
-      try {
-        const createdConv = await createConversation(
-          effectiveUserId,
-          "New Health Consultation"
-        );
-        welcomeMsg.conversation_id = createdConv.id;
-        await saveMessage({
-          ...welcomeMsg,
-          userId: effectiveUserId,
-        });
-        const newSession: ChatSession = {
-          id: createdConv.id,
-          title: createdConv.title,
-          date: "Just now",
-          messages: [welcomeMsg],
-        };
-        setSessions((prev) => [newSession, ...prev]);
-        setActiveSessionId(newSession.id);
-        setShowHistoryMobile(false);
-        setAttachedDoc(null);
-        return;
-      } catch {}
+    const existingEmpty = sessions.find((s) => s.messages.length === 0);
+    if (existingEmpty) {
+      setActiveSessionId(existingEmpty.id);
+      setShowHistoryMobile(false);
+      setAttachedDoc(null);
+      return;
     }
 
-    const localId = `conv-${Date.now()}`;
-    welcomeMsg.conversation_id = localId;
+    const localId = `conv-local-${Date.now()}`;
     const newSession: ChatSession = {
       id: localId,
-      title: "New Health Consultation",
+      title: "New Chat",
       date: "Just now",
-      messages: [welcomeMsg],
+      isLocalOnly: true,
+      messages: [],
     };
-
     setSessions((prev) => [newSession, ...prev]);
-    setActiveSessionId(newSession.id);
+    setActiveSessionId(localId);
     setShowHistoryMobile(false);
     setAttachedDoc(null);
+    setEmergencyWarning(null);
+  };
+
+  const handleStartRename = (sess: ChatSession, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setEditingId(sess.id);
+    setEditingTitle(sess.title);
+  };
+
+  const handleCommitRename = async (sessId: string) => {
+    const trimmed = editingTitle.trim();
+    setEditingId(null);
+    if (!trimmed) return;
+    setSessions((prev) =>
+      prev.map((s) => (s.id === sessId ? { ...s, title: trimmed } : s))
+    );
+    if (effectiveUserId && isUuid(sessId)) {
+      await renameConversation(sessId, effectiveUserId, trimmed);
+    }
+  };
+
+  const handleDeleteSession = async (sessId: string, e: React.MouseEvent) => {
+    e.stopPropagation();
+    setSessions((prev) => {
+      const remaining = prev.filter((s) => s.id !== sessId);
+      if (remaining.length === 0) {
+        const fallback: ChatSession = {
+          id: `conv-local-${Date.now()}`,
+          title: "New Chat",
+          date: "Today",
+          isLocalOnly: true,
+          messages: [],
+        };
+        setActiveSessionId(fallback.id);
+        return [fallback];
+      }
+      if (activeSessionId === sessId) {
+        setActiveSessionId(remaining[0].id);
+      }
+      return remaining;
+    });
+
+    if (effectiveUserId && isUuid(sessId)) {
+      await deleteConversation(sessId, effectiveUserId);
+    }
   };
 
   const handleCopy = (id: string, text: string) => {
     navigator.clipboard.writeText(text);
     setCopiedId(id);
-    setTimeout(() => setCopiedId(null), 2500);
+    setTimeout(() => setCopiedId(null), 2000);
   };
 
   const handleSend = async (textToSend?: string) => {
-    const query = textToSend || inputQuery;
-    if (!query.trim()) return;
+    const query = (textToSend ?? inputQuery).trim();
+    if (!query || isTyping) return;
 
-    // Red flag emergency check
     const redFlags = [
       "chest pain",
       "shortness of breath",
@@ -438,32 +452,59 @@ export default function AssistantPage() {
       "coughing up blood",
       "anaphylaxis",
     ];
-    const hasRedFlag = redFlags.some((rf) => query.toLowerCase().includes(rf));
-
-    if (hasRedFlag) {
+    if (redFlags.some((rf) => query.toLowerCase().includes(rf))) {
       setEmergencyWarning(
-        "Critical Triage Alert: The symptoms you described may indicate a medical emergency. Please call 911 or go to the nearest emergency room immediately."
+        "Critical Triage Alert: These symptoms may indicate a medical emergency. Please seek immediate emergency medical care."
       );
     } else {
       setEmergencyWarning(null);
     }
 
-    const userMessage: AIMessage = {
+    const autoTitle = query.length > 38 ? `${query.slice(0, 38)}…` : query;
+    let targetSessionId = activeSessionId;
+
+    // Ensure a real persisted DB conversation exists before saving messages
+    if (effectiveUserId && !isUuid(targetSessionId)) {
+      try {
+        const created = await createConversation(effectiveUserId, autoTitle);
+        if (created?.id) {
+          const oldId = targetSessionId;
+          targetSessionId = created.id;
+          setSessions((prev) =>
+            prev.map((s) =>
+              s.id === oldId
+                ? { ...s, id: created.id, title: created.title, isLocalOnly: false }
+                : s
+            )
+          );
+          setActiveSessionId(created.id);
+        }
+      } catch {}
+    } else if (
+      effectiveUserId &&
+      isUuid(targetSessionId) &&
+      DEFAULT_TITLES.has(currentSession?.title || "")
+    ) {
+      renameConversation(targetSessionId, effectiveUserId, autoTitle).catch(() => {});
+    }
+
+    const userMessage: ChatMessage = {
       id: `msg-${Date.now()}`,
-      conversation_id: activeSessionId,
+      conversation_id: targetSessionId,
       role: "user",
       content: query + (attachedDoc ? `\n[Attached Reference: ${attachedDoc.file_name}]` : ""),
       created_at: new Date().toISOString(),
     };
 
-    // Update active session messages
+    const currentHistory = currentSession?.messages || [];
+
     setSessions((prev) =>
       prev.map((s) => {
-        if (s.id === activeSessionId) {
-          const isDefaultTitle = s.title === "New Health Consultation" || s.title === "Health Consultation";
+        if (s.id === targetSessionId) {
           return {
             ...s,
-            title: isDefaultTitle ? query.slice(0, 36) + "..." : s.title,
+            title: DEFAULT_TITLES.has(s.title) ? autoTitle : s.title,
+            date: "Just now",
             messages: [...s.messages, userMessage],
           };
         }
@@ -471,103 +512,79 @@ export default function AssistantPage() {
       })
     );
 
-    if (effectiveUserId) {
-      try {
-        await saveMessage({
-          ...userMessage,
-          userId: effectiveUserId,
-        });
-      } catch {}
-    }
-
     if (!textToSend) setInputQuery("");
-    const sentAttachedDoc = attachedDoc;
+    const currentAttachedDoc = attachedDoc;
     setAttachedDoc(null);
     setShowAttachMenu(false);
     setIsTyping(true);
 
-    const storedKey =
-      (typeof window !== "undefined" ? localStorage.getItem("chronicai_gemini_key") : null) ||
-      (profile?.preferences as any)?.gemini_api_key ||
-      "";
+    if (effectiveUserId && isUuid(targetSessionId)) {
+      saveMessage({ ...userMessage, userId: effectiveUserId }).catch(() => {});
+    }
 
     try {
+      const storedKey =
+        (typeof window !== "undefined" ? localStorage.getItem("chronicai_gemini_key") : null) ||
+        (profile?.preferences as any)?.gemini_api_key ||
+        "";
+
       const res = await fetch("/api/assistant/chat", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-gemini-api-key": storedKey,
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           userId: effectiveUserId,
-          query: query,
-          messages: currentSession.messages.map((m) => ({
+          query,
+          messages: currentHistory.map((m) => ({
             role: m.role,
             content: m.content,
           })),
-          attachedDocId: sentAttachedDoc?.id,
-          explanationDepth: explanationDepth,
+          attachedDocId: currentAttachedDoc?.id,
+          explanationDepth,
           apiKey: storedKey || undefined,
           userLanguage: language,
         }),
       });
 
-      const chatResult = await res.json();
-      let responseContent = "";
-      let citations: AICitation[] = [];
+      const data = await res.json();
 
-      if (res.ok && chatResult.success) {
-        responseContent = chatResult.reply;
-        citations = chatResult.citations || [];
-        if (chatResult.is_emergency_flag) {
-          setEmergencyWarning(
-            "Critical Triage Alert: The symptoms you described may indicate a medical emergency. Please call 911 or go to the nearest emergency room immediately."
-          );
+      if (data.success && data.reply) {
+        const aiMessage: ChatMessage = {
+          id: `msg-ai-${Date.now()}`,
+          conversation_id: targetSessionId,
+          role: "assistant",
+          content: data.reply,
+          citations: data.citations || [],
+          executedActions: Array.isArray(data.executedActions) ? data.executedActions : [],
+          is_emergency_flag: data.is_emergency_flag,
+          created_at: new Date().toISOString(),
+        };
+
+        setSessions((prev) =>
+          prev.map((s) =>
+            s.id === targetSessionId
+              ? { ...s, messages: [...s.messages, aiMessage] }
+              : s
+          )
+        );
+
+        if (effectiveUserId && isUuid(targetSessionId)) {
+          saveMessage({ ...aiMessage, userId: effectiveUserId }).catch(() => {});
         }
       } else {
-        responseContent =
-          chatResult?.message ||
-          "I encountered an issue analyzing your records. Please check your network or try again.";
+        throw new Error(data.message || "Failed to generate clinical response.");
       }
-
-      const assistantMessage: AIMessage = {
-        id: `msg-${Date.now()}`,
-        conversation_id: activeSessionId,
+    } catch (err: any) {
+      const errMessage: ChatMessage = {
+        id: `msg-err-${Date.now()}`,
+        conversation_id: targetSessionId,
         role: "assistant",
-        content: responseContent,
-        citations,
-        created_at: new Date().toISOString(),
-      };
-
-      if (effectiveUserId) {
-        try {
-          await saveMessage({
-            ...assistantMessage,
-            userId: effectiveUserId,
-          });
-        } catch {}
-      }
-
-      setSessions((prev) =>
-        prev.map((s) =>
-          s.id === activeSessionId
-            ? { ...s, messages: [...s.messages, assistantMessage] }
-            : s
-        )
-      );
-    } catch {
-      const assistantMessage: AIMessage = {
-        id: `msg-${Date.now()}`,
-        conversation_id: activeSessionId,
-        role: "assistant",
-        content:
-          "I am currently unable to reach the clinical AI engine. Please check your connection and try again.",
+        content: `I couldn't complete that request right now (${err?.message || "network error"}). Please try again.`,
         created_at: new Date().toISOString(),
       };
       setSessions((prev) =>
         prev.map((s) =>
-          s.id === activeSessionId
-            ? { ...s, messages: [...s.messages, assistantMessage] }
+          s.id === targetSessionId
+            ? { ...s, messages: [...s.messages, errMessage] }
             : s
         )
       );
@@ -576,133 +593,162 @@ export default function AssistantPage() {
     }
   };
 
-  return (
-    <div className="flex h-[calc(100dvh-138px)] sm:h-[calc(100dvh-148px)] lg:h-[calc(100vh-125px)] max-w-6xl mx-auto gap-4">
-      {/* 1. Left Sidebar: Chat History & Clinical Sessions (Desktop) */}
-      <aside className="hidden md:flex w-72 flex-col rounded-3xl bg-white/80 dark:bg-[#0b1325]/85 border border-slate-200/80 dark:border-white/10 p-4 shadow-sm backdrop-blur-xl shrink-0">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-200/60 dark:border-white/10">
-          <div className="flex items-center gap-2">
-            <Clock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-            <h2 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-white">
-              Consultations
-            </h2>
+  const renderHistoryList = (isMobile = false) => (
+    <div className="flex-1 overflow-y-auto space-y-1 pr-1">
+      {sessions.map((sess) => {
+        const isActive = sess.id === activeSessionId;
+        const isEditing = editingId === sess.id;
+        return (
+          <div
+            key={sess.id}
+            onClick={() => {
+              if (isEditing) return;
+              setActiveSessionId(sess.id);
+              setAttachedDoc(null);
+              if (isMobile) setShowHistoryMobile(false);
+            }}
+            className={cn(
+              "group flex items-center gap-2 rounded-xl px-2.5 py-2 text-left transition-colors cursor-pointer",
+              isActive
+                ? "bg-emerald-500/12 text-emerald-800 border border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-400/25"
+                : "border border-transparent text-slate-700 hover:bg-slate-100/80 dark:text-slate-300 dark:hover:bg-white/[0.06]"
+            )}
+          >
+            <MessageSquare
+              className={cn(
+                "h-3.5 w-3.5 shrink-0",
+                isActive ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"
+              )}
+            />
+            <div className="min-w-0 flex-1">
+              {isEditing ? (
+                <input
+                  autoFocus
+                  value={editingTitle}
+                  onChange={(e) => setEditingTitle(e.target.value)}
+                  onBlur={() => handleCommitRename(sess.id)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") handleCommitRename(sess.id);
+                    if (e.key === "Escape") setEditingId(null);
+                  }}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full rounded-md border border-emerald-400 bg-white px-1.5 py-0.5 text-xs font-semibold text-slate-900 outline-none dark:bg-[#0b1715] dark:text-white"
+                />
+              ) : (
+                <>
+                  <span className="block truncate text-xs font-semibold">{sess.title}</span>
+                  <span className="block text-[10px] text-slate-400 dark:text-white/40">
+                    {sess.date} · {sess.messages.length} msgs
+                  </span>
+                </>
+              )}
+            </div>
+            {!isEditing && (
+              <div className="flex items-center gap-0.5 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                <button
+                  type="button"
+                  onClick={(e) => handleStartRename(sess, e)}
+                  title="Rename chat"
+                  className="rounded-lg p-1 text-slate-400 hover:bg-white/70 hover:text-emerald-600 dark:hover:bg-white/10 dark:hover:text-emerald-300 cursor-pointer"
+                >
+                  <Pencil className="h-3 w-3" />
+                </button>
+                <button
+                  type="button"
+                  onClick={(e) => handleDeleteSession(sess.id, e)}
+                  title="Delete chat"
+                  className="rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40 dark:hover:text-rose-400 cursor-pointer"
+                >
+                  <Trash2 className="h-3 w-3" />
+                </button>
+              </div>
+            )}
           </div>
-          <span className="text-[10px] font-bold text-slate-500 dark:text-slate-300 bg-slate-100 dark:bg-white/10 px-2 py-0.5 rounded-full">
-            {sessions.length}
-          </span>
-        </div>
+        );
+      })}
+    </div>
+  );
 
-        {/* New Consultation Button */}
+  return (
+    <div className="flex h-[calc(100dvh-146px)] sm:h-[calc(100dvh-160px)] lg:h-[calc(100dvh-118px)] w-full max-w-6xl mx-auto gap-3 overflow-hidden">
+      {/* Desktop ChatGPT/Gemini History Rail */}
+      <aside className="hidden md:flex w-64 shrink-0 flex-col rounded-3xl border border-slate-200/80 bg-white/80 p-3.5 backdrop-blur-2xl dark:border-white/10 dark:bg-[#0b1715]/85">
         <button
           type="button"
           onClick={handleCreateNewSession}
-          className="mt-3 flex items-center justify-center gap-2 w-full rounded-2xl bg-gradient-to-tr from-[#22C55E] to-[#16A34A] text-white py-2.5 px-4 text-xs font-bold shadow-md shadow-green-600/20 hover:scale-[1.02] active:scale-95 transition-all cursor-pointer"
+          className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-3 py-2.5 text-xs font-extrabold text-white shadow-sm shadow-emerald-500/20 transition-all hover:brightness-110 active:scale-[0.98]"
         >
           <Plus className="h-4 w-4 stroke-[2.5]" />
-          <span>New Consultation</span>
+          <span>New chat</span>
         </button>
 
-        {/* Sessions List */}
-        <div className="mt-4 flex-1 overflow-y-auto space-y-1.5 pr-1">
-          {sessions.map((sess) => {
-            const isActive = sess.id === activeSessionId;
-            return (
-              <button
-                key={sess.id}
-                type="button"
-                onClick={() => {
-                  setActiveSessionId(sess.id);
-                  setAttachedDoc(null);
-                }}
-                className={`w-full text-left p-3 rounded-2xl transition-all cursor-pointer ${
-                  isActive
-                    ? "bg-emerald-50 dark:bg-emerald-500/15 border border-emerald-200/90 dark:border-emerald-500/30 shadow-2xs"
-                    : "hover:bg-slate-100/70 dark:hover:bg-white/5 border border-transparent"
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <MessageSquare
-                    className={`h-3.5 w-3.5 shrink-0 ${
-                      isActive ? "text-emerald-600 dark:text-emerald-400" : "text-slate-400"
-                    }`}
-                  />
-                  <span
-                    className={`text-xs font-bold truncate block ${
-                      isActive ? "text-emerald-950 dark:text-emerald-300 font-extrabold" : "text-slate-700 dark:text-slate-200"
-                    }`}
-                  >
-                    {sess.title}
-                  </span>
-                </div>
-                <span className="text-[10px] text-slate-400 dark:text-slate-400 block mt-1 pl-5.5 font-medium">
-                  {sess.date} · {sess.messages.length} messages
-                </span>
-              </button>
-            );
-          })}
+        <div className="mt-3 mb-1.5 flex items-center justify-between px-1">
+          <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 dark:text-white/45">
+            History
+          </span>
+          <span className="text-[10px] font-bold text-slate-400">{sessions.length}</span>
         </div>
 
-        {/* Clinical Safety Protocol Footnote */}
-        <div className="p-3 mt-2 rounded-2xl bg-slate-50 dark:bg-white/5 border border-slate-100 dark:border-white/10 text-[10px] text-slate-500 dark:text-slate-400 leading-relaxed">
-          <span className="font-bold text-slate-700 dark:text-slate-200 block mb-0.5">Clinical Protocol</span>
-          Grounded directly in verified EHR vault records, ADA/ACC guidelines, and lab biomarkers.
+        {renderHistoryList(false)}
+
+        <div className="mt-2 rounded-2xl border border-slate-200/70 bg-slate-50/80 p-2.5 text-[10px] leading-relaxed text-slate-500 dark:border-white/10 dark:bg-white/[0.03] dark:text-white/50">
+          <span className="font-bold text-slate-700 dark:text-white/80 block">
+            Patient-Scoped Agent
+          </span>
+          Reads your vault &amp; can add, edit, or delete your own meds, vitals, visits, and conditions.
         </div>
       </aside>
 
-      {/* 2. Main Chat Conversation Pane */}
-      <section className="flex flex-1 flex-col rounded-2xl sm:rounded-3xl bg-white/90 dark:bg-[#070d18]/90 border border-slate-200/80 dark:border-white/10 shadow-sm backdrop-blur-xl overflow-hidden min-w-0">
-        
-        {/* Top Header Row with Depth Toggle & Session Info */}
-        <div className="flex items-center justify-between px-3 py-2.5 sm:px-4 sm:py-3 border-b border-slate-200/80 dark:border-white/10 bg-white/95 dark:bg-[#070d18]/95 backdrop-blur-xl gap-2 shrink-0">
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            {/* Mobile History Toggle Button */}
+      {/* Main Gemini/GPT-Style Conversation Surface */}
+      <section className="relative flex min-w-0 flex-1 flex-col overflow-hidden rounded-3xl border border-slate-200/80 bg-white/85 backdrop-blur-2xl dark:border-white/10 dark:bg-[#0b1715]/90">
+        {/* Clean Minimal Header */}
+        <header className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-200/70 px-3 py-2.5 dark:border-white/10 sm:px-5">
+          <div className="flex min-w-0 flex-1 items-center gap-2">
             <button
               type="button"
               onClick={() => setShowHistoryMobile(true)}
-              className="md:hidden flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-slate-100 dark:bg-white/10 text-slate-700 dark:text-slate-200 hover:bg-slate-200 dark:hover:bg-white/20 active:scale-95 transition-all cursor-pointer"
-              title="Consultation History"
-              aria-label="View Consultation History"
+              aria-label="Open chat history"
+              className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-xl border border-slate-200/80 bg-slate-50 text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200 md:hidden"
             >
-              <Clock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
+              <Menu className="h-4 w-4" />
             </button>
 
-            <div className="flex h-8 w-8 sm:h-9 sm:w-9 items-center justify-center rounded-xl bg-gradient-to-tr from-[#22C55E] to-[#16A34A] text-white shadow-md shadow-green-600/20 shrink-0">
-              <Stethoscope className="h-4 w-4" />
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-xs">
+              <Sparkles className="h-4 w-4" />
             </div>
 
             <div className="min-w-0 flex-1">
-              <h1 className="text-xs sm:text-sm font-extrabold text-slate-900 dark:text-white truncate leading-tight">
-                {currentSession.title}
+              <h1 className="truncate text-xs font-extrabold text-slate-900 dark:text-white sm:text-sm">
+                {currentSession?.title || "ChronicAI Copilot"}
               </h1>
-              <span className="text-[10px] text-emerald-700 dark:text-emerald-400 font-bold truncate flex items-center gap-1 mt-0.5">
-                <ShieldCheck className="h-3 w-3 text-emerald-600 dark:text-emerald-400 shrink-0 inline" />
-                <span className="truncate">{patientName}&apos;s Health Records Linked</span>
-              </span>
+              <p className="">
+              </p>
             </div>
           </div>
 
-          {/* Right Action: Explanation Complexity Toggle & New Consultation */}
-          <div className="flex items-center gap-1.5 shrink-0">
-            <div className="flex items-center rounded-full bg-slate-100 dark:bg-white/10 p-0.5 border border-slate-200 dark:border-white/10 text-[10px] font-bold">
+          <div className="flex shrink-0 items-center gap-1.5">
+            <div className="flex items-center rounded-full border border-slate-200/80 bg-slate-100/80 p-0.5 text-[10px] font-bold dark:border-white/10 dark:bg-white/[0.06]">
               <button
                 type="button"
                 onClick={() => setExplanationDepth("plain")}
-                className={`px-2 sm:px-2.5 py-1 rounded-full transition-all cursor-pointer ${
+                className={cn(
+                  "cursor-pointer rounded-full px-2.5 py-1 transition-all",
                   explanationDepth === "plain"
-                    ? "bg-white dark:bg-emerald-500 text-slate-900 dark:text-white shadow-2xs font-extrabold"
-                    : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white"
-                }`}
+                    ? "bg-white text-slate-900 shadow-2xs dark:bg-emerald-500 dark:text-slate-950"
+                    : "text-slate-500 dark:text-white/60"
+                )}
               >
                 Plain
               </button>
               <button
                 type="button"
                 onClick={() => setExplanationDepth("clinical")}
-                className={`px-2 sm:px-2.5 py-1 rounded-full transition-all cursor-pointer ${
+                className={cn(
+                  "cursor-pointer rounded-full px-2.5 py-1 transition-all",
                   explanationDepth === "clinical"
-                    ? "bg-white dark:bg-emerald-500 text-slate-900 dark:text-white shadow-2xs font-extrabold"
-                    : "text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white"
-                }`}
+                    ? "bg-white text-slate-900 shadow-2xs dark:bg-emerald-500 dark:text-slate-950"
+                    : "text-slate-500 dark:text-white/60"
+                )}
               >
                 Clinical
               </button>
@@ -711,412 +757,385 @@ export default function AssistantPage() {
             <button
               type="button"
               onClick={handleCreateNewSession}
-              className="flex h-8 w-8 items-center justify-center rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white shrink-0 shadow-sm active:scale-95 transition-all cursor-pointer"
-              title="New Consultation"
-              aria-label="New Consultation"
+              aria-label="New chat"
+              title="New chat"
+              className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-xl bg-emerald-600 text-white shadow-xs hover:bg-emerald-700 md:hidden"
             >
-              <Plus className="h-4 w-4 stroke-[2.5]" />
+              <Plus className="h-4 w-4" />
             </button>
+          </div>
+        </header>
+
+        {/* Emergency Triage Banner */}
+        {emergencyWarning && (
+          <div className="mx-3 mt-2.5 flex items-start gap-2 rounded-2xl border border-rose-300 bg-rose-50 px-3.5 py-2.5 text-xs font-semibold text-rose-800 dark:border-rose-500/40 dark:bg-rose-950/50 dark:text-rose-200 sm:mx-5">
+            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-rose-600 dark:text-rose-400" />
+            <span className="flex-1">{emergencyWarning}</span>
+            <button
+              type="button"
+              onClick={() => setEmergencyWarning(null)}
+              className="cursor-pointer text-rose-500 hover:text-rose-700"
+            >
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
+        {/* Messages Area (Gemini/ChatGPT Centered Column) */}
+        <div className="flex-1 overflow-y-auto px-3 py-4 sm:px-6">
+          <div className="mx-auto max-w-3xl space-y-5">
+            {currentSession?.messages.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-6 sm:py-12 text-center">
+                <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-lg shadow-emerald-500/25">
+                  <Sparkles className="h-6 w-6" />
+                </div>
+                <h2 className="mt-4 font-display text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+                  Hi {patientName}, how can I help?
+                </h2>
+                <p className="mt-1.5 max-w-md text-xs text-slate-500 dark:text-white/60 sm:text-sm">
+                  Ask about your lab reports, or tell me to add, update, or remove your medications, vitals, and appointments.
+                </p>
+
+                <div className="mt-6 grid w-full grid-cols-1 gap-2.5 sm:grid-cols-2">
+                  {PROMPT_SUGGESTIONS.map((item) => {
+                    const Icon = item.icon;
+                    return (
+                      <button
+                        key={item.text}
+                        type="button"
+                        onClick={() => handleSend(item.text)}
+                        className="flex cursor-pointer items-start gap-3 rounded-2xl border border-slate-200/90 bg-white/80 p-3.5 text-left transition-all hover:border-emerald-400/60 hover:bg-emerald-50/40 dark:border-white/10 dark:bg-white/[0.04] dark:hover:border-emerald-500/40 dark:hover:bg-white/[0.07]"
+                      >
+                        <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-emerald-500/12 text-emerald-600 dark:bg-emerald-500/15 dark:text-emerald-300">
+                          <Icon className="h-4 w-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <span className="block text-xs font-bold text-slate-900 dark:text-white leading-snug">
+                            {item.text}
+                          </span>
+                          <span className="mt-0.5 block text-[10px] font-medium text-slate-500 dark:text-white/50">
+                            {item.sub}
+                          </span>
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ) : (
+              currentSession?.messages.map((msg) => {
+                const isUser = msg.role === "user";
+                return (
+                  <div
+                    key={msg.id}
+                    className={cn(
+                      "flex w-full gap-3",
+                      isUser ? "justify-end" : "justify-start"
+                    )}
+                  >
+                    {!isUser && (
+                      <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white shadow-xs">
+                        <Stethoscope className="h-3.5 w-3.5" />
+                      </div>
+                    )}
+
+                    <div
+                      className={cn(
+                        "min-w-0 max-w-[88%] sm:max-w-[82%] space-y-2",
+                        isUser && "flex flex-col items-end"
+                      )}
+                    >
+                      <div
+                        className={cn(
+                          "rounded-2xl px-4 py-2.5 text-xs sm:text-sm leading-relaxed",
+                          isUser
+                            ? "rounded-br-md bg-emerald-600 text-white shadow-xs dark:bg-emerald-500/25 dark:text-white dark:border dark:border-emerald-500/35"
+                            : "rounded-tl-md bg-slate-50/90 text-slate-800 border border-slate-200/70 dark:bg-white/[0.04] dark:text-slate-100 dark:border-white/10"
+                        )}
+                      >
+                        {isUser ? (
+                          <p className="whitespace-pre-wrap">{msg.content}</p>
+                        ) : (
+                          <div className="prose prose-sm max-w-none dark:prose-invert prose-p:my-1.5 prose-ul:my-1.5 prose-li:my-0.5 prose-headings:my-2 prose-headings:font-bold">
+                            <ReactMarkdown remarkPlugins={[remarkGfm]}>
+                              {msg.content}
+                            </ReactMarkdown>
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Executed Patient-Scoped Actions */}
+                      {!isUser && msg.executedActions && msg.executedActions.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {msg.executedActions.map((act, idx) => (
+                            <span
+                              key={idx}
+                              className={cn(
+                                "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold",
+                                act.status === "done"
+                                  ? "border-emerald-300 bg-emerald-50 text-emerald-700 dark:border-emerald-500/30 dark:bg-emerald-950/50 dark:text-emerald-300"
+                                  : "border-amber-300 bg-amber-50 text-amber-700 dark:border-amber-500/30 dark:bg-amber-950/50 dark:text-amber-300"
+                              )}
+                            >
+                              <CheckCircle2 className="h-3 w-3" />
+                              {act.label}
+                            </span>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Grounded Citations */}
+                      {!isUser && msg.citations && msg.citations.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {msg.citations.map((cit, idx) => (
+                            <button
+                              key={idx}
+                              type="button"
+                              onClick={() => setActiveCitation(cit)}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-slate-200 bg-white px-2.5 py-0.5 text-[10px] font-semibold text-slate-700 hover:border-emerald-400 hover:text-emerald-700 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-300 dark:hover:text-emerald-300"
+                            >
+                              <FileText className="h-3 w-3 text-emerald-500" />
+                              <span className="max-w-[160px] truncate">{cit.document_title}</span>
+                            </button>
+                          ))}
+                        </div>
+                      )}
+
+                      {/* Assistant Actions Row */}
+                      {!isUser && (
+                        <div className="flex items-center gap-2 pl-1">
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(msg.id, msg.content)}
+                            className="inline-flex cursor-pointer items-center gap-1 text-[10px] font-semibold text-slate-400 hover:text-slate-700 dark:hover:text-white"
+                          >
+                            {copiedId === msg.id ? (
+                              <>
+                                <Check className="h-3 w-3 text-emerald-500" />
+                                <span>Copied</span>
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" />
+                                <span>Copy</span>
+                              </>
+                            )}
+                          </button>
+
+                          <button
+                            type="button"
+                            onClick={() => handleSpeak(msg.id, msg.content)}
+                            className="inline-flex cursor-pointer items-center gap-1 text-[10px] font-semibold text-slate-400 hover:text-emerald-600 dark:hover:text-emerald-400"
+                          >
+                            {speakingMsgId === msg.id ? (
+                              isAudioLoading ? (
+                                <Loader2 className="h-3 w-3 animate-spin" />
+                              ) : (
+                                <VolumeX className="h-3 w-3 text-emerald-500" />
+                              )
+                            ) : (
+                              <Volume2 className="h-3 w-3" />
+                            )}
+                            <span>{speakingMsgId === msg.id ? "Stop" : "Listen"}</span>
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })
+            )}
+
+            {isTyping && (
+              <div className="flex items-center gap-3">
+                <div className="flex h-7 w-7 items-center justify-center rounded-xl bg-gradient-to-br from-emerald-500 to-teal-500 text-white">
+                  <Stethoscope className="h-3.5 w-3.5" />
+                </div>
+                <div className="flex items-center gap-1.5 rounded-2xl border border-slate-200/70 bg-slate-50 px-4 py-2.5 text-xs font-medium text-slate-500 dark:border-white/10 dark:bg-white/[0.04] dark:text-white/60">
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-500" />
+                  <span>Thinking…</span>
+                </div>
+              </div>
+            )}
+            <div ref={messagesEndRef} />
           </div>
         </div>
 
-        {/* Mobile History Drawer Sheet */}
-        {showHistoryMobile && (
-          <div className="fixed inset-0 z-50 flex items-end md:hidden bg-black/60 backdrop-blur-xs animate-in fade-in">
-            <div className="w-full max-h-[80vh] rounded-t-3xl bg-white dark:bg-[#070d18] p-4 pb-6 space-y-3 border-t border-slate-200 dark:border-white/10 shadow-2xl flex flex-col animate-in slide-in-from-bottom">
-              <div className="mx-auto h-1 w-12 rounded-full bg-slate-300 dark:bg-white/20 mb-1" />
-              <div className="flex items-center justify-between border-b border-slate-100 dark:border-white/10 pb-2.5">
-                <div className="flex items-center gap-2">
-                  <Clock className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-                  <h3 className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-white">
-                    Consultation History ({sessions.length})
-                  </h3>
-                </div>
+        {/* Sticky Bottom Gemini/ChatGPT Pill Composer */}
+        <div className="shrink-0 border-t border-slate-200/70 bg-white/90 px-3 py-2.5 backdrop-blur-xl dark:border-white/10 dark:bg-[#0b1715]/95 sm:px-6 sm:py-3">
+          <div className="mx-auto max-w-3xl">
+            {attachedDoc && (
+              <div className="mb-2 inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-[11px] font-semibold text-emerald-800 dark:border-emerald-500/30 dark:bg-emerald-950/40 dark:text-emerald-300">
+                <FileText className="h-3.5 w-3.5" />
+                <span className="max-w-[200px] truncate">{attachedDoc.file_name}</span>
                 <button
                   type="button"
-                  onClick={() => setShowHistoryMobile(false)}
-                  className="rounded-xl bg-slate-100 dark:bg-white/10 p-1.5 text-slate-500 dark:text-slate-400 hover:text-slate-800 dark:hover:text-white cursor-pointer"
+                  onClick={() => setAttachedDoc(null)}
+                  className="cursor-pointer hover:text-rose-500"
                 >
-                  <X className="h-4 w-4" />
+                  <X className="h-3 w-3" />
                 </button>
               </div>
+            )}
+
+            {showAttachMenu && (
+              <div className="mb-2 max-h-40 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-2 shadow-lg dark:border-white/10 dark:bg-[#0b1715]">
+                <div className="flex items-center justify-between px-2 pb-1 text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                  <span>Attach a record from your Vault</span>
+                  <button
+                    type="button"
+                    onClick={() => setShowAttachMenu(false)}
+                    className="cursor-pointer"
+                  >
+                    <X className="h-3.5 w-3.5" />
+                  </button>
+                </div>
+                {userDocs.length === 0 ? (
+                  <p className="px-2 py-2 text-xs text-slate-500">
+                    No documents yet.{" "}
+                    <Link href="/vault" className="font-bold text-emerald-600 underline">
+                      Upload in Vault
+                    </Link>
+                  </p>
+                ) : (
+                  userDocs.map((doc) => (
+                    <button
+                      key={doc.id}
+                      type="button"
+                      onClick={() => {
+                        setAttachedDoc(doc);
+                        setShowAttachMenu(false);
+                      }}
+                      className="flex w-full cursor-pointer items-center gap-2 rounded-xl px-2.5 py-1.5 text-left text-xs font-medium text-slate-700 hover:bg-slate-100 dark:text-slate-200 dark:hover:bg-white/[0.06]"
+                    >
+                      <FileText className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                      <span className="flex-1 truncate">{doc.file_name}</span>
+                    </button>
+                  ))
+                )}
+              </div>
+            )}
+
+            <div className="flex items-center gap-1.5 rounded-full border border-slate-200/90 bg-slate-50/90 px-2 py-1.5 shadow-xs focus-within:border-emerald-500/60 focus-within:ring-2 focus-within:ring-emerald-500/15 dark:border-white/15 dark:bg-white/[0.05]">
+              <button
+                type="button"
+                onClick={() => setShowAttachMenu((v) => !v)}
+                aria-label="Attach medical record"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+              >
+                <Paperclip className="h-4 w-4" />
+              </button>
+
+              <input
+                type="text"
+                value={inputQuery}
+                onChange={(e) => setInputQuery(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" && !e.shiftKey) {
+                    e.preventDefault();
+                    handleSend();
+                  }
+                }}
+                placeholder="Ask Copilot or say 'Add Metformin 500mg'…"
+                className="min-w-0 flex-1 bg-transparent px-1.5 text-xs sm:text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none dark:text-white dark:placeholder:text-white/40"
+              />
 
               <button
                 type="button"
-                onClick={() => {
-                  handleCreateNewSession();
-                  setShowHistoryMobile(false);
-                }}
-                className="w-full py-2.5 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+                onClick={handleToggleVoice}
+                aria-label={isListening ? "Stop listening" : "Voice input"}
+                className={cn(
+                  "flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full transition-colors",
+                  isListening
+                    ? "bg-rose-500 text-white animate-pulse"
+                    : "text-slate-500 hover:bg-slate-200/70 hover:text-slate-800 dark:text-slate-400 dark:hover:bg-white/10 dark:hover:text-white"
+                )}
               >
-                <Plus className="h-4 w-4 stroke-[2.5]" />
-                <span>Start New Consultation</span>
+                {isListening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
               </button>
 
-              <div className="flex-1 overflow-y-auto space-y-2 max-h-[50vh]">
-                {sessions.map((sess) => (
-                  <button
-                    key={sess.id}
-                    type="button"
-                    onClick={() => {
-                      setActiveSessionId(sess.id);
-                      setShowHistoryMobile(false);
-                    }}
-                    className={`w-full text-left p-3 rounded-2xl border text-xs transition-all cursor-pointer ${
-                      sess.id === activeSessionId
-                        ? "bg-emerald-50 dark:bg-emerald-500/15 border-emerald-300 dark:border-emerald-500/30 text-emerald-950 dark:text-emerald-300 font-bold"
-                        : "bg-slate-50 dark:bg-white/5 border-slate-200/80 dark:border-white/10 text-slate-700 dark:text-slate-300 hover:bg-slate-100 dark:hover:bg-white/10"
-                    }`}
-                  >
-                    <span className="block truncate font-extrabold">{sess.title}</span>
-                    <span className="text-[10px] text-slate-400 dark:text-slate-400 block mt-1">
-                      {sess.date} · {sess.messages.length} messages
-                    </span>
-                  </button>
-                ))}
-              </div>
+              <button
+                type="button"
+                onClick={() => handleSend()}
+                disabled={!inputQuery.trim() || isTyping}
+                aria-label="Send message"
+                className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full bg-emerald-600 text-white shadow-xs transition-all hover:bg-emerald-700 disabled:cursor-not-allowed disabled:opacity-40"
+              >
+                <Send className="h-3.5 w-3.5" />
+              </button>
             </div>
           </div>
-        )}
+        </div>
+      </section>
 
-        {/* Emergency Warning Banner */}
-        {emergencyWarning && (
-          <div className="m-3 mb-0 rounded-2xl bg-red-50 border border-red-200 p-3 text-red-900 shadow-xs shrink-0">
-            <div className="flex items-start gap-2">
-              <AlertTriangle className="h-4 w-4 text-red-600 mt-0.5 shrink-0" />
-              <div className="flex-1 text-xs leading-relaxed">
-                <span className="font-bold block">Medical Warning Detected</span>
-                {emergencyWarning}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* Active Citation Inspection Drawer */}
-        {activeCitation && (
-          <div className="m-3 mb-0 rounded-2xl bg-emerald-50/95 dark:bg-emerald-950/70 border border-emerald-200 dark:border-emerald-800 p-3 text-xs shadow-xs shrink-0">
-            <div className="flex items-center justify-between mb-1.5">
-              <span className="font-extrabold text-emerald-950 dark:text-emerald-200 flex items-center gap-1.5">
-                <FileText className="h-4 w-4 text-emerald-700 dark:text-emerald-400" />
-                Verified Clinical Source: {activeCitation.document_title}
+      {/* Mobile Slide-In Left History Drawer (GPT/Gemini style) */}
+      {showHistoryMobile && (
+        <div className="fixed inset-0 z-50 flex md:hidden">
+          <div
+            className="fixed inset-0 bg-black/50 backdrop-blur-xs"
+            onClick={() => setShowHistoryMobile(false)}
+          />
+          <div className="relative z-10 flex h-full w-[280px] max-w-[82vw] flex-col border-r border-slate-200 bg-white p-4 shadow-2xl dark:border-white/10 dark:bg-[#0b1715]">
+            <div className="flex items-center justify-between pb-3 border-b border-slate-200/70 dark:border-white/10">
+              <span className="text-xs font-extrabold uppercase tracking-wider text-slate-800 dark:text-white">
+                Chat History ({sessions.length})
               </span>
+              <button
+                type="button"
+                onClick={() => setShowHistoryMobile(false)}
+                className="cursor-pointer rounded-lg p-1 text-slate-500 hover:bg-slate-100 dark:hover:bg-white/10"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <button
+              type="button"
+              onClick={handleCreateNewSession}
+              className="my-3 flex w-full cursor-pointer items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-emerald-500 to-teal-500 px-3 py-2.5 text-xs font-extrabold text-white shadow-sm"
+            >
+              <Plus className="h-4 w-4" />
+              <span>New chat</span>
+            </button>
+
+            {renderHistoryList(true)}
+          </div>
+        </div>
+      )}
+
+      {/* Citation Preview Modal */}
+      {activeCitation && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-xs">
+          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-[#0b1715]">
+            <div className="flex items-center justify-between border-b border-slate-200/70 pb-3 dark:border-white/10">
+              <div className="flex items-center gap-2 min-w-0">
+                <FileText className="h-4 w-4 shrink-0 text-emerald-500" />
+                <h3 className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                  {activeCitation.document_title}
+                </h3>
+              </div>
               <button
                 type="button"
                 onClick={() => setActiveCitation(null)}
-                className="text-xs font-bold text-emerald-800 dark:text-emerald-300 hover:underline cursor-pointer"
+                className="cursor-pointer rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"
               >
-                Dismiss
+                <X className="h-4 w-4" />
               </button>
             </div>
-            <p className="bg-white dark:bg-[#070d18] rounded-xl p-2.5 border border-emerald-100 dark:border-white/10 text-slate-700 dark:text-slate-300 text-xs leading-relaxed font-mono">
-              &quot;{activeCitation.snippet}&quot;
+            <p className="mt-3 text-xs leading-relaxed text-slate-600 dark:text-white/75">
+              {activeCitation.snippet}
             </p>
-          </div>
-        )}
-
-        {/* Messages Stream */}
-        <div className="flex-1 overflow-y-auto p-3 sm:p-5 space-y-4">
-          {currentSession.messages.map((msg) => (
-            <div
-              key={msg.id}
-              className={`flex gap-2.5 text-xs ${
-                msg.role === "user" ? "justify-end" : "justify-start"
-              }`}
-            >
-              {msg.role === "assistant" && (
-                <div className="flex h-7 w-7 sm:h-8 sm:w-8 shrink-0 items-center justify-center rounded-xl bg-gradient-to-tr from-emerald-600 to-green-600 text-white shadow-xs mt-0.5">
-                  <Stethoscope className="h-3.5 w-3.5 sm:h-4 sm:w-4" />
-                </div>
-              )}
-
-              <div
-                className={`rounded-2xl sm:rounded-3xl p-3.5 sm:p-5 leading-relaxed space-y-3 shadow-xs ${
-                  msg.role === "user"
-                    ? "max-w-[88%] sm:max-w-[80%] bg-gradient-to-tr from-emerald-600 to-teal-600 text-white font-medium rounded-br-xs shadow-md shadow-emerald-600/20"
-                    : "max-w-[95%] sm:max-w-[88%] bg-white dark:bg-[#0b1325]/90 border border-slate-200/90 dark:border-white/10 text-slate-800 dark:text-slate-100 rounded-bl-xs"
-                }`}
+            <div className="mt-4 flex justify-end gap-2">
+              <Link
+                href="/vault"
+                className="rounded-xl bg-emerald-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-emerald-700"
               >
-                {msg.role === "assistant" ? (
-                  <div className="text-xs font-normal leading-relaxed text-slate-800 dark:text-slate-100 space-y-2 [&>h3]:text-sm [&>h3]:font-black [&>h3]:text-slate-900 dark:[&>h3]:text-white [&>h3]:mt-3 [&>h3]:mb-1 [&>h3]:border-b [&>h3]:border-slate-100 dark:[&>h3]:border-white/10 [&>h3]:pb-1 [&>ul]:list-disc [&>ul]:pl-5 [&>ul]:space-y-1.5 [&>ol]:list-decimal [&>ol]:pl-5 [&>ol]:space-y-1.5 [&>p]:leading-relaxed [&_strong]:font-bold [&_strong]:text-slate-900 dark:[&_strong]:text-emerald-300 [&>table]:w-full [&>table]:text-xs [&>table]:border-collapse [&_th]:border [&_th]:border-slate-300 dark:[&_th]:border-white/20 [&_th]:p-1.5 [&_th]:bg-slate-50 dark:[&_th]:bg-white/5 [&_td]:border [&_td]:border-slate-300 dark:[&_td]:border-white/20 [&_td]:p-1.5">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>
-                      {msg.content}
-                    </ReactMarkdown>
-                  </div>
-                ) : (
-                  <div className="whitespace-pre-line text-xs font-normal leading-relaxed">
-                    {msg.content}
-                  </div>
-                )}
-
-                {/* Grounded Citation Chips */}
-                {msg.citations && msg.citations.length > 0 && (
-                  <div className="pt-2.5 border-t border-slate-100 dark:border-white/10 flex flex-wrap gap-1.5">
-                    {msg.citations.map((cite, i) => (
-                      <button
-                        key={i}
-                        type="button"
-                        onClick={() => setActiveCitation(cite)}
-                        className="inline-flex items-center gap-1.5 text-[10px] sm:text-[11px] font-semibold bg-emerald-50 dark:bg-emerald-500/15 text-emerald-900 dark:text-emerald-300 border border-emerald-200 dark:border-emerald-500/30 px-2.5 py-0.5 rounded-full hover:bg-emerald-100 dark:hover:bg-emerald-500/25 transition-colors cursor-pointer"
-                      >
-                        <FileText className="h-3 w-3 text-emerald-700 dark:text-emerald-400" />
-                        <span className="truncate max-w-[170px]">{cite.document_title}</span>
-                      </button>
-                    ))}
-                  </div>
-                )}
-
-                {/* Action Bar for Assistant Messages */}
-                {msg.role === "assistant" && (
-                  <div className="pt-2 border-t border-slate-100 dark:border-white/10 flex items-center justify-between text-slate-400 dark:text-slate-400 text-[10px]">
-                    <span className="font-semibold text-emerald-700 dark:text-emerald-400 flex items-center gap-1">
-                      <Sparkles className="h-3 w-3 text-emerald-500" />
-                      Grounded Medical Intelligence
-                    </span>
-
-                    <div className="flex items-center gap-2">
-                      {/* Text-to-Speech High-Fidelity Voice Playback */}
-                      <button
-                        type="button"
-                        onClick={() => handleSpeak(msg.id, msg.content)}
-                        className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md transition-all cursor-pointer ${
-                          speakingMsgId === msg.id
-                            ? "text-emerald-700 dark:text-emerald-300 font-semibold bg-emerald-50 dark:bg-emerald-950/60 ring-1 ring-emerald-500/40 shadow-xs"
-                            : "hover:text-slate-700 dark:hover:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5"
-                        }`}
-                        title={speakingMsgId === msg.id ? "Stop Voice Playback" : "Listen to Human-like AI Voice Explanation"}
-                        aria-label="Listen to explanation"
-                      >
-                        {speakingMsgId === msg.id ? (
-                          isAudioLoading ? (
-                            <>
-                              <Loader2 className="h-3.5 w-3.5 text-emerald-600 animate-spin" />
-                              <span className="text-emerald-600 dark:text-emerald-400">
-                                {language === "bn" ? "ভয়েস তৈরি হচ্ছে..." : "Generating voice..."}
-                              </span>
-                            </>
-                          ) : (
-                            <>
-                              <VolumeX className="h-3.5 w-3.5 text-rose-500 animate-pulse" />
-                              <span className="text-rose-600 dark:text-rose-400 font-bold">
-                                {language === "bn" ? "থামান" : "Stop"}
-                              </span>
-                            </>
-                          )
-                        ) : (
-                          <>
-                            <Volume2 className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-                            <span>{language === "bn" ? "শুনুন" : "Listen"}</span>
-                          </>
-                        )}
-                      </button>
-
-                      {/* Copy Response */}
-                      <button
-                        type="button"
-                        onClick={() => handleCopy(msg.id, msg.content)}
-                        className="flex items-center gap-1 hover:text-slate-700 dark:hover:text-slate-200 px-1 py-0.5 transition-colors cursor-pointer"
-                        title="Copy Response"
-                      >
-                        {copiedId === msg.id ? (
-                          <>
-                            <Check className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                            <span className="text-emerald-600 dark:text-emerald-400 font-bold">Copied</span>
-                          </>
-                        ) : (
-                          <>
-                            <Copy className="h-3 w-3" />
-                            <span>Copy</span>
-                          </>
-                        )}
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          ))}
-
-          {isTyping && (
-            <div className="flex gap-2.5 items-center text-xs text-slate-500 dark:text-slate-400 py-1">
-              <div className="flex h-7 w-7 sm:h-8 sm:w-8 items-center justify-center rounded-xl bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400">
-                <Loader2 className="h-4 w-4 animate-spin" />
-              </div>
-              <span className="font-medium animate-pulse">
-                Checking your health records and medical guidelines...
-              </span>
-            </div>
-          )}
-          <div ref={messagesEndRef} />
-        </div>
-
-        {/* Suggested Follow-Up Prompt Chips */}
-        <div className="px-3 py-1.5 border-t border-slate-100 dark:border-white/10 bg-slate-50/80 dark:bg-[#070d18]/70 overflow-x-auto flex gap-1.5 hide-scrollbar shrink-0 max-w-full">
-          {promptSuggestions.map((q, idx) => {
-            const Icon = q.icon;
-            return (
-              <button
-                key={idx}
-                type="button"
-                onClick={() => handleSend(q.text)}
-                className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full bg-white dark:bg-white/5 border border-slate-200/90 dark:border-white/10 px-3 py-1 text-[11px] font-semibold text-slate-700 dark:text-slate-200 hover:border-emerald-400 hover:text-emerald-700 dark:hover:text-emerald-300 transition-all shadow-2xs shrink-0 cursor-pointer"
-              >
-                <Icon className="h-3 w-3 text-emerald-600 dark:text-emerald-400" />
-                <span>{q.text}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* Active Attached Document Chip */}
-        {attachedDoc && (
-          <div className="px-3 py-1.5 bg-emerald-50 dark:bg-emerald-950/60 border-t border-emerald-200 dark:border-emerald-800 flex items-center justify-between text-xs font-bold text-emerald-900 dark:text-emerald-200 shrink-0">
-            <div className="flex items-center gap-2 truncate">
-              <FileText className="h-3.5 w-3.5 text-emerald-700 dark:text-emerald-400 shrink-0" />
-              <span className="truncate">Attached to consultation: {attachedDoc.file_name}</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setAttachedDoc(null)}
-              className="text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 p-0.5 shrink-0 cursor-pointer"
-              title="Remove Attachment"
-            >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-        )}
-
-        {/* Document Attachment Picker Menu */}
-        {showAttachMenu && (
-          <div className="p-3 border-t border-slate-200 dark:border-white/10 bg-white dark:bg-[#070d18] space-y-2 shrink-0 animate-in fade-in">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-extrabold text-slate-800 dark:text-white uppercase tracking-wider">
-                Select Document from Medical Vault
-              </span>
-              <button
-                type="button"
-                onClick={() => setShowAttachMenu(false)}
-                className="text-xs text-slate-400 hover:text-slate-700 dark:hover:text-slate-200 cursor-pointer"
-              >
-                Close
-              </button>
-            </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-40 overflow-y-auto">
-              {userDocs.length === 0 ? (
-                <div className="col-span-full p-4 text-center text-xs text-[var(--muted-foreground)]">
-                  No documents in Vault yet. Upload a report in Vault to attach.
-                </div>
-              ) : (
-                userDocs.map((doc) => (
-                  <button
-                    key={doc.id}
-                    type="button"
-                    onClick={() => {
-                      setAttachedDoc(doc);
-                      setShowAttachMenu(false);
-                    }}
-                    className="flex items-center gap-2 p-2.5 rounded-xl border border-slate-200 dark:border-white/10 hover:border-emerald-400 hover:bg-emerald-50/50 dark:hover:bg-white/5 text-left transition-colors cursor-pointer"
-                  >
-                    <FileText className="h-4 w-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
-                    <div className="min-w-0 flex-1">
-                      <span className="text-xs font-bold text-slate-900 dark:text-white truncate block">
-                        {doc.file_name.replace(".pdf", "").replace(/_/g, " ")}
-                      </span>
-                      <span className="text-[10px] text-slate-400 capitalize block">
-                        {doc.category.replace("_", " ")} {doc.document_date ? `· ${formatDate(doc.document_date)}` : ""}
-                      </span>
-                    </div>
-                  </button>
-                ))
-              )}
+                Open in Vault
+              </Link>
             </div>
           </div>
-        )}
-
-        {/* Input Bar (Adaptive & Roomy on Mobile) */}
-        <div className="p-2 sm:p-3 border-t border-slate-200/90 dark:border-white/10 bg-white/95 dark:bg-[#070d18]/95 backdrop-blur-xl shrink-0">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-              handleSend();
-            }}
-            className="flex items-center gap-1.5 sm:gap-2"
-          >
-            {/* Paperclip Document Attachment Button */}
-            <button
-              type="button"
-              onClick={() => setShowAttachMenu(!showAttachMenu)}
-              className={`flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl sm:rounded-2xl border transition-colors shrink-0 cursor-pointer ${
-                attachedDoc
-                  ? "bg-emerald-50 dark:bg-emerald-500/20 border-emerald-400 text-emerald-700 dark:text-emerald-300"
-                  : "border-slate-200 dark:border-white/10 bg-slate-100/80 dark:bg-white/5 text-slate-500 dark:text-slate-400 hover:bg-slate-200 dark:hover:bg-white/10"
-              }`}
-              title="Attach Document from Medical Vault"
-              aria-label="Attach Document"
-            >
-              <Paperclip className="h-4 w-4" />
-            </button>
-
-            {/* Input Field */}
-            <div className="relative flex-1 min-w-0">
-              <input
-                placeholder={
-                  isListening
-                    ? activeVoiceLang === "bn-BD"
-                      ? "শুনছি... বাংলায় কথা বলুন..."
-                      : "Listening in English... Speak now..."
-                    : attachedDoc
-                    ? `Ask about ${attachedDoc.file_name}...`
-                    : activeVoiceLang === "bn-BD"
-                    ? "চিকিৎসা সংক্রান্ত যেকোনো প্রশ্ন লিখুন..."
-                    : "Ask about your lab tests, medicines, or health..."
-                }
-                value={inputQuery}
-                onChange={(e) => setInputQuery(e.target.value)}
-                className={cn(
-                  "h-9 sm:h-10 w-full rounded-xl sm:rounded-2xl border bg-slate-100/90 dark:bg-white/5 px-3 text-xs font-medium text-slate-900 dark:text-white placeholder:text-slate-400 focus:outline-none focus:bg-white dark:focus:bg-[#0c1527] shadow-2xs transition-all",
-                  isListening
-                    ? "border-rose-500 ring-2 ring-rose-500/30 placeholder:text-rose-500"
-                    : "border-slate-200/90 dark:border-white/10 focus:ring-2 focus:ring-emerald-500"
-                )}
-              />
-            </div>
-
-            {/* Voice Mic Button */}
-            <button
-              type="button"
-              onClick={handleToggleVoice}
-              className={cn(
-                "flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl sm:rounded-2xl border transition-all shrink-0 cursor-pointer active:scale-95",
-                isListening
-                  ? "bg-rose-500 text-white border-rose-400 shadow-md shadow-rose-500/35 ring-2 ring-rose-400/50 animate-pulse scale-105"
-                  : "border-slate-200 dark:border-white/10 bg-slate-100/80 dark:bg-white/5 text-slate-500 dark:text-slate-400 hover:text-emerald-600"
-              )}
-              title={
-                isListening
-                  ? "Listening... Click to stop"
-                  : `Voice Input (${activeVoiceLang === "bn-BD" ? "বাংলা" : "English"})`
-              }
-              aria-label="Voice Input"
-            >
-              {isListening ? (
-                <MicOff className="h-4 w-4 text-white" />
-              ) : (
-                <Mic className="h-4 w-4" />
-              )}
-            </button>
-
-            {/* Send Message Button */}
-            <button
-              type="submit"
-              className="flex h-9 w-9 sm:h-10 sm:w-10 items-center justify-center rounded-xl sm:rounded-2xl bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/25 active:scale-95 transition-all shrink-0 cursor-pointer"
-              title="Send Message"
-              aria-label="Send Message"
-            >
-              <Send className="h-4 w-4" />
-            </button>
-          </form>
         </div>
-      </section>
+      )}
     </div>
   );
 }

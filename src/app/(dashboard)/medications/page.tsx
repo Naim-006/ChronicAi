@@ -572,10 +572,10 @@ export default function MedicationsPage() {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-black tracking-tight text-slate-900 dark:text-white">
-            Medications & Prescriptions
+            Medications
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 dark:text-slate-400 mt-0.5">
-            {activeMeds.length} active courses ({medications.length} total on file) · {todayAdherence}% taken today
+            {activeMeds.length} active · {todayAdherence}% taken today
           </p>
         </div>
         <div className="flex items-center gap-2 self-start sm:self-auto">

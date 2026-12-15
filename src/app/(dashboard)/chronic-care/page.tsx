@@ -33,6 +33,7 @@ import { getMedications } from "@/lib/supabase/services/medications";
 import { updateHealthProfile } from "@/lib/supabase/services/profile";
 import { getHealthMetrics } from "@/lib/supabase/services/metrics";
 import { getDocuments } from "@/lib/supabase/services/documents";
+import { normalizeMetricRow } from "@/lib/biomarkers/catalog";
 import { useRealtimeTable } from "@/hooks/useRealtime";
 import { createClient } from "@/lib/supabase/client";
 
@@ -387,6 +388,18 @@ export default function ChronicCarePage() {
   const activeCount = conditions.filter((c) => c.status === "active").length;
   const managedCount = conditions.filter((c) => c.status === "managed").length;
 
+  // Dynamic latest biomarkers across all recorded types (standard + custom)
+  const dynamicLatestBiomarkers = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof normalizeMetricRow>>();
+    for (const m of metrics) {
+      const norm = normalizeMetricRow(m);
+      if (!map.has(norm.name)) {
+        map.set(norm.name, norm);
+      }
+    }
+    return Array.from(map.values());
+  }, [metrics]);
+
   return (
     <div className="space-y-6 max-w-6xl mx-auto pb-16">
       {/* Page Header */}
@@ -408,14 +421,6 @@ export default function ChronicCarePage() {
             <Plus className="h-4 w-4 mr-1.5" />
             Add Condition
           </Button>
-
-          <Link
-            href="/screenings"
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 text-xs font-bold text-[var(--foreground)] hover:bg-[var(--muted)] transition-colors"
-          >
-            <Heart className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
-            <span>Screenings</span>
-          </Link>
 
           <Link
             href="/assistant"
@@ -507,65 +512,68 @@ export default function ChronicCarePage() {
         </div>
 
         <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 pt-1">
-          {/* Card 1: Renal Function */}
-          <div className="soft-card p-3.5 text-center space-y-1">
-            <span className="text-[10px] font-bold text-[var(--muted-foreground)] uppercase tracking-wider block">
-              Renal Filtration (eGFR)
-            </span>
-            <div className="text-lg font-extrabold text-emerald-700 dark:text-emerald-400">
-              {egfrValue ? `${egfrValue} mL/min` : "eGFR > 60"}
-            </div>
-            <span className="text-[10px] text-[var(--muted-foreground)] block">
-              {crMetric ? `Cr ${crMetric.value_primary} mg/dL (KDIGO G1 Normal)` : "Target > 60 mL/min/1.73m²"}
-            </span>
-          </div>
-
-          {/* Card 2: Platelet Surveillance */}
-          <div className="soft-card p-3.5 text-center space-y-1">
-            <span className="text-[10px] font-bold text-[var(--muted-foreground)] uppercase tracking-wider block">
-              Platelet Count
-            </span>
-            <div
-              className={`text-lg font-extrabold ${
-                pltMetric && pltMetric.value_primary < 150
-                  ? "text-amber-600 dark:text-amber-400"
-                  : "text-[var(--foreground)]"
-              }`}
-            >
-              {pltMetric ? `${pltMetric.value_primary} K/µL` : "150 - 410 K/µL"}
-            </div>
-            <span className="text-[10px] text-[var(--muted-foreground)] block">
-              {pltMetric && pltMetric.value_primary < 150
-                ? "Mild Thrombocytopenia Surveillance"
-                : "Optimal Hemostasis Target"}
-            </span>
-          </div>
-
-          {/* Card 3: Blood Pressure */}
-          <div className="soft-card p-3.5 text-center space-y-1">
-            <span className="text-[10px] font-bold text-[var(--muted-foreground)] uppercase tracking-wider block">
-              Blood Pressure
-            </span>
-            <div className="text-lg font-extrabold text-[var(--foreground)]">
-              {bpMetric ? `${bpMetric.value_primary}/${bpMetric.value_secondary || 78}` : "< 120/80"}
-            </div>
-            <span className="text-[10px] text-[var(--muted-foreground)] block">
-              mmHg (Resting Target)
-            </span>
-          </div>
-
-          {/* Card 4: Glycemic Control */}
-          <div className="soft-card p-3.5 text-center space-y-1">
-            <span className="text-[10px] font-bold text-[var(--muted-foreground)] uppercase tracking-wider block">
-              Target Glycemic
-            </span>
-            <div className="text-lg font-extrabold text-emerald-700 dark:text-emerald-400">
-              {hasDiabetes ? "< 7.0% HbA1c" : "70 - 99 mg/dL"}
-            </div>
-            <span className="text-[10px] text-[var(--muted-foreground)] block">
-              {hasDiabetes ? "Quarterly Glycemic Goal" : "Fasting Euglycemia"}
-            </span>
-          </div>
+          {dynamicLatestBiomarkers.length > 0 ? (
+            dynamicLatestBiomarkers.slice(0, 8).map((bio) => (
+              <Link
+                key={bio.id}
+                href="/metrics"
+                className="soft-card p-3.5 text-center space-y-1 transition-all hover:border-emerald-400/50"
+              >
+                <span className="text-[10px] font-bold text-[var(--muted-foreground)] uppercase tracking-wider block truncate">
+                  {bio.name}
+                </span>
+                <div
+                  className={`text-lg font-extrabold ${
+                    bio.status === "abnormal"
+                      ? "text-rose-600 dark:text-rose-400"
+                      : bio.status === "borderline"
+                      ? "text-amber-600 dark:text-amber-400"
+                      : "text-emerald-700 dark:text-emerald-400"
+                  }`}
+                >
+                  {bio.value}
+                  {bio.secondaryValue ? `/${bio.secondaryValue}` : ""} {bio.unit}
+                </div>
+                <span className="text-[10px] text-[var(--muted-foreground)] block truncate">
+                  {bio.statusText} · Ref: {bio.referenceRange}
+                </span>
+              </Link>
+            ))
+          ) : (
+            <>
+              <div className="soft-card p-3.5 text-center space-y-1">
+                <span className="text-[10px] font-bold text-[var(--muted-foreground)] uppercase tracking-wider block">
+                  Blood Pressure Target
+                </span>
+                <div className="text-lg font-extrabold text-[var(--foreground)]">&lt; 120/80</div>
+                <span className="text-[10px] text-[var(--muted-foreground)] block">
+                  mmHg (Resting Target)
+                </span>
+              </div>
+              <div className="soft-card p-3.5 text-center space-y-1">
+                <span className="text-[10px] font-bold text-[var(--muted-foreground)] uppercase tracking-wider block">
+                  Target Glycemic
+                </span>
+                <div className="text-lg font-extrabold text-emerald-700 dark:text-emerald-400">
+                  {hasDiabetes ? "< 7.0% HbA1c" : "70 - 99 mg/dL"}
+                </div>
+                <span className="text-[10px] text-[var(--muted-foreground)] block">
+                  {hasDiabetes ? "Quarterly Glycemic Goal" : "Fasting Euglycemia"}
+                </span>
+              </div>
+              <Link
+                href="/metrics"
+                className="soft-card col-span-2 flex flex-col items-center justify-center p-3.5 text-center border-dashed hover:border-emerald-400/60 transition-colors"
+              >
+                <span className="text-xs font-extrabold text-emerald-600 dark:text-emerald-400">
+                  + Log or Add Custom Biomarkers
+                </span>
+                <span className="text-[10px] text-[var(--muted-foreground)] mt-0.5">
+                  Any lab test or vital you record in Health Trends appears here automatically
+                </span>
+              </Link>
+            </>
+          )}
         </div>
       </section>
 
@@ -750,65 +758,6 @@ export default function ChronicCarePage() {
             })}
           </div>
         )}
-      </section>
-
-      {/* Preventive Screening Cadence */}
-      <section className="space-y-3">
-        <span className="px-1 text-[11px] font-bold uppercase tracking-wider text-[var(--muted-foreground)] block">
-          Preventive Surveillance Schedule
-        </span>
-        <div className="soft-card divide-y divide-[var(--border)] overflow-hidden p-0">
-          <div className="flex items-start gap-3 p-4">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[var(--foreground)]">
-                  Comprehensive Metabolic Panel (CMP) &amp; HbA1c
-                </span>
-                <span className="shrink-0 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                  Quarterly Cadence
-                </span>
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--muted-foreground)]">
-                Serum creatinine, estimated GFR, fasting blood glucose, and electrolytes surveillance.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3 p-4">
-            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[var(--foreground)]">
-                  Dilated Retinal Eye Examination
-                </span>
-                <span className="shrink-0 rounded-full bg-emerald-50 dark:bg-emerald-950/40 px-2.5 py-0.5 text-[10px] font-semibold text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800">
-                  Annual Surveillance
-                </span>
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--muted-foreground)]">
-                Fundus photographic assessment to detect early microvascular retinal changes.
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-start gap-3 p-4">
-            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-xs font-bold text-[var(--foreground)]">
-                  Urine Albumin-to-Creatinine Ratio (UACR)
-                </span>
-                <span className="shrink-0 rounded-full bg-amber-50 dark:bg-amber-950/40 px-2.5 py-0.5 text-[10px] font-semibold text-amber-700 dark:text-amber-400 border border-amber-200 dark:border-amber-800">
-                  Annual Renal Check
-                </span>
-              </div>
-              <p className="mt-1 text-xs leading-relaxed text-[var(--muted-foreground)]">
-                Early microalbuminuria detection to ensure long-term nephropathy protection.
-              </p>
-            </div>
-          </div>
-        </div>
       </section>
 
       {/* ADD CHRONIC CONDITION MODAL */}

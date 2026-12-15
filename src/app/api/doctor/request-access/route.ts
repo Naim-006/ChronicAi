@@ -41,7 +41,7 @@ export async function POST(req: NextRequest) {
     // 1. Verify caller is a doctor
     const { data: doctor, error: docErr } = await admin
       .from("doctor_profiles")
-      .select("id")
+      .select("id, full_name, specialty")
       .eq("user_id", user.id)
       .maybeSingle();
 
@@ -108,6 +108,23 @@ export async function POST(req: NextRequest) {
         return NextResponse.json({ error: grantErr.message }, { status: 500 });
       }
 
+      try {
+        await admin.from("clinical_notifications").insert({
+          user_id: identifier.user_id,
+          type: "care_insight",
+          title: "Instant QR Access Granted",
+          message: `${doctor.full_name || "A verified doctor"} (${doctor.specialty || "Physician"}) accessed your health records using your Instant QR code.`,
+          severity: "info",
+          source_trigger: "instant_qr_access",
+          link_href: "/profile",
+          link_label: "Manage Access",
+          is_read: false,
+          is_dismissed: false,
+        });
+      } catch {
+        // Notification insert should not block access grant
+      }
+
       return NextResponse.json({ success: true, status: "instant_granted" });
     }
 
@@ -124,6 +141,23 @@ export async function POST(req: NextRequest) {
 
     if (reqErr) {
       return NextResponse.json({ error: reqErr.message }, { status: 500 });
+    }
+
+    try {
+      await admin.from("clinical_notifications").insert({
+        user_id: identifier.user_id,
+        type: "verification_required",
+        title: "Doctor Access Request",
+        message: `${doctor.full_name || "A verified doctor"} (${doctor.specialty || "Physician"}) requested permission to view your health records.`,
+        severity: "warning",
+        source_trigger: "doctor_access_request",
+        link_href: "/profile",
+        link_label: "Review & Approve",
+        is_read: false,
+        is_dismissed: false,
+      });
+    } catch {
+      // Notification insert should not block request submission
     }
 
     return NextResponse.json({ success: true, status: "submitted" });

@@ -34,6 +34,7 @@ import { cn } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
+import { PortalNotificationBell } from "@/components/shared/PortalNotificationBell";
 
 interface DoctorNavItem {
   name: string;
@@ -379,8 +380,18 @@ export function DoctorNavRail() {
             ))}
           </div>
 
-          {/* Pinned Footer Block: Theme Toggle + Doctor Profile Card */}
+          {/* Pinned Footer Block: Notifications + Theme Toggle + Doctor Profile Card */}
           <div className="mt-auto shrink-0 border-t border-slate-200/60 dark:border-white/[0.06] p-3 space-y-2">
+            <PortalNotificationBell
+              userId={user?.id}
+              popoverAlign="left"
+              popoverPosition="top"
+              label={isCollapsed ? undefined : "Notifications"}
+              buttonClassName={cn(
+                "w-full h-9 rounded-xl border border-slate-200/70 bg-slate-50/70 px-2.5 text-slate-700 hover:bg-slate-100 dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-slate-200 dark:hover:bg-white/[0.06]",
+                isCollapsed ? "justify-center px-1.5" : "justify-start"
+              )}
+            />
             <button
               type="button"
               onClick={toggleTheme}

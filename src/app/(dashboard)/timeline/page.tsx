@@ -283,7 +283,7 @@ export default function TimelinePage() {
             return (
               <div key={ev.id} className="relative group">
                 {/* Glowing Milestone Node Dot */}
-                <span className="absolute -left-6 sm:-left-8 top-5 h-3.5 w-3.5 rounded-full border-2 border-white dark:border-[#070d18] bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)] group-hover:scale-125 transition-transform" />
+                <span className="absolute -left-6 sm:-left-8 top-5 h-3.5 w-3.5 rounded-full border-2 border-white dark:border-[#0b1715] bg-emerald-500 shadow-[0_0_8px_rgba(16,185,129,0.7)] group-hover:scale-125 transition-transform" />
 
                 <article
                   className="soft-card space-y-3 p-4 sm:p-5 transition-all hover:border-emerald-300 dark:hover:border-emerald-700 hover:shadow-md"

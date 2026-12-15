@@ -39,6 +39,7 @@ import {
 import { getAppointments } from "@/lib/supabase/services/appointments";
 import { getDocuments } from "@/lib/supabase/services/documents";
 import { getHealthMetrics, logHealthMetric } from "@/lib/supabase/services/metrics";
+import { createClinicalNotification } from "@/lib/supabase/services/notifications";
 import { formatDate, formatTime, cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRealtimeTables } from "@/hooks/useRealtime";
@@ -195,6 +196,27 @@ export default function DashboardPage() {
       } catch {}
 
       setLoggedMeds(initialMap);
+
+      // Deduplicated daily medication reminder if active medications are still pending today
+      const pendingMeds = (meds || []).filter((m) => !initialMap[m.id]);
+      if (pendingMeds.length > 0 && typeof window !== "undefined") {
+        const remKey = `chronicai_med_rem_${effectiveUserId}_${todayLocal}`;
+        try {
+          if (!localStorage.getItem(remKey)) {
+            localStorage.setItem(remKey, "1");
+            createClinicalNotification({
+              user_id: effectiveUserId,
+              type: "medication_reminder",
+              title: `${pendingMeds.length} Medication${pendingMeds.length === 1 ? "" : "s"} Due Today`,
+              message: `Pending: ${pendingMeds.slice(0, 3).map((m) => m.name).join(", ")}${pendingMeds.length > 3 ? "…" : ""}`,
+              severity: "info",
+              source_trigger: `med_reminder_${todayLocal}`,
+              link_href: "/medications",
+              link_label: "Log Dose",
+            }).catch(() => {});
+          }
+        } catch {}
+      }
 
       const latestGlucose = (mets || []).find((m) => m.metric_type === "glucose");
       const latestBP = (mets || []).find((m) => m.metric_type === "blood_pressure");
@@ -380,6 +402,27 @@ export default function DashboardPage() {
             recorded_at: new Date().toISOString(),
           }),
         ]);
+
+        // Trigger a real-time critical alert notification if any logged vital is out of safe bounds
+        const alerts: string[] = [];
+        if (g < 70) alerts.push(`Low glucose (${g} mg/dL)`);
+        else if (g >= 250) alerts.push(`Very high glucose (${g} mg/dL)`);
+        if (s >= 160 || d >= 100) alerts.push(`Elevated BP (${s}/${d} mmHg)`);
+        else if (s < 90) alerts.push(`Low BP (${s}/${d} mmHg)`);
+        if (hr > 120 || hr < 50) alerts.push(`Abnormal pulse (${hr} bpm)`);
+
+        if (alerts.length > 0) {
+          await createClinicalNotification({
+            user_id: effectiveUserId,
+            type: "critical_alert",
+            title: "Abnormal Vital Reading Alert",
+            message: `${alerts.join(" · ")}. Consider re-checking after rest or contacting your physician.`,
+            severity: "critical",
+            source_trigger: "vitals_threshold",
+            link_href: "/metrics",
+            link_label: "View Vitals",
+          });
+        }
       } catch (err) {
         console.error("Failed to log metrics:", err);
       }
