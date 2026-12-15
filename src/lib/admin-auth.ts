@@ -1,24 +1,23 @@
+import { createHash, timingSafeEqual } from "node:crypto";
 import type { NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 
 /**
- * Admin portal access is controlled by BOTH:
- * 1. `public.accounts.account_type === "admin"` (strict role isolation)
- * 2. An email allowlist (env: ADMIN_EMAILS) or optional x-admin-secret header.
+ * Admin portal access: a signed-in user whose `public.accounts.account_type` is "admin", or whose
+ * email is on the allowlist (env: ADMIN_EMAILS) when no account record exists, or a request with the
+ * shared secret (env: ADMIN_SECRET_KEY) for scripting.
+ * There are no built-in admins or secrets: with nothing configured, nobody is an admin.
  *
  * These helpers are server-only. Never import them into a client component.
  */
 
-const FALLBACK_ADMIN_EMAILS = ["admin@chronic.com"];
-
 export function getAdminEmails(): string[] {
   const raw = process.env.ADMIN_EMAILS || "";
-  const list = raw
+  return raw
     .split(",")
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean);
-  return list.length > 0 ? list : FALLBACK_ADMIN_EMAILS.map((e) => e.toLowerCase());
 }
 
 export function isAdminEmail(email?: string | null): boolean {
@@ -27,12 +26,11 @@ export function isAdminEmail(email?: string | null): boolean {
 }
 
 export function hasValidAdminSecret(req: NextRequest): boolean {
-  const expected =
-    process.env.ADMIN_SECRET_KEY ||
-    (process.env.NODE_ENV !== "production" ? "dev-admin-secret" : "");
-  if (!expected) return false;
-  const provided = req.headers.get("x-admin-secret");
-  return !!provided && provided === expected;
+  const expected = process.env.ADMIN_SECRET_KEY || "";
+  const provided = req.headers.get("x-admin-secret") || "";
+  if (!expected || !provided) return false;
+  const digest = (value: string) => createHash("sha256").update(value).digest();
+  return timingSafeEqual(digest(provided), digest(expected));
 }
 
 export async function getSessionUser() {

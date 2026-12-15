@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { requireUser } from "@/lib/api-auth";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -31,30 +32,13 @@ export async function POST(req: NextRequest) {
 
     const { patientId, forceRefresh } = parseResult.data;
 
-    // Get auth token from request header to identify doctor
-    const authHeader = req.headers.get("authorization") || "";
-    const token = authHeader.replace(/^Bearer\s+/i, "");
+    const auth = await requireUser(req);
+    if (!auth.ok) return auth.response;
+    const callerUserId = auth.userId;
 
+    // Service role, for data the doctor has no direct RLS access to. Only used after the
+    // doctor and grant checks below. RPCs that rely on auth.uid() must use auth.supabase.
     const supabase = getPrivilegedClient();
-
-    // Verify user identity
-    let callerUserId: string | null = null;
-    if (token) {
-      const { data: userData } = await supabase.auth.getUser(token);
-      callerUserId = userData?.user?.id || null;
-    }
-
-    // Fallback: check session or mock header in staging
-    if (!callerUserId) {
-      callerUserId = req.headers.get("x-user-id") || null;
-    }
-
-    if (!callerUserId) {
-      return NextResponse.json(
-        { success: false, error: "NOT_AUTHENTICATED" },
-        { status: 401 }
-      );
-    }
 
     // 1. Check if caller is verified doctor
     const { data: doctor, error: docError } = await supabase
@@ -105,12 +89,13 @@ export async function POST(req: NextRequest) {
 
       if (cached && cached.summary_json && Object.keys(cached.summary_json).length > 0) {
         // Log access audit
-        await supabase.rpc("doctor_log_phi_access", {
+        const { error: auditError } = await auth.supabase.rpc("doctor_log_phi_access", {
           p_patient_id: patientId,
           p_resource_type: "patient_summary",
           p_resource_id: cached.id,
           p_action: "read_cached_brief",
         });
+        if (auditError) throw new Error(`Access audit failed: ${auditError.message}`);
 
         return NextResponse.json({
           success: true,
@@ -129,7 +114,7 @@ export async function POST(req: NextRequest) {
     // Profile query
     queries.push(
       grantedScopes.includes("profile")
-        ? Promise.resolve(supabase.rpc("doctor_get_patient_snapshot", { p_patient_id: patientId }))
+        ? Promise.resolve(auth.supabase.rpc("doctor_get_patient_snapshot", { p_patient_id: patientId }))
         : Promise.resolve({ data: null })
     );
 
@@ -170,6 +155,9 @@ export async function POST(req: NextRequest) {
 
     const [snapRes, medsRes, logsRes, metricsRes, docsRes, consultsRes] =
       await Promise.all(queries);
+
+    // Without this the brief would silently omit allergies and conditions.
+    if (snapRes?.error) throw new Error(`Patient snapshot failed: ${snapRes.error.message}`);
 
     const rawSnapshot = snapRes?.data?.[0] || snapRes?.data || null;
     const medications = medsRes?.data || [];
@@ -405,12 +393,13 @@ Be concise, bulleted, and strictly professional.`;
       .single();
 
     // 7. Audit PHI access
-    await supabase.rpc("doctor_log_phi_access", {
+    const { error: auditError } = await auth.supabase.rpc("doctor_log_phi_access", {
       p_patient_id: patientId,
       p_resource_type: "patient_summary",
       p_resource_id: upserted?.id || null,
       p_action: "generate_pre_visit_brief",
     });
+    if (auditError) throw new Error(`Access audit failed: ${auditError.message}`);
 
     return NextResponse.json({
       success: true,

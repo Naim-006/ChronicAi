@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { requireUser } from "@/lib/api-auth";
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 
 export const runtime = "nodejs";
@@ -154,6 +155,9 @@ async function fetchGoogleTTSFallback(text: string, lang: string): Promise<Buffe
 
 export async function POST(req: NextRequest) {
   try {
+    const auth = await requireUser(req);
+    if (!auth.ok) return auth.response;
+
     const body = await req.json();
     const { text, lang = "en", apiKey: clientKey } = body;
 
@@ -186,7 +190,7 @@ export async function POST(req: NextRequest) {
           headers: {
             "Content-Type": geminiResult.contentType,
             "Content-Length": geminiResult.buffer.length.toString(),
-            "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
+            "Cache-Control": "private, max-age=86400",
           },
         });
       }
@@ -199,7 +203,7 @@ export async function POST(req: NextRequest) {
         headers: {
           "Content-Type": edgeResult.contentType,
           "Content-Length": edgeResult.buffer.length.toString(),
-          "Cache-Control": "public, max-age=86400, stale-while-revalidate=604800",
+          "Cache-Control": "private, max-age=86400",
         },
       });
     }
@@ -230,11 +234,15 @@ export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
   const text = searchParams.get("text") || "";
   const lang = searchParams.get("lang") || "en";
+  const authorization = req.headers.get("authorization");
 
   return POST(
     new NextRequest(req.url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        ...(authorization ? { Authorization: authorization } : {}),
+      },
       body: JSON.stringify({ text, lang }),
     })
   );
