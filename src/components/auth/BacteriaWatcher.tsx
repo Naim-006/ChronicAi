@@ -226,78 +226,44 @@ export function BacteriaWatcher({ compact = false }: { compact?: boolean }) {
         className="relative cursor-pointer focus:outline-none"
       >
         <svg
-          width={compact ? "112" : "172"}
-          height={compact ? "112" : "172"}
-          viewBox="0 0 200 210"
+          width={compact ? "108" : "168"}
+          height={compact ? "108" : "168"}
+          viewBox="0 0 200 200"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
-          {/* Pili / Antennae with bulb tips & rounded lobes */}
-          <g strokeLinecap="round" strokeLinejoin="round">
-            {/* Top-left & top-right bulb antennae */}
-            <path d="M72 44 L58 24" stroke="#15803d" strokeWidth="3.5" />
-            <circle cx="56" cy="21" r="5" fill="#84cc16" stroke="#14532d" strokeWidth="2" />
-
-            <path d="M98 40 L108 20" stroke="#15803d" strokeWidth="3.5" />
-            <circle cx="109" cy="17" r="4.5" fill="#84cc16" stroke="#14532d" strokeWidth="2" />
-
-            <path d="M126 52 L144 38" stroke="#15803d" strokeWidth="3.5" />
-            <circle cx="147" cy="36" r="4.5" fill="#84cc16" stroke="#14532d" strokeWidth="2" />
-
-            {/* Left & right cyan/teal rounded lobes */}
-            <path d="M84 40 L82 26" stroke="#38bdf8" strokeWidth="6" />
-            <path d="M58 60 L46 52" stroke="#38bdf8" strokeWidth="5.5" />
-            <path d="M56 106 L38 112" stroke="#38bdf8" strokeWidth="6" />
-            <path d="M68 134 L54 142" stroke="#38bdf8" strokeWidth="5.5" />
-            <path d="M138 98 L158 92" stroke="#14b8a6" strokeWidth="6" />
-            <path d="M148 128 L166 126" stroke="#14b8a6" strokeWidth="5.5" />
-
-            {/* Mid & bottom bulb antennae */}
-            <path d="M56 80 L36 78" stroke="#15803d" strokeWidth="3.5" />
-            <circle cx="33" cy="78" r="5" fill="#84cc16" stroke="#14532d" strokeWidth="2" />
-
-            <path d="M132 76 L152 70" stroke="#15803d" strokeWidth="3.5" />
-            <circle cx="155" cy="69" r="4.5" fill="#84cc16" stroke="#14532d" strokeWidth="2" />
-
-            <path d="M146 112 L166 108" stroke="#15803d" strokeWidth="3.5" />
-            <circle cx="169" cy="107" r="4.5" fill="#84cc16" stroke="#14532d" strokeWidth="2" />
-
-            <path d="M142 152 L160 164" stroke="#15803d" strokeWidth="3.5" />
-            <circle cx="163" cy="166" r="5" fill="#84cc16" stroke="#14532d" strokeWidth="2" />
-
-            <path d="M124 166 L132 184" stroke="#15803d" strokeWidth="3.5" />
-            <circle cx="133" cy="187" r="5" fill="#84cc16" stroke="#14532d" strokeWidth="2" />
-
-            <path d="M104 168 L104 186" stroke="#15803d" strokeWidth="3.5" />
-            <circle cx="104" cy="189" r="4.5" fill="#84cc16" stroke="#14532d" strokeWidth="2" />
-
-            <path d="M84 156 L74 172" stroke="#15803d" strokeWidth="3.5" />
-            <circle cx="72" cy="175" r="4.5" fill="#84cc16" stroke="#14532d" strokeWidth="2" />
+          {/* Cilia / Pili */}
+          <g
+            stroke={emotion === "scared" ? "#fecdd3" : emotion === "nervous" ? "#fde68a" : "#a7f3d0"}
+            strokeWidth="5"
+            strokeLinecap="round"
+            opacity="0.88"
+          >
+            <line x1="100" y1="22" x2="100" y2="36" />
+            <line x1="142" y1="34" x2="134" y2="46" />
+            <line x1="168" y1="68" x2="155" y2="75" />
+            <line x1="176" y1="108" x2="162" y2="108" />
+            <line x1="162" y1="148" x2="150" y2="140" />
+            <line x1="126" y1="174" x2="120" y2="160" />
+            <line x1="74" y1="174" x2="80" y2="160" />
+            <line x1="38" y1="148" x2="50" y2="140" />
+            <line x1="24" y1="108" x2="38" y2="108" />
+            <line x1="32" y1="68" x2="45" y2="75" />
+            <line x1="58" y1="34" x2="66" y2="46" />
           </g>
 
-          {/* Organic Bean-Shaped Bacteria Body */}
+          {/* Capsule Body */}
           <path
-            d="M88 38 C118 35, 138 56, 134 84 C131 100, 148 116, 152 134 C156 156, 136 174, 110 170 C84 166, 68 144, 62 122 C56 102, 50 86, 54 66 C58 48, 70 40, 88 38 Z"
+            d="M100 34 C142 34, 168 62, 166 104 C164 146, 138 168, 100 166 C62 168, 36 146, 34 104 C32 62, 58 34, 100 34 Z"
             fill={`url(#${gradId})`}
-            stroke={emotion === "scared" ? "#fb7185" : emotion === "nervous" ? "#f59e0b" : "#14532d"}
-            strokeWidth="3.2"
+            stroke={emotion === "scared" ? "#fecdd3" : emotion === "nervous" ? "#fde68a" : "#d1fae5"}
+            strokeWidth="3"
           />
 
-          {/* Inner Cell Membrane */}
-          <path
-            d="M89 45 C114 43, 130 60, 127 84 C124 101, 140 116, 144 133 C147 150, 131 165, 109 162 C88 159, 74 140, 69 120 C64 102, 58 87, 61 68 C64 53, 75 46, 89 45 Z"
-            stroke="#bef264"
-            strokeWidth="1.6"
-            strokeOpacity="0.55"
-            fill="none"
-          />
-
-          {/* Warm Amber/Orange Organelles */}
-          <circle cx="102" cy="128" r="8" fill="#f59e0b" stroke="#78350f" strokeWidth="1.6" />
-          <circle cx="116" cy="116" r="4.5" fill="#fbbf24" stroke="#78350f" strokeWidth="1.4" />
-          <circle cx="128" cy="134" r="5" fill="#f59e0b" stroke="#78350f" strokeWidth="1.4" />
-          <circle cx="106" cy="148" r="4.5" fill="#fbbf24" stroke="#78350f" strokeWidth="1.4" />
-          <circle cx="126" cy="152" r="4" fill="#f59e0b" stroke="#78350f" strokeWidth="1.4" />
+          {/* Organelles */}
+          <circle cx="58" cy="132" r="7" fill="#059669" opacity="0.35" />
+          <circle cx="144" cy="128" r="9" fill="#059669" opacity="0.3" />
+          <circle cx="132" cy="58" r="5" fill="#6ee7b7" opacity="0.45" />
 
           {/* Sweat Drop when Nervous */}
           {emotion === "nervous" && (
