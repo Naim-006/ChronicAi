@@ -1,13 +1,26 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from pydantic import BaseModel, Field
-from typing import List, Optional, Dict, Any
-from app.core.auth import get_current_user, CurrentUser
-from app.config import settings
-from app.routers.rag import generate_gemini_embedding
-import httpx
+import logging
 import uuid
+from typing import Any, Dict, List, Optional
 
+import httpx
+from fastapi import APIRouter, Depends, HTTPException, Request
+from pydantic import BaseModel, Field
+
+from app.ai.orchestrator import ChatTurn, ConsultFields, Orchestrator
+from app.config import settings
+from app.core.auth import CurrentUser, get_current_user, require_admin, service_headers
+from app.mcp_client import McpUnauthorized, McpUnavailable
+from app.routers.mcp import _http_error
+from app.routers.rag import generate_gemini_embedding, get_retriever
+from app.services.gemini_chat import GeminiChatError
+from app.services.gemini_tools import ToolCallTrace
+from app.services.retriever import GuidelineRetriever
+
+logger = logging.getLogger(__name__)
 router = APIRouter()
+
+# Longest earlier message passed on; the orchestrator refuses longer ones.
+MAX_TURN_LENGTH = 4000
 
 
 class ChatMessage(BaseModel):
@@ -49,157 +62,107 @@ class IngestGuidelineRequest(BaseModel):
 @router.post("/copilot/consult", response_model=CopilotConsultResponse, tags=["Clinical Copilot"])
 async def consult_copilot(
     req: CopilotConsultRequest,
+    request: Request,
     current_user: CurrentUser = Depends(get_current_user),
+    retriever: Optional[GuidelineRetriever] = Depends(get_retriever),
 ):
     """
-    RAG-grounded clinical AI copilot.
-    1. Embeds patient inquiry via text-embedding-004.
-    2. Retrieves isolated patient EHR records via match_patient_documents RPC.
-    3. Retrieves clinical guidelines via match_medical_knowledge RPC.
-    4. Synthesizes medical guidance with Gemini 2.5 Flash.
+    Clinical AI copilot, answered by the AI orchestrator (app/ai/orchestrator.py), which consults
+    only the sources a message needs:
+    - general conversation: Gemini only;
+    - medical knowledge: approved guideline passages (RAG), cited;
+    - the patient's own records and uploaded documents: read through the MCP server with the
+      patient's own token, by Gemini function calling;
+    - both, for questions that compare the patient's data with guidelines.
+    `grounded_sources` lists patient records first, then the guideline passages the answer cites.
     """
-    api_key = settings.GEMINI_API_KEY
-    if not api_key:
+    if not settings.GEMINI_API_KEY:
         raise HTTPException(status_code=500, detail="GEMINI_API_KEY is not configured.")
+    if not req.query.strip():
+        raise HTTPException(status_code=422, detail="The query is empty.")
 
-    # 1. Embed query for RAG
-    query_vector = await generate_gemini_embedding(req.query)
+    history = [
+        ChatTurn(role="assistant" if message.role == "assistant" else "user", content=message.content[:MAX_TURN_LENGTH])
+        for message in (req.recent_history or [])[-8:]
+    ]
+    orchestrator = Orchestrator(retriever, getattr(request.app.state, "mcp", None))
+    try:
+        result = await orchestrator.answer(current_user, req.query, history, output="consult")
+    except (McpUnauthorized, McpUnavailable) as exc:
+        logger.warning("Consult failed: %s", type(exc).__name__)
+        raise _http_error(exc) from None
+    except GeminiChatError as exc:
+        logger.warning("Consult failed: the AI service gave no usable answer")
+        raise HTTPException(status_code=502, detail=str(exc)) from exc
 
-    supabase_headers = {
-        "apikey": settings.SUPABASE_SERVICE_ROLE_KEY or settings.SUPABASE_ANON_KEY,
-        "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY or settings.SUPABASE_ANON_KEY}",
-        "Content-Type": "application/json",
-    }
+    logger.info(
+        "Consult answered: workflow %s, %d record tool calls, %d guideline citations, guidelines %s",
+        result.workflow, len(result.patient_records.tool_calls), len(result.citations), result.guideline_status,
+    )
+    consult = result.consult or ConsultFields()
+    return CopilotConsultResponse(
+        answer=result.answer,
+        clinical_risk_tier=consult.clinical_risk_tier,
+        actionable_recommendations=consult.actionable_recommendations,
+        questions_for_doctor=consult.questions_for_doctor,
+        grounded_sources=_record_sources(result.patient_records.tool_calls)
+        + [
+            CopilotSource(
+                source_type="clinical_guideline",
+                title=f"{item.citation}: {item.title}",
+                content_snippet=item.snippet[:200] + "...",
+                similarity=item.similarity,
+            )
+            for item in result.citations
+        ],
+    )
 
-    grounded_sources: List[CopilotSource] = []
-    patient_context_lines: List[str] = []
-    knowledge_context_lines: List[str] = []
 
-    # 2. Retrieve patient records and clinical guidelines
-    async with httpx.AsyncClient(timeout=25.0) as client:
-        # Patient documents RPC
-        res_patient = await client.post(
-            f"{settings.SUPABASE_URL}/rest/v1/rpc/match_patient_documents",
-            headers=supabase_headers,
-            json={
-                "query_embedding": query_vector,
-                "match_threshold": 0.35,
-                "match_count": 4,
-            },
-        )
-        if res_patient.status_code == 200:
-            for row in res_patient.json():
-                content = row.get("chunk_content", "")
-                patient_context_lines.append(f"- [Patient Record]: {content}")
-                grounded_sources.append(
+def _record_sources(calls: List[ToolCallTrace]) -> List[CopilotSource]:
+    """
+    The patient's own records the answer used. Document passages are listed as before; other reads
+    are named without their values, which are in the answer where they matter.
+    """
+    sources: List[CopilotSource] = []
+    for call in calls:
+        if not call.ok:
+            continue
+        if call.name == "search_patient_documents":
+            for match in (call.data or {}).get("matches", []):
+                sources.append(
                     CopilotSource(
                         source_type="patient_record",
-                        title=row.get("metadata", {}).get("category", "Medical Record"),
-                        content_snippet=content[:200] + "...",
-                        similarity=float(row.get("similarity", 0)),
+                        title=match.get("category") or "Medical Record",
+                        content_snippet=str(match.get("text", ""))[:200] + "...",
+                        similarity=float(match.get("similarity") or 0),
                     )
                 )
-
-        # Medical knowledge guidelines RPC
-        res_kb = await client.post(
-            f"{settings.SUPABASE_URL}/rest/v1/rpc/match_medical_knowledge",
-            headers=supabase_headers,
-            json={
-                "query_embedding": query_vector,
-                "match_threshold": 0.40,
-                "match_count": 3,
-            },
-        )
-        if res_kb.status_code == 200:
-            for row in res_kb.json():
-                content = row.get("chunk_content", "")
-                knowledge_context_lines.append(f"- [Guideline - {row.get('topic')}]: {content}")
-                grounded_sources.append(
-                    CopilotSource(
-                        source_type="clinical_guideline",
-                        title=f"{row.get('source_title')} ({row.get('topic')})",
-                        content_snippet=content[:200] + "...",
-                        similarity=float(row.get("similarity", 0)),
-                    )
+        else:
+            label = call.name.removeprefix("get_").replace("_", " ")
+            sources.append(
+                CopilotSource(
+                    source_type="patient_record",
+                    title=f"Your health records: {label}",
+                    content_snippet=f"Read from your records ({call.name}).",
+                    similarity=1.0,
                 )
-
-    patient_context = "\n".join(patient_context_lines) if patient_context_lines else "No specific prior matching lab records found."
-    guideline_context = "\n".join(knowledge_context_lines) if knowledge_context_lines else "Standard evidence-based internal medicine standards apply."
-
-    # 3. Construct Clinical Copilot prompt
-    system_prompt = f"""You are ChronicAI's Clinical Reasoning Copilot, an evidence-based clinical intelligence system.
-You assist chronic disease patients and reviewing clinicians with high-precision, empathetic, and scientifically grounded insights.
-
-IMPORTANT CLINICAL CONSTRAINTS:
-1. Always base statements on the provided Patient EHR records and Clinical Guidelines.
-2. Clearly distinguish between verified patient history vs general clinical information.
-3. State uncertainty when data is missing or incomplete.
-4. Output strictly valid JSON conforming to the requested schema.
-
-PATIENT EHR CONTEXT:
-{patient_context}
-
-CLINICAL GUIDELINES & PROTOCOLS:
-{guideline_context}
-
-Return a JSON object with:
-- "answer": Clear, informative clinical analysis directly answering the query.
-- "clinical_risk_tier": "low" | "moderate" | "high" | "critical"
-- "actionable_recommendations": list of short, concrete next steps or lifestyle/monitoring tips.
-- "questions_for_doctor": list of 2-4 high-value questions for the patient to ask their physician.
-"""
-
-    gemini_url = f"https://generativelanguage.googleapis.com/v1beta/models/{settings.GEMINI_MODEL}:generateContent?key={api_key}"
-    payload = {
-        "contents": [
-            {
-                "parts": [
-                    {"text": system_prompt},
-                    {"text": f"User Query: {req.query}"},
-                ]
-            }
-        ],
-        "generationConfig": {
-            "responseMimeType": "application/json",
-            "temperature": 0.2,
-        },
-    }
-
-    async with httpx.AsyncClient(timeout=45.0) as client:
-        res = await client.post(gemini_url, json=payload)
-        if res.status_code != 200:
-            raise HTTPException(status_code=502, detail=f"Gemini API error: {res.text}")
-
-        res_json = res.json()
-        raw_text = res_json["candidates"][0]["content"]["parts"][0]["text"]
-        import json
-        parsed = json.loads(raw_text)
-
-        return CopilotConsultResponse(
-            answer=parsed.get("answer", "Analysis completed."),
-            clinical_risk_tier=parsed.get("clinical_risk_tier", "low"),
-            actionable_recommendations=parsed.get("actionable_recommendations", []),
-            questions_for_doctor=parsed.get("questions_for_doctor", []),
-            grounded_sources=grounded_sources,
-        )
+            )
+    return sources
 
 
 @router.post("/copilot/guidelines/ingest", tags=["Clinical Copilot"])
 async def ingest_clinical_guideline(
     req: IngestGuidelineRequest,
-    current_user: CurrentUser = Depends(get_current_user),
+    current_user: CurrentUser = Depends(require_admin),
 ):
     """
     Ingests official clinical practice guidelines (e.g. ADA Diabetes, ACC/AHA Hypertension)
-    into the vector database (medical_knowledge_embeddings).
+    into the vector database (medical_knowledge_embeddings). Administrators only: this text
+    grounds the answers every patient sees.
     """
     embedding_vector = await generate_gemini_embedding(f"{req.topic}: {req.chunk_content}")
 
-    supabase_headers = {
-        "apikey": settings.SUPABASE_SERVICE_ROLE_KEY or settings.SUPABASE_ANON_KEY,
-        "Authorization": f"Bearer {settings.SUPABASE_SERVICE_ROLE_KEY or settings.SUPABASE_ANON_KEY}",
-        "Content-Type": "application/json",
-    }
+    supabase_headers = service_headers()
 
     row_data = {
         "id": str(uuid.uuid4()),

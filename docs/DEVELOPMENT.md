@@ -15,10 +15,12 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-key
 
-# AI Provider Configuration
-AI_PROVIDER=gemini # options: gemini, openai, anthropic, mock
-AI_API_KEY=your-ai-api-key
-AI_MODEL=gemini-1.5-pro
+# Gemini (server only)
+GEMINI_API_KEY=your-gemini-api-key
+# FastAPI backend, for guideline citations in the chat (optional)
+RAG_BACKEND_URL=http://127.0.0.1:8000
+# Comma-separated emails allowed into /admin (empty means nobody)
+ADMIN_EMAILS=
 
 # Application Settings
 NEXT_PUBLIC_APP_URL=http://localhost:3000
@@ -34,11 +36,12 @@ npm install
 # Start Next.js development server
 npm run dev
 
-# Run automated tests
-npm run test
-
 # Typecheck and lint
+npx tsc --noEmit
 npm run lint
+
+# Backend tests (from backend/, see section 5)
+python -m pytest
 ```
 
 ---
@@ -47,3 +50,10 @@ npm run lint
 - **TypeScript**: Strict type checking. Do not use `any`. Use discriminated unions for polymorphic clinical events.
 - **Component Design**: Pure functional components with explicit interfaces. Feature-specific components reside in `src/features/[feature]/components/`.
 - **Styling**: Tailwind utility classes adhering to the calm teal/slate design tokens. Avoid random hex codes; use design system variables.
+
+---
+
+## 5. AI Backend (FastAPI, RAG, MCP)
+The Python backend in `backend/` has its own setup, run and test commands: see
+[backend/README.md](../backend/README.md) and
+[RAG_MCP_ARCHITECTURE.md, sections 9–11](RAG_MCP_ARCHITECTURE.md#9-environment-variables).
