@@ -10,17 +10,17 @@ import { useTheme } from "@/context/ThemeContext";
 import { BacteriaWatcher } from "@/components/auth/BacteriaWatcher";
 import { AuthCustomCursor } from "@/components/auth/AuthCustomCursor";
 
-function AuthShell({ children }: { children: React.ReactNode }) {
+function AuthLayoutInner({ children }: { children: React.ReactNode }) {
   const { resolvedTheme, toggleTheme } = useTheme();
   const pathname = usePathname();
   const searchParams = useSearchParams();
-
   const isSignup = pathname?.startsWith("/signup");
-  const isDoctor = isSignup
-    ? searchParams?.get("role") === "doctor"
-    : Boolean(searchParams?.get("redirectTo")?.startsWith("/doctor"));
+  const isDoctor =
+    searchParams?.get("role") === "doctor" ||
+    searchParams?.get("redirectTo")?.startsWith("/doctor") ||
+    false;
 
-  const leftTitle = isSignup
+  const portalLabel = isSignup
     ? isDoctor
       ? "Doctor Sign Up"
       : "Patient Sign Up"
@@ -28,19 +28,10 @@ function AuthShell({ children }: { children: React.ReactNode }) {
     ? "Doctor Sign In"
     : "Patient Sign In";
 
-  const leftSubtitle = isSignup
-    ? isDoctor
-      ? "Register with your BMDC-verified credentials."
-      : "Create your account to keep your health records in one calm place."
-    : isDoctor
-    ? "Sign in with your BMDC-verified account."
-    : "Welcome back — sign in to access your health vault.";
-
   return (
     <MotionConfig reducedMotion="user">
       <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden bg-gradient-to-br from-slate-100 via-sky-50/70 to-emerald-50/60 text-slate-900 transition-colors duration-300 dark:from-[#030b09] dark:via-[#061613] dark:to-[#04100d] dark:text-white">
         <AuthCustomCursor roleMode={isDoctor ? "doctor" : "patient"} />
-
         {/* Soft ambient backdrop */}
         <div className="pointer-events-none fixed inset-0 overflow-hidden">
           <div className="animate-blob absolute -left-24 -top-24 h-96 w-96 rounded-full bg-emerald-300/25 blur-[120px] dark:bg-emerald-500/15" />
@@ -85,7 +76,7 @@ function AuthShell({ children }: { children: React.ReactNode }) {
                 />
               </div>
               <h1 className="mt-2.5 font-display text-2xl font-black tracking-tight text-white">
-                {leftTitle}
+                {portalLabel}
               </h1>
             </div>
           </div>
@@ -140,7 +131,7 @@ function AuthShell({ children }: { children: React.ReactNode }) {
 
           <main className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-8 py-5">
             <div className="grid w-full max-w-[1000px] grid-cols-12 overflow-hidden rounded-[2rem] border border-slate-200/90 bg-white p-3.5 shadow-2xl shadow-slate-300/45 dark:border-white/10 dark:bg-[#0b1715] dark:shadow-black/60">
-              {/* Left Visual Panel: Role-Specific Sign In / Sign Up + Bacteria Mascot */}
+              {/* Left Visual Panel: Welcome + Cursor-Tracking Bacteria Mascot */}
               <div className="col-span-5 relative flex flex-col items-center justify-between overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 p-8 text-center text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
                 <svg
                   viewBox="0 0 200 400"
@@ -155,11 +146,16 @@ function AuthShell({ children }: { children: React.ReactNode }) {
                 </svg>
 
                 <div className="relative z-10 space-y-2 pt-2">
+                  <span className="inline-block rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-50">
+                    {portalLabel}
+                  </span>
                   <h1 className="font-display text-3xl font-black tracking-tight text-white">
-                    {leftTitle}
+                    {isSignup ? "Join ChronicAI" : "Welcome back"}
                   </h1>
-                  <p className="mx-auto max-w-[240px] text-xs leading-relaxed text-emerald-50/85">
-                    {leftSubtitle}
+                  <p className="mx-auto max-w-[230px] text-xs leading-relaxed text-emerald-50/85">
+                    {isSignup
+                      ? "Create your account to keep your health records in one calm place."
+                      : "Sign in to access your health vault and clinical copilot."}
                   </p>
                 </div>
 
@@ -184,14 +180,10 @@ function AuthShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-export default function AuthLayout({
-  children,
-}: {
-  children: React.ReactNode;
-}) {
+export default function AuthLayout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={null}>
-      <AuthShell>{children}</AuthShell>
+    <Suspense fallback={<div className="min-h-screen bg-slate-100 dark:bg-[#030b09]" />}>
+      <AuthLayoutInner>{children}</AuthLayoutInner>
     </Suspense>
   );
 }

@@ -348,12 +348,12 @@ function LoginForm() {
               type="checkbox"
               checked={judgeMode}
               onChange={(e) => handleJudgeToggle(e.target.checked)}
-              className="h-4 w-4 shrink-0 cursor-pointer rounded border-emerald-400 accent-emerald-600 dark:border-white/30 dark:accent-emerald-400"
+              className="h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 accent-emerald-600 dark:border-white/30 dark:accent-emerald-400"
             />
             <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-200">
               Credentials for judge
             </span>
-            <span className="ml-auto font-mono text-[10px] text-slate-500 dark:text-white/70">
+            <span className="ml-auto font-mono text-[10px] text-slate-600 dark:text-white/70">
               auto-fill
             </span>
           </label>
@@ -376,7 +376,7 @@ function LoginForm() {
                 "font-semibold hover:underline",
                 isDoctorLogin
                   ? "text-emerald-600 dark:text-emerald-300"
-                  : "text-cyan-600 dark:text-cyan-300"
+                  : "text-teal-600 dark:text-cyan-300"
               )}
             >
               {isDoctorLogin ? "Create a doctor account" : "Create one free"}
