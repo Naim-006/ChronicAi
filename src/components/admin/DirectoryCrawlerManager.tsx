@@ -44,6 +44,7 @@ export function DirectoryCrawlerManager() {
   const [syncProgress, setSyncProgress] = useState<string | null>(null);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
   const [customUrl, setCustomUrl] = useState("");
+  const [maxPages, setMaxPages] = useState<number>(10);
 
   const [editingDoc, setEditingDoc] = useState<AdminDirectoryDoctor | null>(null);
   const [savingEdit, setSavingEdit] = useState(false);
@@ -145,12 +146,12 @@ export function DirectoryCrawlerManager() {
     if (!customUrl.trim()) return;
     setSyncing(true);
     setSyncMessage(null);
-    setSyncProgress(`Crawling ${customUrl.trim()}...`);
+    setSyncProgress(`Multi-page crawling ${customUrl.trim()} (up to ${maxPages} pages)...`);
     try {
       const res = await fetch("/api/directory/sync", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customUrl: customUrl.trim() }),
+        body: JSON.stringify({ customUrl: customUrl.trim(), maxPages }),
       });
       const data = await res.json();
       if (!res.ok) {
@@ -159,7 +160,7 @@ export function DirectoryCrawlerManager() {
         setSyncMessage(`Database error: ${data.dbError}`);
       } else {
         setSyncMessage(
-          `Scraped ${data.scraped} profile(s) from URL: ${data.inserted} added, ${data.updated} updated, ${data.unchanged} unchanged.`
+          `Crawled ${data.pagesCrawled || 1} page(s), scraped ${data.scraped} profile(s): ${data.inserted} added, ${data.updated} updated, ${data.unchanged} unchanged.`
         );
         setCustomUrl("");
         await loadDirectory();
@@ -278,6 +279,17 @@ export function DirectoryCrawlerManager() {
             className="h-9 pl-9 text-xs"
           />
         </div>
+        <select
+          value={maxPages}
+          onChange={(e) => setMaxPages(Number(e.target.value))}
+          aria-label="Max pages to crawl"
+          className="h-9 rounded-xl border border-slate-200 bg-white px-2.5 text-xs font-semibold text-slate-700 outline-none focus:border-emerald-500 dark:border-white/10 dark:bg-[#0b1715] dark:text-slate-200"
+        >
+          <option value={5}>Up to 5 pages</option>
+          <option value={10}>Up to 10 pages</option>
+          <option value={20}>Up to 20 pages</option>
+          <option value={30}>Up to 30 pages</option>
+        </select>
         <Button
           type="submit"
           size="sm"

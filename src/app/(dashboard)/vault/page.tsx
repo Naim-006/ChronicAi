@@ -1056,9 +1056,7 @@ export default function VaultPage() {
               Private &amp; Secure
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
-            All your prescriptions, lab reports, and scans in one organized place.
-          </p>
+        
         </div>
 
        
@@ -1158,7 +1156,7 @@ export default function VaultPage() {
             Drag & Drop Medical Records, Lab Panels, or Prescriptions
           </h3>
           <p className="mt-1 text-xs text-slate-500 dark:text-slate-400 max-w-sm">
-            PDF, PNG, JPG, or DICOM files up to 25MB. AI automatically scans, parses biomarkers, and presents them for manual verification.
+            PDF, PNG, JPG, or DICOM files up to 25MB.
           </p>
 
           <div className="mt-4 flex flex-wrap items-center justify-center gap-2.5 sm:gap-3">

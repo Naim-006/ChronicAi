@@ -13,6 +13,12 @@ import {
   ShieldAlert,
   Stethoscope,
   XCircle,
+  PauseCircle,
+  PlayCircle,
+  Plus,
+  Trash2,
+  UserPlus,
+  X,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -96,6 +102,15 @@ export default function AdminDashboardPage() {
   const [rejectTarget, setRejectTarget] = useState<DoctorRow | null>(null);
   const [rejectReason, setRejectReason] = useState("");
   const [actionError, setActionError] = useState<string | null>(null);
+  const [doctorPaused, setDoctorPaused] = useState(false);
+  const [togglingPause, setTogglingPause] = useState(false);
+  const [showAddModal, setShowAddModal] = useState(false);
+  const [newName, setNewName] = useState("");
+  const [newEmail, setNewEmail] = useState("");
+  const [newPassword, setNewPassword] = useState("");
+  const [newBmdc, setNewBmdc] = useState("");
+  const [newSpecialty, setNewSpecialty] = useState("General Physician");
+  const [creating, setCreating] = useState(false);
 
   const loadDoctors = useCallback(async () => {
     setLoading(true);
@@ -108,12 +123,89 @@ export default function AdminDashboardPage() {
       }
       setDoctors(json.doctors || []);
       setCounts(json.counts || {});
+      setDoctorPaused(Boolean(json.doctorRegistrationPaused));
     } catch (err: any) {
       setError(err?.message || "Failed to load doctor applications.");
     } finally {
       setLoading(false);
     }
   }, []);
+
+  async function toggleDoctorPause() {
+    setTogglingPause(true);
+    setActionError(null);
+    try {
+      const res = await fetch("/api/admin/doctors", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ doctorRegistrationPaused: !doctorPaused }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Could not update registration status.");
+      }
+      setDoctorPaused(Boolean(json.doctorRegistrationPaused));
+    } catch (err: any) {
+      setActionError(err?.message || "Could not update registration status.");
+    } finally {
+      setTogglingPause(false);
+    }
+  }
+
+  async function handleCreateDoctor(e: React.FormEvent) {
+    e.preventDefault();
+    setCreating(true);
+    setActionError(null);
+    try {
+      const res = await fetch("/api/admin/doctors", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          fullName: newName,
+          email: newEmail,
+          password: newPassword,
+          bmdcNumber: newBmdc,
+          specialty: newSpecialty,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Could not create doctor.");
+      }
+      setShowAddModal(false);
+      setNewName("");
+      setNewEmail("");
+      setNewPassword("");
+      setNewBmdc("");
+      setNewSpecialty("General Physician");
+      await loadDoctors();
+    } catch (err: any) {
+      setActionError(err?.message || "Could not create doctor.");
+    } finally {
+      setCreating(false);
+    }
+  }
+
+  async function handleDeleteDoctor(d: DoctorRow) {
+    const ok = window.confirm(
+      `Permanently delete Dr. ${d.full_name} (${d.email || d.bmdc_number}) from the system?`
+    );
+    if (!ok) return;
+    setBusyId(d.id);
+    setActionError(null);
+    try {
+      const res = await fetch(`/api/admin/doctors/${d.id}`, { method: "DELETE" });
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        throw new Error(json.error || "Could not delete doctor.");
+      }
+      await loadDoctors();
+    } catch (err: any) {
+      setActionError(err?.message || "Could not delete doctor.");
+    } finally {
+      setBusyId(null);
+    }
+  }
 
   useEffect(() => {
     loadDoctors();
@@ -163,27 +255,73 @@ export default function AdminDashboardPage() {
       {/* Header */}
       <div className="flex flex-col gap-4 rounded-3xl border border-slate-200/90 bg-white/85 p-5 shadow-lg shadow-slate-300/30 backdrop-blur-2xl dark:border-white/10 dark:bg-[#0b1715]/90 dark:shadow-black/40 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div>
-          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
-            Admin Console
-          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+              Admin Console
+            </span>
+            <span
+              className={cn(
+                "inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider",
+                doctorPaused
+                  ? "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-300"
+                  : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              )}
+            >
+              {doctorPaused ? "Doctor Signup Paused" : "Doctor Signup Active"}
+            </span>
+          </div>
           <h1 className="mt-2 font-display text-2xl font-black tracking-tight text-slate-900 dark:text-white">
             Doctor verification
           </h1>
           <p className="mt-1 text-xs text-slate-500 dark:text-white/60 sm:text-sm">
-            Approve, reject or suspend doctor applications. Only verified doctors can access the
-            clinical portal.
+            Approve, reject, suspend, add or delete doctors, and pause or resume new doctor signups.
           </p>
         </div>
-        <Button
-          variant="outline"
-          size="sm"
-          onClick={loadDoctors}
-          disabled={loading}
-          className="w-fit cursor-pointer rounded-xl border-slate-200/90 bg-white/80 text-xs font-semibold hover:bg-slate-100 dark:border-white/10 dark:bg-white/[0.05] dark:hover:bg-white/10"
-        >
-          <RefreshCw className={cn("mr-1.5 h-3.5 w-3.5", loading && "animate-spin")} />
-          Refresh
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={toggleDoctorPause}
+            disabled={togglingPause}
+            className={cn(
+              "cursor-pointer rounded-xl text-xs font-bold",
+              doctorPaused
+                ? "border-emerald-400/50 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 dark:bg-emerald-950/40 dark:text-emerald-300"
+                : "border-amber-400/50 bg-amber-50 text-amber-800 hover:bg-amber-100 dark:bg-amber-950/40 dark:text-amber-300"
+            )}
+          >
+            {togglingPause ? (
+              <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
+            ) : doctorPaused ? (
+              <PlayCircle className="mr-1.5 h-3.5 w-3.5" />
+            ) : (
+              <PauseCircle className="mr-1.5 h-3.5 w-3.5" />
+            )}
+            {doctorPaused ? "Resume Signups" : "Pause Signups"}
+          </Button>
+
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => setShowAddModal(true)}
+            className="cursor-pointer rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-xs font-extrabold text-white shadow-sm hover:brightness-110"
+          >
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            Add Doctor
+          </Button>
+
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={loadDoctors}
+            disabled={loading}
+            className="w-fit cursor-pointer rounded-xl border-slate-200/90 bg-white/80 text-xs font-semibold hover:bg-slate-100 dark:border-white/10 dark:bg-white/[0.05] dark:hover:bg-white/10"
+          >
+            <RefreshCw className={cn("mr-1.5 h-3.5 w-3.5", loading && "animate-spin")} />
+            Refresh
+          </Button>
+        </div>
       </div>
 
       {/* Stat cards */}
@@ -366,6 +504,7 @@ export default function AdminDashboardPage() {
                       }}
                       onPending={() => updateStatus(d.id, "pending")}
                       onSuspend={() => updateStatus(d.id, "suspended")}
+                      onDelete={() => handleDeleteDoctor(d)}
                     />
                   </div>
                 </div>
@@ -431,6 +570,117 @@ export default function AdminDashboardPage() {
           </div>
         </div>
       )}
+
+      {/* Add Doctor Modal */}
+      {showAddModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-[#0b1715]">
+            <div className="flex items-center justify-between border-b border-slate-200/70 pb-3 dark:border-white/10">
+              <div className="flex items-center gap-2">
+                <UserPlus className="h-4 w-4 text-emerald-500" />
+                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  Add Verified Doctor
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowAddModal(false)}
+                className="cursor-pointer rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateDoctor} className="mt-4 space-y-3 text-xs">
+              <div>
+                <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                  Full Name (with Dr.) *
+                </label>
+                <Input
+                  required
+                  value={newName}
+                  onChange={(e) => setNewName(e.target.value)}
+                  placeholder="Dr. Sarah Rahman"
+                  className="h-9 rounded-xl text-xs"
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-2.5">
+                <div>
+                  <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                    BMDC Number *
+                  </label>
+                  <Input
+                    required
+                    value={newBmdc}
+                    onChange={(e) => setNewBmdc(e.target.value)}
+                    placeholder="A-54321"
+                    className="h-9 rounded-xl text-xs"
+                  />
+                </div>
+                <div>
+                  <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                    Specialty *
+                  </label>
+                  <Input
+                    required
+                    value={newSpecialty}
+                    onChange={(e) => setNewSpecialty(e.target.value)}
+                    placeholder="Cardiology"
+                    className="h-9 rounded-xl text-xs"
+                  />
+                </div>
+              </div>
+              <div>
+                <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                  Email *
+                </label>
+                <Input
+                  type="email"
+                  required
+                  value={newEmail}
+                  onChange={(e) => setNewEmail(e.target.value)}
+                  placeholder="doctor@clinic.com"
+                  className="h-9 rounded-xl text-xs"
+                />
+              </div>
+              <div>
+                <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                  Password (min 8 chars) *
+                </label>
+                <Input
+                  type="password"
+                  required
+                  minLength={8}
+                  value={newPassword}
+                  onChange={(e) => setNewPassword(e.target.value)}
+                  placeholder="••••••••"
+                  className="h-9 rounded-xl text-xs"
+                />
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowAddModal(false)}
+                  className="cursor-pointer rounded-xl"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={creating}
+                  className="cursor-pointer rounded-xl bg-emerald-600 text-white hover:bg-emerald-700"
+                >
+                  {creating ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
+                  Create Doctor
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -442,6 +692,7 @@ function ActionButtons({
   onReject,
   onPending,
   onSuspend,
+  onDelete,
 }: {
   status: DoctorStatus;
   busy: boolean;
@@ -449,6 +700,7 @@ function ActionButtons({
   onReject: () => void;
   onPending: () => void;
   onSuspend: () => void;
+  onDelete: () => void;
 }) {
   if (busy) {
     return (
@@ -497,6 +749,16 @@ function ActionButtons({
           Re-review
         </Button>
       )}
+
+      <Button
+        size="sm"
+        variant="outline"
+        onClick={onDelete}
+        className="cursor-pointer rounded-xl border-rose-200 text-rose-600 hover:bg-rose-50 dark:border-rose-900/50 dark:text-rose-400 dark:hover:bg-rose-950/40"
+      >
+        <Trash2 className="mr-1 h-3.5 w-3.5" />
+        Delete
+      </Button>
     </>
   );
 }

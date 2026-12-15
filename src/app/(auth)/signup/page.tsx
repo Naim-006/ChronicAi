@@ -44,15 +44,25 @@ export default function SignupPage() {
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [needsEmailConfirmation, setNeedsEmailConfirmation] = useState(false);
+  const [registrationPaused, setRegistrationPaused] = useState(false);
+  const [doctorRegistrationPaused, setDoctorRegistrationPaused] = useState(false);
 
   const configured = isSupabaseConfigured();
   const isDoctor = role === "doctor";
+  const activeRolePaused = isDoctor ? doctorRegistrationPaused : registrationPaused;
 
   // Deep link: /signup?role=doctor preselects the doctor account type.
   useEffect(() => {
     if (typeof window === "undefined") return;
     const requested = new URLSearchParams(window.location.search).get("role");
     if (requested === "doctor") setRole("doctor");
+    fetch("/api/auth/registration-status")
+      .then((r) => r.json())
+      .then((d) => {
+        setRegistrationPaused(Boolean(d?.patientRegistrationPaused));
+        setDoctorRegistrationPaused(Boolean(d?.doctorRegistrationPaused));
+      })
+      .catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -68,6 +78,12 @@ export default function SignupPage() {
 
   async function handleGoogleSignIn() {
     setError(null);
+    if (activeRolePaused) {
+      setError(
+        `New ${isDoctor ? "doctor" : "patient"} registrations are currently paused by the administrator.`
+      );
+      return;
+    }
     if (!configured) {
       setError("Authentication is not configured yet. Please check your Supabase credentials.");
       return;
@@ -102,6 +118,13 @@ export default function SignupPage() {
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+
+    if (activeRolePaused) {
+      setError(
+        `New ${isDoctor ? "doctor" : "patient"} registrations are currently paused by the administrator.`
+      );
+      return;
+    }
 
     if (!configured) {
       setError(
@@ -201,10 +224,22 @@ export default function SignupPage() {
       />
 
       <div className="mt-5">
+        {activeRolePaused && (
+          <div
+            role="alert"
+            className="mb-4 flex items-start gap-2 rounded-xl border border-amber-400/50 bg-amber-50 px-3.5 py-2.5 text-xs font-semibold text-amber-800 dark:border-amber-500/40 dark:bg-amber-950/40 dark:text-amber-200"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+            <span>
+              New {isDoctor ? "doctor" : "patient"} registrations are currently paused by the administrator.
+            </span>
+          </div>
+        )}
+
         <GoogleAuthButton
           onClick={handleGoogleSignIn}
           loading={googleLoading}
-          disabled={googleLoading || loading}
+          disabled={googleLoading || loading || activeRolePaused}
         />
 
         <div className="my-4 flex items-center gap-3">

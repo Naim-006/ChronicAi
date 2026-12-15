@@ -742,7 +742,7 @@ export default function DashboardPage() {
             </div>
           </Link>
 
-          {/* 3. Latest HbA1c with Spectrum Slider */}
+          {/* 3. Heart Rate (Pulse) */}
           <Link
             href="/metrics"
             className="glass-card p-3 sm:p-5 flex flex-col justify-between group transition-all"
@@ -750,10 +750,10 @@ export default function DashboardPage() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 sm:gap-2.5 min-w-0">
                 <div className="flex h-7 w-7 sm:h-9 sm:w-9 shrink-0 items-center justify-center rounded-lg sm:rounded-xl bg-rose-500/15 text-rose-600 dark:bg-rose-500/20 dark:text-rose-400 border border-rose-500/25 dark:border-rose-500/30 shadow-xs dark:shadow-[0_0_10px_rgba(244,63,94,0.2)]">
-                  <Droplets className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" />
+                  <Activity className="h-3.5 w-3.5 sm:h-4.5 sm:w-4.5" />
                 </div>
                 <span className="text-[11px] sm:text-xs font-bold text-slate-700 dark:text-slate-200 truncate">
-                  Latest HbA1c
+                  Heart Rate
                 </span>
               </div>
             </div>
@@ -761,11 +761,16 @@ export default function DashboardPage() {
             <div className="mt-2 sm:mt-3">
               <div className="flex items-baseline gap-1">
                 <span className="text-lg sm:text-2xl font-black text-slate-900 dark:text-white tracking-tight">
-                  {timeRangeData.hba1c}
+                  {vitals.heartRate !== null ? vitals.heartRate : "--"}
                 </span>
+                <span className="text-[10px] sm:text-xs font-medium text-slate-500 dark:text-slate-400">bpm</span>
               </div>
               <span className="mt-1 inline-block text-[9px] sm:text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-800 border border-rose-200/80 dark:bg-rose-500/15 dark:text-rose-300 dark:border-rose-500/30 truncate max-w-full">
-                {timeRangeData.hba1cSub}
+                {vitals.heartRate !== null
+                  ? vitals.heartRate >= 60 && vitals.heartRate <= 100
+                    ? "Normal (60–100)"
+                    : "Check pulse"
+                  : "No readings yet"}
               </span>
             </div>
 
@@ -774,7 +779,13 @@ export default function DashboardPage() {
               <div className="relative h-2 sm:h-2.5 w-full rounded-full bg-gradient-to-r from-emerald-400 via-amber-400 to-rose-500 shadow-inner">
                 <span
                   className="absolute top-1/2 h-3.5 w-3.5 sm:h-4 sm:w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white bg-slate-900 shadow-[0_0_8px_rgba(255,255,255,0.8)]"
-                  style={{ left: `${timeRangeData.hba1cPos}%` }}
+                  style={{
+                    left: `${
+                      vitals.heartRate !== null
+                        ? Math.min(Math.max(((vitals.heartRate - 45) / 80) * 100, 6), 94)
+                        : 35
+                    }%`,
+                  }}
                 />
               </div>
             </div>

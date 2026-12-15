@@ -73,6 +73,14 @@ function LoginForm() {
       setError(
         "This Google account is registered for a different portal. Please sign in with the matching portal or use email and password."
       );
+    } else if (err === "registration_paused") {
+      setError(
+        "New patient registrations are currently paused by the administrator."
+      );
+    } else if (err === "doctor_registration_paused") {
+      setError(
+        "New doctor registrations are currently paused by the administrator."
+      );
     }
   }, [searchParams]);
 
