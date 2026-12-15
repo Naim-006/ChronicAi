@@ -54,9 +54,9 @@ export default async function AdminProtectedLayout({
               <ShieldCheck className="h-3.5 w-3.5 shrink-0 text-emerald-600 dark:text-emerald-400" />
               <span className="truncate">{user.email}</span>
             </div>
-            <div className="flex items-center gap-2">
-              <AdminThemeToggle className="shrink-0" />
-              <AdminSignOutButton className="flex-1 justify-center" />
+            <div className="grid grid-cols-2 gap-2">
+              <AdminThemeToggle showLabel className="w-full" />
+              <AdminSignOutButton className="w-full justify-center" />
             </div>
           </div>
         </aside>
