@@ -3,8 +3,6 @@
 import React, { useState, useEffect, useMemo, useCallback } from "react";
 import Link from "next/link";
 import {
-  LineChart,
-  Line,
   XAxis,
   YAxis,
   CartesianGrid,
@@ -18,65 +16,68 @@ import {
   Plus,
   X,
   Activity,
-  Heart,
-  TrendingDown,
-  TrendingUp,
   Loader2,
-  Droplets,
   Stethoscope,
-  Filter,
-  FileText,
   AlertCircle,
   CheckCircle2,
-  HelpCircle,
-  Calendar,
+  Trash2,
+  Search,
   Sparkles,
-  ArrowRight,
 } from "lucide-react";
-import { PageHeader } from "@/components/layout/PageHeader";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useAuth } from "@/context/AuthContext";
-import { HealthMetric, MetricType, MedicalDocument } from "@/types/medical";
-import { getHealthMetrics, logHealthMetric } from "@/lib/supabase/services/metrics";
+import { HealthMetric, MedicalDocument } from "@/types/medical";
+import {
+  deleteHealthMetric,
+  getHealthMetrics,
+  logHealthMetric,
+} from "@/lib/supabase/services/metrics";
 import { getDocuments } from "@/lib/supabase/services/documents";
-import { formatDate } from "@/lib/utils";
+import { createClinicalNotification } from "@/lib/supabase/services/notifications";
+import {
+  BIOMARKER_PRESETS,
+  BiomarkerCategory,
+  NormalizedBiomarker,
+  normalizeMetricRow,
+} from "@/lib/biomarkers/catalog";
+import { cn, formatDate } from "@/lib/utils";
 import { useRealtimeTable } from "@/hooks/useRealtime";
 
-interface NormalizedBiomarker {
-  id: string;
-  name: string;
-  category: "hematology" | "renal" | "metabolic" | "vitals" | "other";
-  value: number;
-  secondaryValue?: number;
-  unit: string;
-  referenceRange: string;
-  status: "optimal" | "borderline" | "abnormal";
-  statusText: string;
-  recordedAt: string;
-  documentId?: string;
-  documentTitle?: string;
-  notes?: string;
-}
+const CATEGORY_TABS: { id: "all" | BiomarkerCategory; label: string }[] = [
+  { id: "all", label: "All" },
+  { id: "vitals", label: "Vitals" },
+  { id: "metabolic", label: "Metabolic" },
+  { id: "renal", label: "Renal" },
+  { id: "hematology", label: "Hematology" },
+  { id: "lipid", label: "Lipids" },
+  { id: "hepatic", label: "Hepatic" },
+  { id: "endocrine", label: "Endocrine" },
+  { id: "other", label: "Custom & Other" },
+];
 
 export default function MetricsPage() {
   const { effectiveUserId } = useAuth();
   const [metrics, setMetrics] = useState<HealthMetric[]>([]);
   const [documents, setDocuments] = useState<MedicalDocument[]>([]);
   const [isLoading, setIsLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("all");
+  const [activeTab, setActiveTab] = useState<"all" | BiomarkerCategory>("all");
   const [timeFilter, setTimeFilter] = useState<"all" | "30d" | "90d">("all");
+  const [searchQuery, setSearchQuery] = useState("");
+  const [selectedSeriesName, setSelectedSeriesName] = useState<string>("");
+
+  // Dynamic Log Modal State
   const [showLogModal, setShowLogModal] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-
-  // Form state for logging vitals
-  const [metricType, setMetricType] = useState<MetricType>("blood_pressure");
+  const [selectedPresetKey, setSelectedPresetKey] = useState<string>("blood_pressure");
   const [val1, setVal1] = useState("");
   const [val2, setVal2] = useState("");
   const [context, setContext] = useState<"fasting" | "postprandial" | "resting" | "random" | "bedtime">("resting");
   const [customName, setCustomName] = useState("");
   const [customUnit, setCustomUnit] = useState("");
+  const [customRefLow, setCustomRefLow] = useState("");
+  const [customRefHigh, setCustomRefHigh] = useState("");
 
   const loadData = useCallback(async () => {
     if (!effectiveUserId) {
@@ -104,7 +105,6 @@ export default function MetricsPage() {
     loadData();
   }, [loadData]);
 
-  // Realtime subscription for metrics
   useRealtimeTable({
     table: "health_metrics",
     filter: effectiveUserId ? `user_id=eq.${effectiveUserId}` : undefined,
@@ -114,252 +114,126 @@ export default function MetricsPage() {
     },
   });
 
-  // Map document id to document file name
   const docMap = useMemo(() => {
     const map = new Map<string, string>();
     documents.forEach((d) => map.set(d.id, d.file_name));
     return map;
   }, [documents]);
 
-  // Intelligent normalization of all metrics from DB
   const normalizedList: NormalizedBiomarker[] = useMemo(() => {
-    return metrics.map((m) => {
-      const notes = m.notes || "";
-      const notesLower = notes.toLowerCase();
-      let name = m.metric_type.replace(/_/g, " ");
-      let category: NormalizedBiomarker["category"] = "other";
-      let refRange = "Standard clinical interval";
-      let status: NormalizedBiomarker["status"] = "optimal";
-      let statusText = "Normal";
-
-      // Match biomarker by notes or metric type
-      if (notesLower.includes("creatinine") || notesLower.includes("egfr") || m.metric_type === "renal_panel") {
-        category = "renal";
-        name = "Serum Creatinine";
-        refRange = "0.70 – 1.20 mg/dL";
-        if (m.value_primary < 0.7) {
-          status = "borderline";
-          statusText = "Low";
-        } else if (m.value_primary > 1.2) {
-          status = "abnormal";
-          statusText = "Elevated";
-        } else {
-          status = "optimal";
-          statusText = "Normal Filtration";
-        }
-      } else if (notesLower.includes("platelet")) {
-        category = "hematology";
-        name = "Platelet Count";
-        refRange = "150 – 410 K/µL";
-        if (m.value_primary < 150) {
-          status = "borderline";
-          statusText = "Mild Thrombocytopenia";
-        } else if (m.value_primary > 410) {
-          status = "abnormal";
-          statusText = "Elevated";
-        } else {
-          status = "optimal";
-          statusText = "Normal Count";
-        }
-      } else if (notesLower.includes("mpv")) {
-        category = "hematology";
-        name = "Mean Platelet Volume (MPV)";
-        refRange = "6.1 – 8.9 fL";
-        if (m.value_primary > 8.9) {
-          status = "borderline";
-          statusText = "Elevated Turnover";
-        } else {
-          status = "optimal";
-          statusText = "Normal Size";
-        }
-      } else if (notesLower.includes("haemoglobin") || notesLower.includes("hemoglobin")) {
-        category = "hematology";
-        name = "Hemoglobin (Hb)";
-        refRange = "13.0 – 17.0 g/dL";
-        if (m.value_primary < 13.0) {
-          status = "abnormal";
-          statusText = "Low / Anemia";
-        } else if (m.value_primary > 17.5) {
-          status = "borderline";
-          statusText = "Elevated";
-        } else {
-          status = "optimal";
-          statusText = "Optimal";
-        }
-      } else if (notesLower.includes("white blood cells") || notesLower.includes("wbc")) {
-        category = "hematology";
-        name = "White Blood Cells (WBC)";
-        refRange = "4.0 – 10.0 K/µL";
-        if (m.value_primary < 4.0 || m.value_primary > 10.0) {
-          status = "abnormal";
-          statusText = m.value_primary > 10.0 ? "Leukocytosis" : "Leukopenia";
-        } else {
-          status = "optimal";
-          statusText = "Normal Immunity";
-        }
-      } else if (notesLower.includes("red blood cells") || notesLower.includes("rbc")) {
-        category = "hematology";
-        name = "Red Blood Cells (RBC)";
-        refRange = "4.50 – 5.50 M/µL";
-        status = m.value_primary < 4.5 || m.value_primary > 5.5 ? "borderline" : "optimal";
-        statusText = status === "optimal" ? "Normal" : "Borderline";
-      } else if (notesLower.includes("neutrophil") || notesLower.includes("lymphocyte") || notesLower.includes("monocyte") || notesLower.includes("eosinophil")) {
-        category = "hematology";
-        name = notes.split("(")[0].trim() || m.metric_type;
-        refRange = notes.includes("Ref:") ? notes.split("Ref:")[1].replace(")", "").trim() : "Standard";
-        status = "optimal";
-        statusText = "Normal";
-      } else if (m.metric_type === "blood_pressure") {
-        category = "vitals";
-        name = "Blood Pressure (BP)";
-        refRange = "< 120/80 mmHg";
-        const sys = m.value_primary;
-        const dia = m.value_secondary || 80;
-        if (sys >= 140 || dia >= 90) {
-          status = "abnormal";
-          statusText = "Stage 2 HTN";
-        } else if (sys >= 130 || dia >= 80) {
-          status = "borderline";
-          statusText = "Stage 1 HTN";
-        } else if (sys >= 120 && dia < 80) {
-          status = "borderline";
-          statusText = "Elevated";
-        } else {
-          status = "optimal";
-          statusText = "Optimal Normal";
-        }
-      } else if (m.metric_type === "glucose") {
-        category = "metabolic";
-        name = "Blood Glucose";
-        refRange = "70 – 99 mg/dL (Fasting)";
-        if (m.value_primary >= 126) {
-          status = "abnormal";
-          statusText = "Elevated (Diabetic)";
-        } else if (m.value_primary >= 100) {
-          status = "borderline";
-          statusText = "Impaired Fasting";
-        } else {
-          status = "optimal";
-          statusText = "Euglycemic";
-        }
-      } else if (m.metric_type === "hba1c") {
-        category = "metabolic";
-        name = "Hemoglobin A1c";
-        refRange = "< 5.7% (Normal)";
-        if (m.value_primary >= 6.5) {
-          status = "abnormal";
-          statusText = "Elevated (Diabetic)";
-        } else if (m.value_primary >= 5.7) {
-          status = "borderline";
-          statusText = "Prediabetes Range";
-        } else {
-          status = "optimal";
-          statusText = "Optimal";
-        }
-      } else if (m.metric_type === "weight") {
-        category = "vitals";
-        name = "Body Weight";
-        refRange = "BMI 18.5 – 24.9";
-        status = "optimal";
-        statusText = "Monitored";
-      } else if (m.metric_type === "heart_rate") {
-        category = "vitals";
-        name = "Resting Heart Rate";
-        refRange = "60 – 100 bpm";
-        status = m.value_primary < 60 || m.value_primary > 100 ? "borderline" : "optimal";
-        statusText = status === "optimal" ? "Normal Sinus" : "Borderline";
-      } else {
-        name = notes ? notes.split("(")[0].trim() : m.metric_type;
-        refRange = notes.includes("Ref:") ? notes.split("Ref:")[1].replace(")", "").trim() : "Standard";
-        status = m.is_abnormal ? "abnormal" : "optimal";
-        statusText = m.is_abnormal ? "Attention" : "Normal";
-      }
-
-      return {
-        id: m.id,
-        name,
-        category,
-        value: m.value_primary,
-        secondaryValue: m.value_secondary,
-        unit: m.unit,
-        referenceRange: refRange,
-        status,
-        statusText,
-        recordedAt: m.recorded_at,
-        documentId: m.document_id,
-        documentTitle: m.document_id ? docMap.get(m.document_id) || "Vault Document" : undefined,
-        notes: m.notes,
-      };
-    });
+    return metrics.map((m) =>
+      normalizeMetricRow(m, m.document_id ? docMap.get(m.document_id) : undefined)
+    );
   }, [metrics, docMap]);
 
-  // Filtered by tab and time
+  // Latest unique snapshot per biomarker name (used for executive summary cards & chart series list)
+  const latestByName = useMemo(() => {
+    const map = new Map<string, NormalizedBiomarker>();
+    for (const item of normalizedList) {
+      if (!map.has(item.name)) {
+        map.set(item.name, item);
+      }
+    }
+    return Array.from(map.values());
+  }, [normalizedList]);
+
+  // Keep selectedSeriesName valid whenever data loads
+  useEffect(() => {
+    if (latestByName.length === 0) {
+      setSelectedSeriesName("");
+      return;
+    }
+    if (!selectedSeriesName || !latestByName.some((b) => b.name === selectedSeriesName)) {
+      setSelectedSeriesName(latestByName[0].name);
+    }
+  }, [latestByName, selectedSeriesName]);
+
   const filteredBiomarkers = useMemo(() => {
     let list = normalizedList;
     if (activeTab !== "all") {
       list = list.filter((b) => b.category === activeTab);
     }
     if (timeFilter !== "all") {
-      const now = new Date().getTime();
       const days = timeFilter === "30d" ? 30 : 90;
-      const cutoff = now - days * 24 * 60 * 60 * 1000;
+      const cutoff = Date.now() - days * 24 * 60 * 60 * 1000;
       list = list.filter((b) => new Date(b.recordedAt).getTime() >= cutoff);
     }
+    if (searchQuery.trim()) {
+      const q = searchQuery.toLowerCase();
+      list = list.filter(
+        (b) =>
+          b.name.toLowerCase().includes(q) ||
+          b.statusText.toLowerCase().includes(q) ||
+          (b.documentTitle || "").toLowerCase().includes(q)
+      );
+    }
     return list;
-  }, [normalizedList, activeTab, timeFilter]);
+  }, [normalizedList, activeTab, timeFilter, searchQuery]);
 
-  // Key hero metrics
-  const heroCreatinine = normalizedList.find((b) => b.name.includes("Creatinine"));
-  const heroPlatelets = normalizedList.find((b) => b.name.includes("Platelet"));
-  const heroHemoglobin = normalizedList.find((b) => b.name.includes("Hemoglobin"));
-  const heroBP = normalizedList.find((b) => b.name.includes("Blood Pressure"));
-  const heroGlucose = normalizedList.find((b) => b.name.includes("Glucose"));
+  const activeSeriesItem = latestByName.find((b) => b.name === selectedSeriesName) || latestByName[0];
 
-  // Estimated eGFR from creatinine if present
-  const estimatedEgfr = useMemo(() => {
-    if (!heroCreatinine) return null;
-    const cr = heroCreatinine.value;
-    // CKD-EPI formula approximation for adult male: 142 * (cr/0.9)^-1.200 * 0.9938^age
-    const egfrVal = Math.round(141 * Math.pow(Math.min(cr / 0.9, 1), -0.411) * Math.pow(Math.max(cr / 0.9, 1), -1.209) * 0.993);
-    return Math.max(egfrVal, 15);
-  }, [heroCreatinine]);
+  const chartData = useMemo(() => {
+    if (!selectedSeriesName) return [];
+    return [...normalizedList]
+      .filter((b) => b.name === selectedSeriesName)
+      .reverse()
+      .map((b) => ({
+        date: formatDate(b.recordedAt),
+        val: b.value,
+        val2: b.secondaryValue,
+        unit: b.unit,
+      }));
+  }, [normalizedList, selectedSeriesName]);
 
-  // Hematology series for visualization
-  const hematologyChartData = useMemo(() => {
-    const subset = normalizedList.filter((b) => b.category === "hematology");
-    return [
-      { name: "Platelets (x10)", val: heroPlatelets ? heroPlatelets.value / 10 : 13.5, refLow: 15, refHigh: 41 },
-      { name: "Hemoglobin", val: heroHemoglobin ? heroHemoglobin.value : 15.0, refLow: 13, refHigh: 17 },
-      { name: "WBC", val: normalizedList.find((b) => b.name.includes("White"))?.value || 7.43, refLow: 4.0, refHigh: 10.0 },
-      { name: "RBC (x2)", val: (normalizedList.find((b) => b.name.includes("Red"))?.value || 5.12) * 2, refLow: 9.0, refHigh: 11.0 },
-      { name: "MPV", val: normalizedList.find((b) => b.name.includes("MPV"))?.value || 12.6, refLow: 6.1, refHigh: 8.9 },
-    ];
-  }, [normalizedList, heroPlatelets, heroHemoglobin]);
+  const categoryCounts = useMemo(() => {
+    const counts: Record<string, number> = { all: normalizedList.length };
+    for (const item of normalizedList) {
+      counts[item.category] = (counts[item.category] || 0) + 1;
+    }
+    return counts;
+  }, [normalizedList]);
 
-  // Handle vitals manual log
-  const handleLog = async (e: React.FormEvent) => {
+  const selectedPreset = BIOMARKER_PRESETS.find((p) => p.key === selectedPresetKey);
+  const isCustomMode = selectedPresetKey === "custom";
+
+  const handleLogSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!val1 || !effectiveUserId) return;
+    if (!effectiveUserId || !val1.trim()) return;
+    const v1 = parseFloat(val1);
+    const v2 = val2.trim() ? parseFloat(val2) : undefined;
+    if (isNaN(v1)) return;
+
     setIsSubmitting(true);
-
     try {
-      const v1 = parseFloat(val1);
-      const v2 = val2 ? parseFloat(val2) : undefined;
-      const unit =
-        metricType === "blood_pressure"
-          ? "mmHg"
-          : metricType === "glucose"
-          ? "mg/dL"
-          : metricType === "weight"
-          ? "kg"
-          : metricType === "heart_rate"
-          ? "bpm"
-          : customUnit || "unit";
+      const metricType = isCustomMode
+        ? "other"
+        : selectedPreset?.metric_type || "other";
+      const label = isCustomMode
+        ? customName.trim() || "Custom Biomarker"
+        : selectedPreset?.label || "Vital Reading";
+      const unit = isCustomMode
+        ? customUnit.trim() || "unit"
+        : selectedPreset?.defaultUnit || "";
+      const refLow = isCustomMode
+        ? customRefLow.trim()
+          ? parseFloat(customRefLow)
+          : undefined
+        : selectedPreset?.refLow;
+      const refHigh = isCustomMode
+        ? customRefHigh.trim()
+          ? parseFloat(customRefHigh)
+          : undefined
+        : selectedPreset?.refHigh;
 
-      const notes =
-        metricType === "other"
-          ? customName || "Custom Reading"
-          : undefined;
+      const isAbnormal =
+        (refLow !== undefined && !isNaN(refLow) && v1 < refLow) ||
+        (refHigh !== undefined && !isNaN(refHigh) && v1 > refHigh) ||
+        (metricType === "blood_pressure" && (v1 >= 140 || (v2 ?? 0) >= 90));
+
+      const refStr =
+        refLow !== undefined && refHigh !== undefined
+          ? `${refLow} - ${refHigh} ${unit}`.trim()
+          : selectedPreset?.refText || "Custom";
 
       await logHealthMetric({
         user_id: effectiveUserId,
@@ -368,9 +242,25 @@ export default function MetricsPage() {
         value_secondary: v2,
         unit,
         context,
-        notes,
+        reference_low: refLow,
+        reference_high: refHigh,
+        is_abnormal: isAbnormal,
+        notes: `${label} (Ref: ${refStr})`,
         recorded_at: new Date().toISOString(),
       });
+
+      if (isAbnormal) {
+        await createClinicalNotification({
+          user_id: effectiveUserId,
+          type: "critical_alert",
+          title: `Abnormal ${label} Alert`,
+          message: `Recorded ${v1}${v2 ? `/${v2}` : ""} ${unit} (Ref: ${refStr}).`,
+          severity: "critical",
+          source_trigger: "metrics_log",
+          link_href: "/metrics",
+          link_label: "View Lab & Vitals",
+        }).catch(() => {});
+      }
 
       await loadData();
       setShowLogModal(false);
@@ -378,38 +268,47 @@ export default function MetricsPage() {
       setVal2("");
       setCustomName("");
       setCustomUnit("");
+      setCustomRefLow("");
+      setCustomRefHigh("");
     } finally {
       setIsSubmitting(false);
     }
   };
 
+  const handleDeleteMetric = async (id: string) => {
+    if (!effectiveUserId) return;
+    setMetrics((prev) => prev.filter((m) => m.id !== id));
+    await deleteHealthMetric(id, effectiveUserId);
+  };
+
   return (
-    <div className="space-y-6 max-w-6xl mx-auto pb-16">
+    <div className="mx-auto max-w-6xl space-y-6 pb-16">
       {/* Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+      <div className="flex flex-col gap-4 rounded-3xl border border-slate-200/90 bg-white/85 p-5 shadow-lg shadow-slate-300/25 backdrop-blur-2xl dark:border-white/10 dark:bg-[#0b1715]/90 dark:shadow-black/40 sm:flex-row sm:items-center sm:justify-between sm:p-6">
         <div>
-         
-          <h1 className="text-xl sm:text-2xl font-black tracking-tight text-[var(--foreground)]">
-            Health Trends &amp; Lab Results
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+            Dynamic Lab &amp; Vitals Hub
+          </span>
+          <h1 className="mt-1.5 font-display text-xl font-black tracking-tight text-slate-900 dark:text-white sm:text-2xl">
+            Health Trends &amp; Biomarkers
           </h1>
-          <p className="text-xs sm:text-sm text-[var(--muted-foreground)] mt-0.5">
-            {normalizedList.length} lab tests and vitals tracked from your records.
+          <p className="mt-0.5 text-xs text-slate-500 dark:text-white/60">
+            Tracks all extracted lab results from your Vault plus any custom vital or biomarker you add.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <Button
             size="sm"
             onClick={() => setShowLogModal(true)}
-            className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs rounded-xl shadow-sm"
+            className="cursor-pointer rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 text-xs font-extrabold text-white shadow-sm hover:brightness-110"
           >
-            <Plus className="h-3.5 w-3.5 mr-1" />
-            Log Vitals
+            <Plus className="mr-1.5 h-3.5 w-3.5" />
+            Log / Add Biomarker
           </Button>
-
           <Link
             href="/assistant"
-            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-[var(--border)] bg-[var(--secondary)] px-3 text-xs font-bold text-[var(--foreground)] hover:bg-[var(--muted)] transition-colors"
+            className="inline-flex h-9 items-center justify-center gap-1.5 rounded-xl border border-slate-200/90 bg-white/80 px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/[0.05] dark:text-slate-200 dark:hover:bg-white/10"
           >
             <Stethoscope className="h-3.5 w-3.5 text-emerald-600 dark:text-emerald-400" />
             <span>Ask Copilot</span>
@@ -417,441 +316,453 @@ export default function MetricsPage() {
         </div>
       </div>
 
-      {/* Hero Biomarker Executive Overview Cards */}
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-        {/* Renal Card */}
-        <div className="soft-card p-4 space-y-2 border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-[#0c1527]/80 backdrop-blur-xl">
-          <div className="flex items-center justify-between text-[11px] font-bold text-[var(--muted-foreground)]">
-            <span className="uppercase tracking-wider">Renal Function</span>
-            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <Droplets className="h-3.5 w-3.5" />
-            </span>
-          </div>
-          <div>
-            <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-              {heroCreatinine ? heroCreatinine.value : "0.84"}{" "}
-              <span className="text-xs font-semibold text-[var(--muted-foreground)]">mg/dL</span>
-            </div>
-            <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
-              Normal (Ref: 0.70 – 1.20)
-            </p>
-          </div>
-          <div className="pt-2 border-t border-[var(--border)] text-[10px] text-[var(--muted-foreground)] flex items-center justify-between">
-            <span>Est. eGFR:</span>
-            <span className="font-extrabold text-slate-900 dark:text-white">
-              {estimatedEgfr || 105} mL/min (Stage 1)
-            </span>
-          </div>
+      {/* Latest Biomarker Snapshot Cards (Dynamic — no hardcoded fake values) */}
+      {isLoading ? (
+        <div className="flex items-center justify-center py-12">
+          <Loader2 className="h-6 w-6 animate-spin text-emerald-500" />
         </div>
-
-        {/* Platelets Card */}
-        <div className="soft-card p-4 space-y-2 border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-[#0c1527]/80 backdrop-blur-xl">
-          <div className="flex items-center justify-between text-[11px] font-bold text-[var(--muted-foreground)]">
-            <span className="uppercase tracking-wider">Platelets</span>
-            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-amber-500/10 text-amber-600 dark:text-amber-400">
-              <AlertCircle className="h-3.5 w-3.5" />
-            </span>
-          </div>
-          <div>
-            <div className="text-xl sm:text-2xl font-black text-amber-700 dark:text-amber-400">
-              {heroPlatelets ? heroPlatelets.value : "135"}{" "}
-              <span className="text-xs font-semibold text-[var(--muted-foreground)]">K/µL</span>
-            </div>
-            <p className="text-[11px] font-semibold text-amber-700 dark:text-amber-400 mt-0.5">
-              Mild Thrombocytopenia
-            </p>
-          </div>
-          <div className="pt-2 border-t border-[var(--border)] text-[10px] text-[var(--muted-foreground)] flex items-center justify-between">
-            <span>Ref Range:</span>
-            <span className="font-bold text-slate-900 dark:text-white">150 – 410 K/µL</span>
-          </div>
-        </div>
-
-        {/* Hemoglobin Card */}
-        <div className="soft-card p-4 space-y-2 border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-[#0c1527]/80 backdrop-blur-xl">
-          <div className="flex items-center justify-between text-[11px] font-bold text-[var(--muted-foreground)]">
-            <span className="uppercase tracking-wider">Hemoglobin</span>
-            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-              <Activity className="h-3.5 w-3.5" />
-            </span>
-          </div>
-          <div>
-            <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-              {heroHemoglobin ? heroHemoglobin.value : "15.0"}{" "}
-              <span className="text-xs font-semibold text-[var(--muted-foreground)]">g/dL</span>
-            </div>
-            <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
-              Optimal (Ref: 13.0 – 17.0)
-            </p>
-          </div>
-          <div className="pt-2 border-t border-[var(--border)] text-[10px] text-[var(--muted-foreground)] flex items-center justify-between">
-            <span>Oxygenation:</span>
-            <span className="font-extrabold text-emerald-700 dark:text-emerald-400">Optimal</span>
-          </div>
-        </div>
-
-        {/* Blood Pressure or Vitals Card */}
-        <div className="soft-card p-4 space-y-2 border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-[#0c1527]/80 backdrop-blur-xl">
-          <div className="flex items-center justify-between text-[11px] font-bold text-[var(--muted-foreground)]">
-            <span className="uppercase tracking-wider">Blood Pressure</span>
-            <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-sky-500/10 text-sky-600 dark:text-sky-400">
-              <Heart className="h-3.5 w-3.5" />
-            </span>
-          </div>
-          <div>
-            <div className="text-xl sm:text-2xl font-black text-slate-900 dark:text-white">
-              {heroBP ? `${heroBP.value}/${heroBP.secondaryValue || 80}` : "122/78"}{" "}
-              <span className="text-xs font-semibold text-[var(--muted-foreground)]">mmHg</span>
-            </div>
-            <p className="text-[11px] font-semibold text-emerald-700 dark:text-emerald-400 mt-0.5">
-              Resting Target Controlled
-            </p>
-          </div>
-          <div className="pt-2 border-t border-[var(--border)] text-[10px] text-[var(--muted-foreground)] flex items-center justify-between">
-            <span>Target Goal:</span>
-            <span className="font-bold text-slate-900 dark:text-white">&lt; 130/80</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Manual Reading Modal */}
-      {showLogModal && (
-        <div className="soft-card p-5 space-y-4 border border-emerald-500/30 bg-white dark:bg-[#0b1325] rounded-3xl shadow-2xl animate-in fade-in">
-          <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-            <div className="flex items-center gap-2">
-              <Plus className="h-4 w-4 text-emerald-600 dark:text-emerald-400" />
-              <span className="text-sm font-black text-[var(--foreground)]">Log Patient Biometric / Lab Value</span>
-            </div>
-            <button
-              type="button"
-              onClick={() => setShowLogModal(false)}
-              className="text-[var(--muted-foreground)] hover:text-[var(--foreground)] p-1 cursor-pointer"
+      ) : latestByName.length === 0 ? (
+        <div className="rounded-3xl border border-dashed border-slate-300 bg-white/75 p-8 text-center backdrop-blur-xl dark:border-white/15 dark:bg-[#0b1715]/75">
+          <Activity className="mx-auto h-8 w-8 text-emerald-500" />
+          <h2 className="mt-3 text-sm font-extrabold text-slate-900 dark:text-white">
+            No vitals or lab biomarkers recorded yet
+          </h2>
+          <p className="mt-1 text-xs text-slate-500 dark:text-white/60">
+            Upload a lab report in your Medical Vault or add any standard or custom biomarker here.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
+            <Button
+              size="sm"
+              onClick={() => setShowLogModal(true)}
+              className="cursor-pointer rounded-xl bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700"
             >
-              <X className="h-4 w-4" />
-            </button>
-          </div>
-
-          <form onSubmit={handleLog} className="space-y-4 text-xs">
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div>
-                <label className="mb-1 block font-bold text-[var(--foreground)]">Biometric Category</label>
-                <select
-                  value={metricType}
-                  onChange={(e) => setMetricType(e.target.value as MetricType)}
-                  className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-semibold text-[var(--foreground)] focus:outline-none"
-                >
-                  <option value="blood_pressure">Blood Pressure (mmHg)</option>
-                  <option value="glucose">Blood Glucose (mg/dL)</option>
-                  <option value="weight">Body Weight (kg)</option>
-                  <option value="heart_rate">Heart Rate (bpm)</option>
-                  <option value="hba1c">HbA1c Glycemic Index (%)</option>
-                  <option value="other">Custom Lab Biomarker</option>
-                </select>
-              </div>
-
-              <div>
-                <label className="mb-1 block font-bold text-[var(--foreground)]">Measurement Timing</label>
-                <select
-                  value={context}
-                  onChange={(e) => setContext(e.target.value as any)}
-                  className="h-10 w-full rounded-xl border border-[var(--border)] bg-[var(--card)] px-3 text-xs font-semibold text-[var(--foreground)] focus:outline-none"
-                >
-                  <option value="resting">Resting / Baseline</option>
-                  <option value="fasting">Fasting (&gt;8 hours)</option>
-                  <option value="postprandial">Post-prandial (2h after meal)</option>
-                  <option value="bedtime">Bedtime</option>
-                  <option value="random">Random Clinical Check</option>
-                </select>
-              </div>
-            </div>
-
-            {metricType === "other" && (
-              <div className="grid grid-cols-2 gap-3">
-                <div>
-                  <label className="mb-1 block font-bold text-[var(--foreground)]">Biomarker Name *</label>
-                  <Input
-                    required
-                    placeholder="e.g. Total Cholesterol"
-                    value={customName}
-                    onChange={(e) => setCustomName(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="mb-1 block font-bold text-[var(--foreground)]">Unit of Measurement</label>
-                  <Input
-                    placeholder="e.g. mg/dL, K/µL"
-                    value={customUnit}
-                    onChange={(e) => setCustomUnit(e.target.value)}
-                  />
-                </div>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 gap-3">
-              <div>
-                <label className="mb-1 block font-bold text-[var(--foreground)]">
-                  {metricType === "blood_pressure" ? "Systolic (mmHg) *" : "Reading Value *"}
-                </label>
-                <Input
-                  required
-                  type="number"
-                  step="any"
-                  placeholder="e.g. 120"
-                  value={val1}
-                  onChange={(e) => setVal1(e.target.value)}
-                />
-              </div>
-
-              {metricType === "blood_pressure" && (
-                <div>
-                  <label className="mb-1 block font-bold text-[var(--foreground)]">Diastolic (mmHg) *</label>
-                  <Input
-                    required
-                    type="number"
-                    step="any"
-                    placeholder="e.g. 80"
-                    value={val2}
-                    onChange={(e) => setVal2(e.target.value)}
-                  />
-                </div>
-              )}
-            </div>
-
-            <div className="flex justify-end gap-2 pt-2 border-t border-[var(--border)]">
-              <Button type="button" variant="outline" size="sm" onClick={() => setShowLogModal(false)}>
-                Cancel
-              </Button>
-              <Button type="submit" size="sm" disabled={isSubmitting} className="bg-emerald-600 hover:bg-emerald-700 text-white font-bold">
-                {isSubmitting ? "Recording…" : "Save to Health Records"}
-              </Button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Main Analytics Tabs & Interactive Charts */}
-      <Tabs defaultValue="all" value={activeTab} onValueChange={setActiveTab}>
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <TabsList className="grid grid-cols-4 w-full sm:w-auto h-11 p-1 bg-slate-100 dark:bg-white/5 rounded-2xl border border-slate-200/80 dark:border-white/10">
-            <TabsTrigger value="all" className="rounded-xl text-xs font-bold">
-              All Labs ({normalizedList.length})
-            </TabsTrigger>
-            <TabsTrigger value="hematology" className="rounded-xl text-xs font-bold">
-              Hematology / CBC
-            </TabsTrigger>
-            <TabsTrigger value="renal" className="rounded-xl text-xs font-bold">
-              Renal Panel
-            </TabsTrigger>
-            <TabsTrigger value="vitals" className="rounded-xl text-xs font-bold">
-              Vitals & BP
-            </TabsTrigger>
-          </TabsList>
-
-          <div className="flex items-center gap-1.5 self-end sm:self-auto text-xs font-bold text-[var(--muted-foreground)]">
-            <Filter className="h-3.5 w-3.5" />
-            <span>Time Window:</span>
-            <div className="flex items-center bg-slate-100 dark:bg-white/5 rounded-xl p-0.5 border border-slate-200/80 dark:border-white/10">
-              <button
-                type="button"
-                onClick={() => setTimeFilter("all")}
-                className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all ${
-                  timeFilter === "all"
-                    ? "bg-white dark:bg-[#0c1527] text-slate-900 dark:text-white shadow-xs"
-                    : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-                }`}
-              >
-                All Time
-              </button>
-              <button
-                type="button"
-                onClick={() => setTimeFilter("90d")}
-                className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all ${
-                  timeFilter === "90d"
-                    ? "bg-white dark:bg-[#0c1527] text-slate-900 dark:text-white shadow-xs"
-                    : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-                }`}
-              >
-                90 Days
-              </button>
-              <button
-                type="button"
-                onClick={() => setTimeFilter("30d")}
-                className={`px-2 py-1 rounded-lg text-[10px] font-bold transition-all ${
-                  timeFilter === "30d"
-                    ? "bg-white dark:bg-[#0c1527] text-slate-900 dark:text-white shadow-xs"
-                    : "text-slate-500 hover:text-slate-800 dark:hover:text-slate-200"
-                }`}
-              >
-                30 Days
-              </button>
-            </div>
+              <Plus className="mr-1 h-3.5 w-3.5" />
+              Add First Reading
+            </Button>
+            <Link
+              href="/vault"
+              className="inline-flex h-8 items-center rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-700 hover:bg-slate-100 dark:border-white/10 dark:bg-white/5 dark:text-slate-200"
+            >
+              Upload Lab Report
+            </Link>
           </div>
         </div>
-
-        {/* Visual Chart Section */}
-        <div className="soft-card p-5 sm:p-6 space-y-4 rounded-3xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-[#0c1527]/80 backdrop-blur-xl mt-4">
-          <div className="flex items-center justify-between border-b border-[var(--border)] pb-3">
-            <div>
-              <h2 className="text-sm font-black text-[var(--foreground)]">
-                {activeTab === "hematology"
-                  ? "Complete Blood Count (CBC) Panel Relative Distribution"
-                  : activeTab === "renal"
-                  ? "Renal Filtration & Serum Creatinine Trajectory"
-                  : activeTab === "vitals"
-                  ? "Blood Pressure & Hemodynamic Stability"
-                  : "Laboratory Biomarker Profiles & Grounded Values"}
-              </h2>
-              <span className="text-xs text-[var(--muted-foreground)]">
-                Verified against clinical laboratory intervals (Popular Diagnostic Centre Ltd)
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2">
-              <span className="flex items-center gap-1 text-[11px] font-bold text-emerald-700 dark:text-emerald-400 bg-emerald-500/10 px-2.5 py-1 rounded-full border border-emerald-500/20">
-                <CheckCircle2 className="h-3 w-3" />
-                <span>Verified Laboratory Data</span>
-              </span>
-            </div>
-          </div>
-
-          <div className="h-64 sm:h-72 w-full pt-2">
-            <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={hematologyChartData} margin={{ top: 10, right: 10, left: -20, bottom: 0 }}>
-                <defs>
-                  <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-                    <stop offset="5%" stopColor="#10b981" stopOpacity={0.3} />
-                    <stop offset="95%" stopColor="#10b981" stopOpacity={0.0} />
-                  </linearGradient>
-                </defs>
-                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" opacity={0.6} />
-                <XAxis dataKey="name" stroke="var(--muted-foreground)" fontSize={11} fontWeight={600} />
-                <YAxis stroke="var(--muted-foreground)" fontSize={11} domain={[0, 45]} />
-                <Tooltip
-                  contentStyle={{
-                    backgroundColor: "var(--card)",
-                    borderColor: "var(--border)",
-                    borderRadius: 16,
-                    fontSize: 12,
-                    color: "var(--foreground)",
-                    boxShadow: "0 10px 25px -5px rgba(0,0,0,0.2)",
-                  }}
-                />
-                <ReferenceLine y={15} stroke="#10b981" strokeDasharray="3 3" label={{ value: "Ref Min", fill: "#10b981", fontSize: 10 }} />
-                <Area
-                  type="monotone"
-                  dataKey="val"
-                  name="Measured Level"
-                  stroke="#10b981"
-                  strokeWidth={3}
-                  fillOpacity={1}
-                  fill="url(#areaGrad)"
-                />
-              </AreaChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        {/* Detailed Comprehensive Biomarker Directory */}
-        <div className="space-y-3 mt-6">
-          <div className="flex items-center justify-between px-1">
-            <span className="text-xs font-black uppercase tracking-wider text-[var(--muted-foreground)]">
-              Extracted Biomarker Roster ({filteredBiomarkers.length} indicators)
-            </span>
-            <span className="text-xs font-semibold text-[var(--muted-foreground)]">
-              Sorted by date extracted
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {filteredBiomarkers.map((bio) => (
-              <div
+      ) : (
+        <>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {latestByName.slice(0, 8).map((bio) => (
+              <button
                 key={bio.id}
-                className="soft-card p-4 rounded-2xl border border-slate-200/80 dark:border-white/10 bg-white/80 dark:bg-[#0c1527]/80 backdrop-blur-xl flex flex-col justify-between space-y-3 hover:border-emerald-500/40 transition-all"
+                type="button"
+                onClick={() => setSelectedSeriesName(bio.name)}
+                className={cn(
+                  "cursor-pointer rounded-2xl border p-4 text-left backdrop-blur-xl transition-all hover:-translate-y-0.5",
+                  selectedSeriesName === bio.name
+                    ? "border-emerald-400/70 bg-emerald-50/60 ring-2 ring-emerald-500/20 dark:border-emerald-500/50 dark:bg-emerald-950/30"
+                    : "border-slate-200/90 bg-white/85 dark:border-white/10 dark:bg-[#0b1715]/85"
+                )}
               >
-                <div className="flex items-start justify-between gap-2">
-                  <div>
-                    <h3 className="font-extrabold text-sm text-[var(--foreground)] leading-tight">
-                      {bio.name}
-                    </h3>
-                    <p className="text-[11px] text-[var(--muted-foreground)] mt-0.5">
-                      Ref: {bio.referenceRange}
-                    </p>
-                  </div>
-
+                <div className="flex items-center justify-between gap-2">
+                  <span className="truncate text-[11px] font-bold uppercase tracking-wider text-slate-500 dark:text-white/55">
+                    {bio.name}
+                  </span>
+                  {bio.status === "abnormal" ? (
+                    <AlertCircle className="h-3.5 w-3.5 shrink-0 text-rose-500" />
+                  ) : (
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-500" />
+                  )}
+                </div>
+                <div className="mt-2 text-xl font-black text-slate-900 dark:text-white">
+                  {bio.value}
+                  {bio.secondaryValue ? `/${bio.secondaryValue}` : ""}{" "}
+                  <span className="text-xs font-semibold text-slate-500 dark:text-white/50">
+                    {bio.unit}
+                  </span>
+                </div>
+                <div className="mt-1 flex items-center justify-between text-[10px]">
                   <span
-                    className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold border shrink-0 ${
+                    className={cn(
+                      "font-bold",
                       bio.status === "abnormal"
-                        ? "bg-rose-500/10 text-rose-700 dark:text-rose-400 border-rose-500/30"
+                        ? "text-rose-600 dark:text-rose-400"
                         : bio.status === "borderline"
-                        ? "bg-amber-500/10 text-amber-700 dark:text-amber-400 border-amber-500/30"
-                        : "bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/30"
-                    }`}
+                        ? "text-amber-600 dark:text-amber-400"
+                        : "text-emerald-600 dark:text-emerald-400"
+                    )}
                   >
                     {bio.statusText}
                   </span>
+                  <span className="text-slate-400">{formatDate(bio.recordedAt)}</span>
+                </div>
+              </button>
+            ))}
+          </div>
+
+          {/* Interactive Trend Chart for Any Selected Biomarker */}
+          <div className="rounded-3xl border border-slate-200/90 bg-white/85 p-5 shadow-lg shadow-slate-300/20 backdrop-blur-2xl dark:border-white/10 dark:bg-[#0b1715]/90 dark:shadow-black/40">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+              <div>
+                <h2 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  {selectedSeriesName || "Biomarker"} Trend
+                </h2>
+                {activeSeriesItem && (
+                  <p className="text-[11px] text-slate-500 dark:text-white/55">
+                    Ref: {activeSeriesItem.referenceRange} · {chartData.length} reading
+                    {chartData.length === 1 ? "" : "s"}
+                  </p>
+                )}
+              </div>
+
+              <select
+                value={selectedSeriesName}
+                onChange={(e) => setSelectedSeriesName(e.target.value)}
+                aria-label="Select biomarker chart"
+                className="h-9 rounded-xl border border-slate-200 bg-white px-3 text-xs font-bold text-slate-800 outline-none focus:border-emerald-500 dark:border-white/10 dark:bg-[#0b1715] dark:text-white"
+              >
+                {latestByName.map((b) => (
+                  <option key={b.name} value={b.name}>
+                    {b.name} ({b.unit || "value"})
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="mt-4 h-64 w-full">
+              <ResponsiveContainer width="100%" height="100%">
+                <AreaChart data={chartData} margin={{ top: 10, right: 16, left: -12, bottom: 0 }}>
+                  <defs>
+                    <linearGradient id="metricsAreaGrad" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.35} />
+                      <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
+                  <CartesianGrid strokeDasharray="3 3" stroke="rgba(148,163,184,0.2)" />
+                  <XAxis dataKey="date" tick={{ fontSize: 11 }} stroke="#94a3b8" />
+                  <YAxis tick={{ fontSize: 11 }} stroke="#94a3b8" />
+                  <Tooltip
+                    contentStyle={{
+                      borderRadius: "12px",
+                      border: "1px solid rgba(16,185,129,0.3)",
+                      backgroundColor: "rgba(11,23,21,0.95)",
+                      color: "#fff",
+                      fontSize: "12px",
+                    }}
+                  />
+                  {activeSeriesItem?.refHigh !== undefined && (
+                    <ReferenceLine
+                      y={activeSeriesItem.refHigh}
+                      stroke="#f59e0b"
+                      strokeDasharray="4 4"
+                      label={{ value: "Upper Ref", fill: "#f59e0b", fontSize: 10 }}
+                    />
+                  )}
+                  <Area
+                    type="monotone"
+                    dataKey="val"
+                    name={selectedSeriesName}
+                    stroke="#10b981"
+                    strokeWidth={2.5}
+                    fillOpacity={1}
+                    fill="url(#metricsAreaGrad)"
+                  />
+                </AreaChart>
+              </ResponsiveContainer>
+            </div>
+          </div>
+        </>
+      )}
+
+      {/* Filter Tabs + Search + Full Dynamic Directory */}
+      <Tabs
+        value={activeTab}
+        onValueChange={(v) => setActiveTab(v as "all" | BiomarkerCategory)}
+        className="space-y-4"
+      >
+        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+          <TabsList className="flex h-auto flex-wrap justify-start gap-1 rounded-2xl border border-slate-200/80 bg-white/80 p-1 backdrop-blur-xl dark:border-white/10 dark:bg-[#0b1715]/80">
+            {CATEGORY_TABS.filter((t) => t.id === "all" || (categoryCounts[t.id] || 0) > 0).map(
+              (tab) => (
+                <TabsTrigger
+                  key={tab.id}
+                  value={tab.id}
+                  className="cursor-pointer rounded-xl px-3 py-1.5 text-xs font-bold data-[state=active]:bg-emerald-600 data-[state=active]:text-white"
+                >
+                  {tab.label} ({categoryCounts[tab.id] || 0})
+                </TabsTrigger>
+              )
+            )}
+          </TabsList>
+
+          <div className="flex items-center gap-2">
+            <div className="relative">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+              <Input
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filter biomarkers…"
+                className="h-9 w-44 rounded-xl pl-8 text-xs sm:w-56"
+              />
+            </div>
+
+            <div className="flex rounded-xl border border-slate-200/80 bg-white/80 p-0.5 text-[11px] font-bold dark:border-white/10 dark:bg-[#0b1715]/80">
+              {(["all", "30d", "90d"] as const).map((tf) => (
+                <button
+                  key={tf}
+                  type="button"
+                  onClick={() => setTimeFilter(tf)}
+                  className={cn(
+                    "cursor-pointer rounded-lg px-2.5 py-1 transition-colors",
+                    timeFilter === tf
+                      ? "bg-emerald-600 text-white"
+                      : "text-slate-500 dark:text-white/60"
+                  )}
+                >
+                  {tf === "all" ? "All" : tf.toUpperCase()}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-3 md:grid-cols-2">
+          {filteredBiomarkers.map((bio) => (
+            <div
+              key={bio.id}
+              className="flex flex-col justify-between space-y-2.5 rounded-2xl border border-slate-200/90 bg-white/85 p-4 backdrop-blur-xl transition-all hover:border-emerald-500/40 dark:border-white/10 dark:bg-[#0b1715]/85"
+            >
+              <div className="flex items-start justify-between gap-2">
+                <div className="min-w-0">
+                  <h3 className="truncate text-sm font-extrabold text-slate-900 dark:text-white">
+                    {bio.name}
+                  </h3>
+                  <p className="mt-0.5 text-[11px] text-slate-500 dark:text-white/55">
+                    Ref: {bio.referenceRange}
+                  </p>
                 </div>
 
-                <div className="flex items-baseline justify-between pt-2 border-t border-[var(--border)]">
-                  <div>
-                    <span className="text-lg font-black text-slate-900 dark:text-white">
-                      {bio.value}
-                      {bio.secondaryValue ? `/${bio.secondaryValue}` : ""}{" "}
-                      <span className="text-xs font-semibold text-[var(--muted-foreground)]">
-                        {bio.unit}
-                      </span>
-                    </span>
-                  </div>
-
-                  <div className="text-right">
-                    <span className="text-[10px] font-semibold text-[var(--muted-foreground)] block">
-                      {formatDate(bio.recordedAt)}
-                    </span>
-                    {bio.documentTitle && (
-                      <span className="text-[10px] font-bold text-emerald-700 dark:text-emerald-400 truncate max-w-[150px] inline-block">
-                        {bio.documentTitle}
-                      </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <span
+                    className={cn(
+                      "rounded-full border px-2 py-0.5 text-[10px] font-extrabold",
+                      bio.status === "abnormal"
+                        ? "border-rose-500/30 bg-rose-500/10 text-rose-700 dark:text-rose-400"
+                        : bio.status === "borderline"
+                        ? "border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-400"
+                        : "border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-400"
                     )}
-                  </div>
+                  >
+                    {bio.statusText}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => handleDeleteMetric(bio.id)}
+                    title="Delete reading"
+                    className="cursor-pointer rounded-lg p-1 text-slate-400 hover:bg-rose-50 hover:text-rose-600 dark:hover:bg-rose-950/40"
+                  >
+                    <Trash2 className="h-3.5 w-3.5" />
+                  </button>
                 </div>
+              </div>
 
-                {/* Visual Reference Range Indicator Bar */}
-                <div className="pt-2 border-t border-[var(--border)]/60">
-                  <div className="flex items-center justify-between text-[9px] font-semibold text-slate-400 mb-1">
-                    <span>Below</span>
-                    <span className="text-emerald-600 dark:text-emerald-400 font-bold">Standard Target</span>
-                    <span>Elevated</span>
+              <div className="flex items-baseline justify-between border-t border-slate-200/70 pt-2 dark:border-white/10">
+                <span className="text-lg font-black text-slate-900 dark:text-white">
+                  {bio.value}
+                  {bio.secondaryValue ? `/${bio.secondaryValue}` : ""}{" "}
+                  <span className="text-xs font-semibold text-slate-500 dark:text-white/50">
+                    {bio.unit}
+                  </span>
+                </span>
+                <div className="text-right">
+                  <span className="block text-[10px] font-semibold text-slate-400">
+                    {formatDate(bio.recordedAt)}
+                  </span>
+                  {bio.documentTitle && (
+                    <span className="inline-block max-w-[160px] truncate text-[10px] font-bold text-emerald-600 dark:text-emerald-400">
+                      {bio.documentTitle}
+                    </span>
+                  )}
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+      </Tabs>
+
+      {/* Dynamic Log / Add Custom Biomarker Modal */}
+      {showLogModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-3xl border border-slate-200 bg-white p-5 shadow-2xl dark:border-white/10 dark:bg-[#0b1715]">
+            <div className="flex items-center justify-between border-b border-slate-200/70 pb-3 dark:border-white/10">
+              <div className="flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-emerald-500" />
+                <h3 className="text-sm font-extrabold text-slate-900 dark:text-white">
+                  Log Vital or Add Custom Biomarker
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowLogModal(false)}
+                className="cursor-pointer rounded-lg p-1 text-slate-400 hover:text-slate-700 dark:hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleLogSubmit} className="mt-4 space-y-3 text-xs">
+              <div>
+                <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                  Biomarker / Vital Field
+                </label>
+                <select
+                  value={selectedPresetKey}
+                  onChange={(e) => setSelectedPresetKey(e.target.value)}
+                  className="h-10 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-900 outline-none focus:border-emerald-500 dark:border-white/10 dark:bg-[#0b1715] dark:text-white"
+                >
+                  {BIOMARKER_PRESETS.map((p) => (
+                    <option key={p.key} value={p.key}>
+                      {p.label} ({p.defaultUnit})
+                    </option>
+                  ))}
+                  <option value="custom">+ Add New Custom Biomarker…</option>
+                </select>
+              </div>
+
+              {isCustomMode && (
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                      Test / Field Name *
+                    </label>
+                    <Input
+                      required
+                      value={customName}
+                      onChange={(e) => setCustomName(e.target.value)}
+                      placeholder="e.g. Vitamin D, CRP"
+                      className="h-9 rounded-xl text-xs"
+                    />
                   </div>
-                  <div className="relative h-1.5 w-full rounded-full bg-slate-100 dark:bg-slate-800 overflow-hidden flex">
-                    <div className="h-full w-1/4 bg-amber-400/50" />
-                    <div className="h-full w-2/4 bg-emerald-500/80" />
-                    <div className="h-full w-1/4 bg-rose-400/50" />
-                  </div>
-                  <div className="relative w-full h-1 mt-0.5">
-                    <div
-                      className={`absolute -top-2.5 h-3 w-1.5 rounded-full shadow-sm ring-1 ring-white dark:ring-slate-900 ${
-                        bio.status === "abnormal"
-                          ? "bg-rose-500 shadow-rose-500/50"
-                          : bio.status === "borderline"
-                          ? "bg-amber-500 shadow-amber-500/50"
-                          : "bg-emerald-500 shadow-emerald-500/50"
-                      }`}
-                      style={{
-                        left:
-                          bio.status === "abnormal"
-                            ? "88%"
-                            : bio.status === "borderline"
-                            ? "32%"
-                            : "52%",
-                        transform: "translateX(-50%)",
-                      }}
+                  <div>
+                    <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                      Unit *
+                    </label>
+                    <Input
+                      required
+                      value={customUnit}
+                      onChange={(e) => setCustomUnit(e.target.value)}
+                      placeholder="e.g. ng/mL, mg/L"
+                      className="h-9 rounded-xl text-xs"
                     />
                   </div>
                 </div>
+              )}
+
+              <div className={cn("grid gap-2.5", selectedPreset?.isDualValue ? "grid-cols-2" : "grid-cols-1")}>
+                <div>
+                  <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                    {selectedPreset?.isDualValue
+                      ? "Systolic (mmHg) *"
+                      : `Value (${isCustomMode ? customUnit || "unit" : selectedPreset?.defaultUnit || ""}) *`}
+                  </label>
+                  <Input
+                    type="number"
+                    step="any"
+                    required
+                    value={val1}
+                    onChange={(e) => setVal1(e.target.value)}
+                    placeholder="Enter value"
+                    className="h-9 rounded-xl text-xs"
+                  />
+                </div>
+                {selectedPreset?.isDualValue && (
+                  <div>
+                    <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                      Diastolic (mmHg) *
+                    </label>
+                    <Input
+                      type="number"
+                      step="any"
+                      required
+                      value={val2}
+                      onChange={(e) => setVal2(e.target.value)}
+                      placeholder="e.g. 80"
+                      className="h-9 rounded-xl text-xs"
+                    />
+                  </div>
+                )}
               </div>
-            ))}
+
+              {isCustomMode && (
+                <div className="grid grid-cols-2 gap-2.5">
+                  <div>
+                    <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                      Ref Min (Optional)
+                    </label>
+                    <Input
+                      type="number"
+                      step="any"
+                      value={customRefLow}
+                      onChange={(e) => setCustomRefLow(e.target.value)}
+                      placeholder="e.g. 30"
+                      className="h-9 rounded-xl text-xs"
+                    />
+                  </div>
+                  <div>
+                    <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                      Ref Max (Optional)
+                    </label>
+                    <Input
+                      type="number"
+                      step="any"
+                      value={customRefHigh}
+                      onChange={(e) => setCustomRefHigh(e.target.value)}
+                      placeholder="e.g. 100"
+                      className="h-9 rounded-xl text-xs"
+                    />
+                  </div>
+                </div>
+              )}
+
+              <div>
+                <label className="mb-1 block font-bold text-slate-700 dark:text-slate-200">
+                  Measurement Context
+                </label>
+                <select
+                  value={context}
+                  onChange={(e) => setContext(e.target.value as any)}
+                  className="h-9 w-full rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-900 outline-none focus:border-emerald-500 dark:border-white/10 dark:bg-[#0b1715] dark:text-white"
+                >
+                  <option value="resting">Resting / Standard</option>
+                  <option value="fasting">Fasting</option>
+                  <option value="postprandial">Post-meal (2h)</option>
+                  <option value="bedtime">Bedtime</option>
+                  <option value="random">Random</option>
+                </select>
+              </div>
+
+              <div className="flex justify-end gap-2 pt-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setShowLogModal(false)}
+                  className="cursor-pointer rounded-xl"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="submit"
+                  size="sm"
+                  disabled={isSubmitting}
+                  className="cursor-pointer rounded-xl bg-emerald-600 text-white hover:bg-emerald-700"
+                >
+                  {isSubmitting ? <Loader2 className="mr-1 h-3.5 w-3.5 animate-spin" /> : null}
+                  Save Biomarker
+                </Button>
+              </div>
+            </form>
           </div>
         </div>
-      </Tabs>
+      )}
     </div>
   );
 }

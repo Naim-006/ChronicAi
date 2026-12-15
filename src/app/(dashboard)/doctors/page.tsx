@@ -96,10 +96,10 @@ export default function DoctorsPage() {
       <div className="flex items-center justify-between">
         <div>
           <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--foreground)]">
-            Healthcare Providers
+            My Doctors
           </h1>
           <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
-            Your personal directory of {doctors.length} consulting doctors.
+            {doctors.length} saved consulting doctor{doctors.length === 1 ? "" : "s"}.
           </p>
         </div>
 

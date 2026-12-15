@@ -27,10 +27,14 @@ import {
   Stethoscope,
   UserRound,
   LogOut,
+  Moon,
+  Sun,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useLanguage } from "@/context/LanguageContext";
 import { useAuth } from "@/context/AuthContext";
+import { useTheme } from "@/context/ThemeContext";
+import { PortalNotificationBell } from "@/components/shared/PortalNotificationBell";
 
 interface DoctorNavItem {
   name: string;
@@ -91,6 +95,7 @@ export function DoctorNavRail() {
   const profilePopoverRef = useRef<HTMLDivElement>(null);
   const { t } = useLanguage();
   const { user, profile, doctorProfile, isDoctor, signOut } = useAuth();
+  const { resolvedTheme, toggleTheme } = useTheme();
 
   const doctorName =
     doctorProfile?.full_name ||
@@ -175,7 +180,7 @@ export function DoctorNavRail() {
           className={cn(
             "flex h-full flex-col overflow-visible rounded-[20px] select-none",
             "border border-slate-200/80 dark:border-white/[0.08]",
-            "bg-white/95 supports-[backdrop-filter]:bg-white/80 dark:bg-[#09121e] dark:supports-[backdrop-filter]:bg-[#09121e]/72",
+            "bg-white/90 supports-[backdrop-filter]:bg-white/80 dark:bg-[#0b1715]/90 dark:supports-[backdrop-filter]:bg-[#0b1715]/80",
             "[backdrop-filter:blur(20px)_saturate(140%)]",
             "shadow-[0_14px_40px_-12px_rgba(15,23,42,0.18)] dark:shadow-[0_18px_48px_-12px_rgba(0,0,0,0.65)]"
           )}
@@ -187,16 +192,14 @@ export function DoctorNavRail() {
               className="flex items-center gap-2.5 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
               title="ChronicAI Doctor Dashboard"
             >
-              <div className="relative flex h-9 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white p-0.5 shadow-xs">
-                <Image
-                  src="/brand-logo.png"
-                  alt="ChronicAI Logo"
-                  width={42}
-                  height={28}
-                  className="h-full w-full scale-110 object-contain"
-                  priority
-                />
-              </div>
+              <Image
+                src="/brand-logo.png"
+                alt="ChronicAI Logo"
+                width={38}
+                height={38}
+                className="h-9 w-9 shrink-0 object-contain mix-blend-multiply dark:mix-blend-normal"
+                priority
+              />
               {!isCollapsed && (
                 <motion.div
                   initial={reducedMotion ? false : { opacity: 0 }}
@@ -377,8 +380,36 @@ export function DoctorNavRail() {
             ))}
           </div>
 
-          {/* Pinned Footer Block: Doctor Profile Card */}
+          {/* Pinned Footer Block: Notifications + Theme Toggle + Doctor Profile Card */}
           <div className="mt-auto shrink-0 border-t border-slate-200/60 dark:border-white/[0.06] p-3 space-y-2">
+            <PortalNotificationBell
+              userId={user?.id}
+              popoverAlign="left"
+              popoverPosition="top"
+              label={isCollapsed ? undefined : "Notifications"}
+              buttonClassName={cn(
+                "w-full h-9 rounded-xl border border-slate-200/70 bg-slate-50/70 px-2.5 text-slate-700 hover:bg-slate-100 dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-slate-200 dark:hover:bg-white/[0.06]",
+                isCollapsed ? "justify-center px-1.5" : "justify-start"
+              )}
+            />
+            <button
+              type="button"
+              onClick={toggleTheme}
+              aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              className={cn(
+                "flex w-full cursor-pointer items-center gap-2.5 rounded-xl border border-slate-200/70 bg-slate-50/70 px-2.5 py-2 text-xs font-semibold text-slate-700 transition-colors hover:bg-slate-100 dark:border-white/[0.06] dark:bg-white/[0.03] dark:text-slate-200 dark:hover:bg-white/[0.06]",
+                isCollapsed && "justify-center px-1.5"
+              )}
+            >
+              {resolvedTheme === "dark" ? (
+                <Sun className="h-4 w-4 shrink-0 text-amber-400" />
+              ) : (
+                <Moon className="h-4 w-4 shrink-0 text-slate-600" />
+              )}
+              {!isCollapsed && (
+                <span>{resolvedTheme === "dark" ? "Light mode" : "Dark mode"}</span>
+              )}
+            </button>
             {/* Doctor Card + Popover */}
             <div ref={profilePopoverRef} className="relative">
               <AnimatePresence>
@@ -391,7 +422,7 @@ export function DoctorNavRail() {
                     exit={reducedMotion ? undefined : { opacity: 0, scale: 0.96, y: 4 }}
                     transition={{ duration: 0.16, ease: "easeOut" }}
                     className={cn(
-                      "absolute bottom-full z-50 mb-2 w-56 origin-bottom rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-xl [backdrop-filter:blur(16px)] dark:border-white/10 dark:bg-[#0c1626]/95 dark:shadow-black/50",
+                      "absolute bottom-full z-50 mb-2 w-56 origin-bottom rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-xl [backdrop-filter:blur(16px)] dark:border-white/10 dark:bg-[#0b1715]/95 dark:shadow-black/50",
                       isCollapsed ? "left-0" : "left-0 right-0 w-auto"
                     )}
                   >
@@ -443,7 +474,7 @@ export function DoctorNavRail() {
                     initials || "DR"
                   )}
                   {isDoctor && (
-                    <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full bg-emerald-400 ring-1 ring-[#09121e]" />
+                    <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full bg-emerald-400 ring-1 ring-[#0b1715]" />
                   )}
                 </div>
 

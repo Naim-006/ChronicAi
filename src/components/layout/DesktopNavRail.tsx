@@ -50,7 +50,7 @@ const navSections: { title: string; items: NavItem[] }[] = [
         name: "Clinical Copilot",
         href: "/assistant",
         icon: Stethoscope,
-        badge: "+ New",
+        badge: "",
         badgeColor: "purple",
       },
       { name: "Medical Records", href: "/vault", icon: FileText },
@@ -102,7 +102,6 @@ export function DesktopNavRail() {
       case "/vault": return t("nav.records", "Medical Records");
       case "/timeline": return t("nav.timeline", "Medical Timeline");
       case "/chronic-care": return t("nav.chronic_care", "Chronic Care");
-      case "/screenings": return t("nav.screenings", "Screenings");
       case "/metrics": return t("nav.analytics", "Health Analytics");
       case "/medications": return t("nav.meds", "Medications");
       case "/appointments": return t("nav.appointments", "Appointments");
@@ -115,22 +114,20 @@ export function DesktopNavRail() {
 
   return (
     <aside className={cn(
-      "hidden lg:flex shrink-0 flex-col border-r border-slate-200/80 dark:border-white/[0.08] bg-white/80 dark:bg-[#070d18]/90 backdrop-blur-2xl select-none transition-all duration-300 z-20",
+      "hidden lg:flex shrink-0 flex-col border-r border-slate-200/80 dark:border-white/[0.08] bg-white/80 dark:bg-[#0b1715]/85 backdrop-blur-2xl select-none transition-all duration-300 z-20",
       isCollapsed ? "w-[72px]" : "w-[270px]"
     )}>
       {/* Brand Header */}
       <div className="flex h-[72px] items-center px-5 border-b border-slate-200/60 dark:border-white/[0.06]">
         <Link href="/dashboard" className="flex items-center gap-3 group">
-          <div className="relative flex h-10 w-12 shrink-0 items-center justify-center rounded-xl overflow-hidden shadow-xs bg-white border border-slate-200/80 p-0.5 transition-transform group-hover:scale-105">
-            <Image
-              src="/brand-logo.png"
-              alt="ChronicAI Logo"
-              width={46}
-              height={30}
-              className="object-contain w-full h-full scale-110"
-              priority
-            />
-          </div>
+          <Image
+            src="/brand-logo.png"
+            alt="ChronicAI Logo"
+            width={40}
+            height={40}
+            className="h-9 w-9 shrink-0 object-contain transition-transform group-hover:scale-105"
+            priority
+          />
           {!isCollapsed && (
             <div>
               <span className="block text-[15px] font-extrabold tracking-tight text-slate-900 dark:text-white leading-none">
@@ -154,7 +151,7 @@ export function DesktopNavRail() {
                   {section.title}
                 </span>
               )}
-              {section.title === "Main" && (
+              {section.title === "Daily Care" && (
                 <button
                   type="button"
                   onClick={() => setIsCollapsed(!isCollapsed)}
@@ -214,7 +211,7 @@ export function DesktopNavRail() {
         ))}
       </div>
 
-      {/* Footer Profile & Version */}
+      {/* Footer Profile */}
       <div className="border-t border-slate-200/60 dark:border-white/[0.06] p-3">
         <Link
           href="/profile"

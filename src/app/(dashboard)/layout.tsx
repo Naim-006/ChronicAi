@@ -31,8 +31,8 @@ export default function DashboardLayout({
 
   if (!isLoading && (accountType === "doctor" || accountType === "admin")) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-[var(--background)]">
-        <p className="text-sm font-medium text-[var(--muted-foreground)]">
+      <div className="flex min-h-screen items-center justify-center bg-gradient-to-br from-slate-100 via-sky-50/70 to-emerald-50/60 dark:from-[#030b09] dark:via-[#061613] dark:to-[#04100d]">
+        <p className="text-sm font-medium text-slate-500 dark:text-white/60">
           Redirecting…
         </p>
       </div>
@@ -42,12 +42,12 @@ export default function DashboardLayout({
   return (
     <ToastProvider>
       <MobileNavProvider>
-        <div className="mint-wash relative flex min-h-screen w-full max-w-full overflow-x-hidden text-[var(--foreground)] antialiased">
-          {/* Ambient aurora glowing meshes */}
+        <div className="relative flex min-h-screen w-full max-w-full overflow-x-hidden bg-gradient-to-br from-slate-100 via-sky-50/70 to-emerald-50/60 text-slate-900 transition-colors duration-300 antialiased dark:from-[#030b09] dark:via-[#061613] dark:to-[#04100d] dark:text-white">
+          {/* Ambient aurora glowing meshes matching landing/auth/doctor/admin */}
           <div className="pointer-events-none fixed inset-0 overflow-hidden z-0 print:hidden">
-            <div className="absolute -left-32 top-0 h-[28rem] w-[28rem] rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 blur-[120px]" />
-            <div className="absolute -right-24 top-20 h-[30rem] w-[30rem] rounded-full bg-purple-500/10 dark:bg-purple-600/12 blur-[140px]" />
-            <div className="absolute left-1/3 bottom-0 h-96 w-96 rounded-full bg-cyan-500/10 dark:bg-cyan-500/12 blur-[120px]" />
+            <div className="absolute -left-32 top-0 h-[28rem] w-[28rem] rounded-full bg-emerald-500/12 dark:bg-emerald-500/16 blur-[120px]" />
+            <div className="absolute -right-24 top-20 h-[30rem] w-[30rem] rounded-full bg-teal-500/10 dark:bg-teal-500/12 blur-[140px]" />
+            <div className="absolute left-1/3 bottom-0 h-96 w-96 rounded-full bg-cyan-500/10 dark:bg-cyan-500/10 blur-[120px]" />
           </div>
 
           <div className="relative z-10 flex w-full">

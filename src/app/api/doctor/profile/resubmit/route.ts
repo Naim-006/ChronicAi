@@ -77,6 +77,31 @@ export async function POST() {
       );
     }
 
+    try {
+      const { data: admins } = await admin
+        .from("accounts")
+        .select("user_id")
+        .eq("account_type", "admin");
+      if (admins && admins.length > 0) {
+        await admin.from("clinical_notifications").insert(
+          admins.map((a: { user_id: string }) => ({
+            user_id: a.user_id,
+            type: "verification_required",
+            title: "Doctor Application Resubmitted",
+            message: `${profile.full_name || "A doctor"} resubmitted BMDC credentials for verification.`,
+            severity: "warning",
+            source_trigger: "doctor_resubmit",
+            link_href: "/admin",
+            link_label: "Review Application",
+            is_read: false,
+            is_dismissed: false,
+          }))
+        );
+      }
+    } catch {
+      // Do not fail resubmission if admin notification insert fails
+    }
+
     return NextResponse.json({ success: true, status: "pending" });
   } catch (err: any) {
     return NextResponse.json(

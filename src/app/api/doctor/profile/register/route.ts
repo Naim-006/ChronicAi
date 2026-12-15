@@ -126,6 +126,31 @@ export async function POST(req: NextRequest) {
       );
     }
 
+    try {
+      const { data: admins } = await supabase
+        .from("accounts")
+        .select("user_id")
+        .eq("account_type", "admin");
+      if (admins && admins.length > 0) {
+        await supabase.from("clinical_notifications").insert(
+          admins.map((a: { user_id: string }) => ({
+            user_id: a.user_id,
+            type: "verification_required",
+            title: "New Doctor BMDC Application",
+            message: `${fullName} (${specialty}, BMDC: ${bmdcNumber.toUpperCase().trim()}) submitted credentials for review.`,
+            severity: "warning",
+            source_trigger: "doctor_register",
+            link_href: "/admin",
+            link_label: "Review Application",
+            is_read: false,
+            is_dismissed: false,
+          }))
+        );
+      }
+    } catch {
+      // Do not fail registration if admin notification insert fails
+    }
+
     return NextResponse.json({
       success: true,
       profile: newProfile,

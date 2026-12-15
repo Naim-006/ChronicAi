@@ -24,8 +24,10 @@ import { ClinicalNotification } from "@/types/medical";
 import { useAuth } from "@/context/AuthContext";
 import {
   getClinicalNotifications,
-  markNotificationRead,
+  setNotificationRead,
+  markAllNotificationsRead,
   dismissNotification as dismissNotifService,
+  dismissAllNotifications,
 } from "@/lib/supabase/services/notifications";
 import { useRealtimeTable } from "@/hooks/useRealtime";
 
@@ -77,23 +79,31 @@ export default function NotificationsPage() {
 
   const markAllAsRead = async () => {
     setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
-    for (const notif of notifications) {
-      if (!notif.is_read) {
-        await markNotificationRead(notif.id);
-      }
+    if (effectiveUserId) {
+      await markAllNotificationsRead(effectiveUserId);
     }
   };
 
   const toggleRead = async (id: string) => {
+    const target = notifications.find((n) => n.id === id);
+    if (!target) return;
+    const nextRead = !target.is_read;
     setNotifications((prev) =>
-      prev.map((n) => (n.id === id ? { ...n, is_read: !n.is_read } : n))
+      prev.map((n) => (n.id === id ? { ...n, is_read: nextRead } : n))
     );
-    await markNotificationRead(id);
+    await setNotificationRead(id, nextRead);
   };
 
   const dismissNotification = async (id: string) => {
     setNotifications((prev) => prev.filter((n) => n.id !== id));
     await dismissNotifService(id);
+  };
+
+  const clearAllNotifications = async () => {
+    setNotifications([]);
+    if (effectiveUserId) {
+      await dismissAllNotifications(effectiveUserId);
+    }
   };
 
   const getSeverityBadge = (severity: ClinicalNotification["severity"]) => {
@@ -153,7 +163,7 @@ export default function NotificationsPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-extrabold tracking-tight text-[var(--foreground)]">
-              Clinical Alerts & Notifications
+              Notifications
             </h1>
             {unreadCount > 0 && (
               <span className="flex h-5 items-center justify-center rounded-full bg-emerald-600 px-2 text-[10px] font-bold text-white">
@@ -161,21 +171,31 @@ export default function NotificationsPage() {
               </span>
             )}
           </div>
-          <p className="text-xs text-[var(--muted-foreground)] mt-0.5">
-            Automated alerts, medication schedules, and clinical review tasks.
-          </p>
+        
         </div>
 
-        {unreadCount > 0 && (
-          <button
-            type="button"
-            onClick={markAllAsRead}
-            className="self-start sm:self-auto flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white dark:bg-[var(--card)] px-3.5 py-1.5 text-xs font-semibold text-[var(--foreground)] shadow-xs hover:bg-[var(--muted)] cursor-pointer"
-          >
-            <Check className="h-3.5 w-3.5 text-emerald-600" />
-            <span>Mark all read</span>
-          </button>
-        )}
+        <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              onClick={markAllAsRead}
+              className="flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white dark:bg-[var(--card)] px-3.5 py-1.5 text-xs font-semibold text-[var(--foreground)] shadow-xs hover:bg-[var(--muted)] cursor-pointer"
+            >
+              <Check className="h-3.5 w-3.5 text-emerald-600" />
+              <span>Mark all read</span>
+            </button>
+          )}
+          {notifications.length > 0 && (
+            <button
+              type="button"
+              onClick={clearAllNotifications}
+              className="flex items-center gap-1.5 rounded-full border border-[var(--border)] bg-white dark:bg-[var(--card)] px-3.5 py-1.5 text-xs font-semibold text-rose-600 dark:text-rose-400 shadow-xs hover:bg-rose-50 dark:hover:bg-rose-950/30 cursor-pointer"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Clear all</span>
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Filter Tabs */}

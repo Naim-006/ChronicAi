@@ -1,5 +1,6 @@
 import { createClient, isSupabaseConfigured } from "../client";
 import { Appointment, Doctor } from "@/types/medical";
+import { createClinicalNotification } from "./notifications";
 
 export async function getAppointments(userId: string): Promise<Appointment[]> {
   if (!userId || !isSupabaseConfigured()) {
@@ -141,6 +142,21 @@ export async function createAppointment(
 
   if (error || !data) {
     return { ...apt, id: newId, created_at: now };
+  }
+
+  try {
+    await createClinicalNotification({
+      user_id: apt.user_id,
+      type: "appointment_reminder",
+      title: `Appointment Scheduled: ${apt.doctor_name}`,
+      message: `${apt.appointment_date} at ${apt.appointment_time}${apt.clinic_or_hospital ? ` · ${apt.clinic_or_hospital}` : ""}`,
+      severity: "info",
+      source_trigger: "appointment_created",
+      link_href: "/appointments",
+      link_label: "View Visit",
+    });
+  } catch {
+    // Do not fail appointment creation if notification insert fails
   }
 
   return {

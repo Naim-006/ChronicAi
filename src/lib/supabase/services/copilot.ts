@@ -131,6 +131,12 @@ export async function saveMessage(
     };
   }
 
+  await supabase
+    .from("ai_conversations")
+    .update({ updated_at: new Date().toISOString() })
+    .eq("id", msg.conversation_id)
+    .eq("user_id", msg.userId);
+
   return {
     id: data.id,
     conversation_id: data.conversation_id,
@@ -140,4 +146,38 @@ export async function saveMessage(
     is_emergency_flag: data.is_emergency_flag,
     created_at: data.created_at,
   };
+}
+
+export async function renameConversation(
+  conversationId: string,
+  userId: string,
+  title: string
+): Promise<boolean> {
+  if (!conversationId || !userId || !title.trim() || !isSupabaseConfigured()) return false;
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("ai_conversations")
+    .update({ title: title.trim(), updated_at: new Date().toISOString() })
+    .eq("id", conversationId)
+    .eq("user_id", userId);
+  return !error;
+}
+
+export async function deleteConversation(
+  conversationId: string,
+  userId: string
+): Promise<boolean> {
+  if (!conversationId || !userId || !isSupabaseConfigured()) return false;
+  const supabase = createClient();
+  await supabase
+    .from("ai_messages")
+    .delete()
+    .eq("conversation_id", conversationId)
+    .eq("user_id", userId);
+  const { error } = await supabase
+    .from("ai_conversations")
+    .delete()
+    .eq("id", conversationId)
+    .eq("user_id", userId);
+  return !error;
 }

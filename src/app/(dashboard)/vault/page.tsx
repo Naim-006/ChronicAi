@@ -47,6 +47,7 @@ import {
   deleteDocumentRecord,
 } from "@/lib/supabase/services/documents";
 import { logHealthMetric } from "@/lib/supabase/services/metrics";
+import { inferMetricFromTestName } from "@/lib/biomarkers/catalog";
 import { createMedication } from "@/lib/supabase/services/medications";
 import { updateHealthProfile } from "@/lib/supabase/services/profile";
 import { createTimelineEvent } from "@/lib/supabase/services/timeline";
@@ -790,28 +791,22 @@ export default function VaultPage() {
         },
       });
 
-      // 4. CENTRAL HUB: Ingest each extracted biomarker into health_metrics
+      // 4. CENTRAL HUB: Ingest each extracted biomarker into health_metrics with normalized labeling
       let ingestedMetricsCount = 0;
       for (const lab of editLabs) {
         const numVal = parseFloat(String(lab.value));
         if (!isNaN(numVal)) {
-          const lower = lab.test_name.toLowerCase();
-          let metricType: MetricType = "other";
-          if (lower.includes("glucose") || lower.includes("sugar")) metricType = "glucose";
-          else if (lower.includes("a1c") || lower.includes("hba1c")) metricType = "hba1c";
-          else if (lower.includes("pressure") || lower.includes("bp") || lower.includes("systolic")) metricType = "blood_pressure";
-          else if (lower.includes("heart rate") || lower.includes("pulse")) metricType = "heart_rate";
-          else if (lower.includes("weight")) metricType = "weight";
-          else if (lower.includes("spo2") || lower.includes("oxygen")) metricType = "spo2";
-
+          const inferred = inferMetricFromTestName(lab.test_name, lab.reference_range);
           await logHealthMetric({
             user_id: effectiveUserId,
             document_id: savedDoc.id,
-            metric_type: metricType,
+            metric_type: inferred.metricType,
             value_primary: numVal,
-            unit: lab.unit || "",
+            unit: lab.unit || inferred.preset?.defaultUnit || "",
+            reference_low: inferred.refLow,
+            reference_high: inferred.refHigh,
             is_abnormal: lab.is_abnormal,
-            notes: `${lab.test_name} (Ref: ${lab.reference_range || "normal"})`,
+            notes: `${inferred.label} (Ref: ${lab.reference_range || inferred.preset?.refText || "Standard"})`,
             recorded_at: editDate || new Date().toISOString(),
           });
           ingestedMetricsCount++;
@@ -1054,15 +1049,15 @@ export default function VaultPage() {
         <div>
           <div className="flex items-center gap-2">
             <h1 className="text-xl sm:text-2xl font-extrabold text-[var(--foreground)] tracking-tight">
-              Medical Records Vault
+              Medical Records
             </h1>
-            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200">
+            <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-500/25 dark:bg-emerald-500/15 dark:text-emerald-300 dark:border-emerald-500/30">
               <Shield className="h-3 w-3" />
               Private &amp; Secure
             </span>
           </div>
           <p className="text-xs sm:text-sm text-[var(--muted-foreground)] mt-1">
-            Store and organize your prescriptions, lab results, and medical reports in one place.
+            All your prescriptions, lab reports, and scans in one organized place.
           </p>
         </div>
 

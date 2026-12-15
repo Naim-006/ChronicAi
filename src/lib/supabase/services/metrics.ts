@@ -95,3 +95,14 @@ export async function logHealthMetric(
     created_at: data.created_at,
   };
 }
+
+export async function deleteHealthMetric(id: string, userId: string): Promise<boolean> {
+  if (!id || !userId || !isSupabaseConfigured()) return false;
+  const supabase = createClient();
+  const { error } = await supabase
+    .from("health_metrics")
+    .delete()
+    .eq("id", id)
+    .eq("user_id", userId);
+  return !error;
+}

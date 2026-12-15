@@ -25,6 +25,7 @@ import {
   Sun,
   ShieldCheck,
   HelpCircle,
+  QrCode,
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
@@ -38,6 +39,7 @@ import {
 import { getAppointments } from "@/lib/supabase/services/appointments";
 import { getDocuments } from "@/lib/supabase/services/documents";
 import { getHealthMetrics, logHealthMetric } from "@/lib/supabase/services/metrics";
+import { createClinicalNotification } from "@/lib/supabase/services/notifications";
 import { formatDate, formatTime, cn } from "@/lib/utils";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useRealtimeTables } from "@/hooks/useRealtime";
@@ -195,6 +197,27 @@ export default function DashboardPage() {
 
       setLoggedMeds(initialMap);
 
+      // Deduplicated daily medication reminder if active medications are still pending today
+      const pendingMeds = (meds || []).filter((m) => !initialMap[m.id]);
+      if (pendingMeds.length > 0 && typeof window !== "undefined") {
+        const remKey = `chronicai_med_rem_${effectiveUserId}_${todayLocal}`;
+        try {
+          if (!localStorage.getItem(remKey)) {
+            localStorage.setItem(remKey, "1");
+            createClinicalNotification({
+              user_id: effectiveUserId,
+              type: "medication_reminder",
+              title: `${pendingMeds.length} Medication${pendingMeds.length === 1 ? "" : "s"} Due Today`,
+              message: `Pending: ${pendingMeds.slice(0, 3).map((m) => m.name).join(", ")}${pendingMeds.length > 3 ? "…" : ""}`,
+              severity: "info",
+              source_trigger: `med_reminder_${todayLocal}`,
+              link_href: "/medications",
+              link_label: "Log Dose",
+            }).catch(() => {});
+          }
+        } catch {}
+      }
+
       const latestGlucose = (mets || []).find((m) => m.metric_type === "glucose");
       const latestBP = (mets || []).find((m) => m.metric_type === "blood_pressure");
       const latestHR = (mets || []).find((m) => m.metric_type === "heart_rate");
@@ -239,132 +262,64 @@ export default function DashboardPage() {
   const takenCount = Object.values(loggedMeds).filter(Boolean).length;
   const latestHbA1c = metrics.find((m) => m.metric_type === "hba1c");
 
+  const rangeDays: Record<TimeRange, number> = { "7D": 7, "30D": 30, "3M": 90, "1Y": 365 };
+  const cutoffMs = Date.now() - rangeDays[timeRange] * 24 * 60 * 60 * 1000;
+  const rangeMetrics = metrics.filter((m) => {
+    const t = new Date(m.recorded_at || m.created_at || "").getTime();
+    return !isNaN(t) && t >= cutoffMs;
+  });
+
+  const avgGlucose = (() => {
+    const gList = rangeMetrics.filter((m) => m.metric_type === "glucose");
+    if (gList.length === 0) return vitals.glucose;
+    return Math.round(gList.reduce((sum, m) => sum + Number(m.value_primary || 0), 0) / gList.length);
+  })();
+
+  const avgBP = (() => {
+    const bpList = rangeMetrics.filter((m) => m.metric_type === "blood_pressure");
+    if (bpList.length === 0) {
+      return vitals.systolic ? `${vitals.systolic}/${vitals.diastolic || "--"}` : "--/--";
+    }
+    const sys = Math.round(bpList.reduce((sum, m) => sum + Number(m.value_primary || 0), 0) / bpList.length);
+    const dia = Math.round(bpList.reduce((sum, m) => sum + Number(m.value_secondary || 0), 0) / bpList.length);
+    return `${sys}/${dia || "--"}`;
+  })();
+
   const timeRangeData = {
-    "7D": {
-      glucose: vitals.glucose ?? 118,
-      bp: vitals.systolic ? `${vitals.systolic}/${vitals.diastolic || 78}` : "122/78",
-      glucoseStatus: vitals.glucose ? "In target (70–130)" : "No readings yet",
-      bpStatus: vitals.systolic ? "Resting seated" : "No readings yet",
-      hba1c: latestHbA1c ? `${latestHbA1c.value_primary}%` : "--%",
-      hba1cSub: latestHbA1c ? "Optimal range" : "No lab test",
-      hba1cPos: latestHbA1c ? Math.min(Math.max((latestHbA1c.value_primary - 4) * 20, 5), 95) : 35,
-      medsActive: medications.length > 0 ? `${takenCount} of ${medications.length}` : "0",
-      medsStatus: medications.length > 0 ? "Daily protocol active" : "No medications logged",
-      pointsGlucose: [
-        { cx: 15, cy: 26 },
-        { cx: 50, cy: 22 },
-        { cx: 85, cy: 29 },
-        { cx: 120, cy: 19 },
-        { cx: 155, cy: 24 },
-        { cx: 190, cy: 17 },
-        { cx: 225, cy: 22 },
-      ],
-      pathGlucose: "M 15 26 Q 50 18, 85 29 T 155 24 T 225 22",
-      pointsBP: [
-        { cx: 15, cy: 24 },
-        { cx: 50, cy: 28 },
-        { cx: 85, cy: 20 },
-        { cx: 120, cy: 25 },
-        { cx: 155, cy: 18 },
-        { cx: 190, cy: 23 },
-        { cx: 225, cy: 20 },
-      ],
-      pathBP: "M 15 24 Q 50 30, 85 20 T 155 18 T 225 20",
-    },
-    "30D": {
-      glucose: vitals.glucose ? Math.round(vitals.glucose * 1.02) : 121,
-      bp: vitals.systolic ? `${Math.round(vitals.systolic * 0.99)}/${vitals.diastolic || 79}` : "120/79",
-      glucoseStatus: "Average 30D (70–130)",
-      bpStatus: "Controlled variance",
-      hba1c: latestHbA1c ? `${latestHbA1c.value_primary}%` : "6.8%",
-      hba1cSub: "Stable 30-day index",
-      hba1cPos: 40,
-      medsActive: medications.length > 0 ? `${medications.length}` : "3",
-      medsStatus: "94% 30D adherence",
-      pointsGlucose: [
-        { cx: 15, cy: 28 },
-        { cx: 50, cy: 18 },
-        { cx: 85, cy: 24 },
-        { cx: 120, cy: 15 },
-        { cx: 155, cy: 22 },
-        { cx: 190, cy: 20 },
-        { cx: 225, cy: 18 },
-      ],
-      pathGlucose: "M 15 28 Q 50 14, 85 24 T 155 22 T 225 18",
-      pointsBP: [
-        { cx: 15, cy: 22 },
-        { cx: 50, cy: 26 },
-        { cx: 85, cy: 22 },
-        { cx: 120, cy: 28 },
-        { cx: 155, cy: 19 },
-        { cx: 190, cy: 22 },
-        { cx: 225, cy: 21 },
-      ],
-      pathBP: "M 15 22 Q 50 28, 85 22 T 155 19 T 225 21",
-    },
-    "3M": {
-      glucose: vitals.glucose ? Math.round(vitals.glucose * 1.04) : 124,
-      bp: "124/80",
-      glucoseStatus: "Quarterly baseline",
-      bpStatus: "Quarterly mean",
-      hba1c: latestHbA1c ? `${latestHbA1c.value_primary}%` : "6.9%",
-      hba1cSub: "Down -0.3% vs prior",
-      hba1cPos: 45,
-      medsActive: medications.length > 0 ? `${medications.length}` : "4",
-      medsStatus: "91% 90D adherence",
-      pointsGlucose: [
-        { cx: 15, cy: 30 },
-        { cx: 50, cy: 25 },
-        { cx: 85, cy: 22 },
-        { cx: 120, cy: 20 },
-        { cx: 155, cy: 18 },
-        { cx: 190, cy: 22 },
-        { cx: 225, cy: 16 },
-      ],
-      pathGlucose: "M 15 30 Q 50 22, 85 22 T 155 18 T 225 16",
-      pointsBP: [
-        { cx: 15, cy: 26 },
-        { cx: 50, cy: 24 },
-        { cx: 85, cy: 21 },
-        { cx: 120, cy: 23 },
-        { cx: 155, cy: 20 },
-        { cx: 190, cy: 24 },
-        { cx: 225, cy: 19 },
-      ],
-      pathBP: "M 15 26 Q 50 22, 85 21 T 155 20 T 225 19",
-    },
-    "1Y": {
-      glucose: 128,
-      bp: "126/82",
-      glucoseStatus: "Annual trajectory",
-      bpStatus: "Annual baseline",
-      hba1c: "7.2% → 6.8%",
-      hba1cSub: "Significant progress",
-      hba1cPos: 38,
-      medsActive: medications.length > 0 ? `${medications.length}` : "4",
-      medsStatus: "Annual compliance 92%",
-      pointsGlucose: [
-        { cx: 15, cy: 34 },
-        { cx: 50, cy: 28 },
-        { cx: 85, cy: 24 },
-        { cx: 120, cy: 22 },
-        { cx: 155, cy: 19 },
-        { cx: 190, cy: 17 },
-        { cx: 225, cy: 15 },
-      ],
-      pathGlucose: "M 15 34 Q 50 25, 85 24 T 155 19 T 225 15",
-      pointsBP: [
-        { cx: 15, cy: 29 },
-        { cx: 50, cy: 26 },
-        { cx: 85, cy: 24 },
-        { cx: 120, cy: 21 },
-        { cx: 155, cy: 22 },
-        { cx: 190, cy: 20 },
-        { cx: 225, cy: 18 },
-      ],
-      pathBP: "M 15 29 Q 50 25, 85 24 T 155 22 T 225 18",
-    },
-  }[timeRange];
+    glucose: avgGlucose ?? "--",
+    bp: avgBP,
+    glucoseStatus: avgGlucose
+      ? avgGlucose <= 130
+        ? "In target (70–130)"
+        : "Above target (>130)"
+      : "No readings yet",
+    bpStatus: avgBP !== "--/--" ? `${timeRange} average` : "No readings yet",
+    hba1c: latestHbA1c ? `${latestHbA1c.value_primary}%` : "--%",
+    hba1cSub: latestHbA1c ? "Latest HbA1c" : "No lab test",
+    hba1cPos: latestHbA1c ? Math.min(Math.max((latestHbA1c.value_primary - 4) * 20, 5), 95) : 35,
+    medsActive: medications.length > 0 ? `${takenCount} of ${medications.length}` : "0",
+    medsStatus: medications.length > 0 ? "Daily protocol active" : "No medications logged",
+    pointsGlucose: [
+      { cx: 15, cy: 26 },
+      { cx: 50, cy: 22 },
+      { cx: 85, cy: 29 },
+      { cx: 120, cy: 19 },
+      { cx: 155, cy: 24 },
+      { cx: 190, cy: 17 },
+      { cx: 225, cy: 22 },
+    ],
+    pathGlucose: "M 15 26 Q 50 18, 85 29 T 155 24 T 225 22",
+    pointsBP: [
+      { cx: 15, cy: 24 },
+      { cx: 50, cy: 28 },
+      { cx: 85, cy: 20 },
+      { cx: 120, cy: 25 },
+      { cx: 155, cy: 18 },
+      { cx: 190, cy: 23 },
+      { cx: 225, cy: 20 },
+    ],
+    pathBP: "M 15 24 Q 50 30, 85 20 T 155 18 T 225 20",
+  };
 
   const toggleMed = async (medId: string) => {
     const nextState = !loggedMeds[medId];
@@ -447,6 +402,27 @@ export default function DashboardPage() {
             recorded_at: new Date().toISOString(),
           }),
         ]);
+
+        // Trigger a real-time critical alert notification if any logged vital is out of safe bounds
+        const alerts: string[] = [];
+        if (g < 70) alerts.push(`Low glucose (${g} mg/dL)`);
+        else if (g >= 250) alerts.push(`Very high glucose (${g} mg/dL)`);
+        if (s >= 160 || d >= 100) alerts.push(`Elevated BP (${s}/${d} mmHg)`);
+        else if (s < 90) alerts.push(`Low BP (${s}/${d} mmHg)`);
+        if (hr > 120 || hr < 50) alerts.push(`Abnormal pulse (${hr} bpm)`);
+
+        if (alerts.length > 0) {
+          await createClinicalNotification({
+            user_id: effectiveUserId,
+            type: "critical_alert",
+            title: "Abnormal Vital Reading Alert",
+            message: `${alerts.join(" · ")}. Consider re-checking after rest or contacting your physician.`,
+            severity: "critical",
+            source_trigger: "vitals_threshold",
+            link_href: "/metrics",
+            link_label: "View Vitals",
+          });
+        }
       } catch (err) {
         console.error("Failed to log metrics:", err);
       }
@@ -549,6 +525,114 @@ export default function DashboardPage() {
             </Link>
           </div>
         </div>
+
+        {/* Guided Care Setup Checklist (for new or incomplete profiles) */}
+        {(documents.length === 0 || medications.length === 0 || metrics.length === 0) && (
+          <div className="mb-5 rounded-3xl border border-emerald-200/90 bg-white/85 p-4 sm:p-5 shadow-md shadow-slate-300/25 backdrop-blur-2xl dark:border-emerald-500/20 dark:bg-[#0b1715]/85 dark:shadow-black/30">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
+              <div>
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-700 dark:bg-emerald-500/15 dark:text-emerald-300">
+                  Care Setup Guide
+                </span>
+                <h3 className="mt-1.5 text-sm font-extrabold text-slate-900 dark:text-white">
+                  Complete your chronic care workspace in 4 quick steps
+                </h3>
+              </div>
+              <span className="text-xs font-bold text-emerald-600 dark:text-emerald-400">
+                {[
+                  Boolean(profile?.full_name),
+                  documents.length > 0,
+                  medications.length > 0,
+                  metrics.length > 0,
+                ].filter(Boolean).length}
+                /4 completed
+              </span>
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5">
+              <Link
+                href="/profile"
+                className="flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 transition-all hover:border-emerald-400/50 dark:border-white/10 dark:bg-white/[0.04]"
+              >
+                <CheckCircle2
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    profile?.full_name ? "text-emerald-500" : "text-slate-300 dark:text-slate-600"
+                  )}
+                />
+                <div className="min-w-0">
+                  <span className="block text-xs font-bold text-slate-900 dark:text-white truncate">
+                    1. Health Profile &amp; QR
+                  </span>
+                  <span className="block text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    Ready for clinic sharing
+                  </span>
+                </div>
+              </Link>
+
+              <Link
+                href="/vault"
+                className="flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 transition-all hover:border-emerald-400/50 dark:border-white/10 dark:bg-white/[0.04]"
+              >
+                <CheckCircle2
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    documents.length > 0 ? "text-emerald-500" : "text-slate-300 dark:text-slate-600"
+                  )}
+                />
+                <div className="min-w-0">
+                  <span className="block text-xs font-bold text-slate-900 dark:text-white truncate">
+                    2. Upload Lab / Rx
+                  </span>
+                  <span className="block text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    {documents.length > 0 ? `${documents.length} record(s) indexed` : "Auto-OCR & AI citations"}
+                  </span>
+                </div>
+              </Link>
+
+              <Link
+                href="/medications"
+                className="flex items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 transition-all hover:border-emerald-400/50 dark:border-white/10 dark:bg-white/[0.04]"
+              >
+                <CheckCircle2
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    medications.length > 0 ? "text-emerald-500" : "text-slate-300 dark:text-slate-600"
+                  )}
+                />
+                <div className="min-w-0">
+                  <span className="block text-xs font-bold text-slate-900 dark:text-white truncate">
+                    3. Set Medications
+                  </span>
+                  <span className="block text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    {medications.length > 0 ? `${medications.length} active med(s)` : "1-tap dose reminders"}
+                  </span>
+                </div>
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => setShowVitalsModal(true)}
+                className="flex cursor-pointer items-center gap-2.5 rounded-2xl border border-slate-200/80 bg-slate-50/70 px-3 py-2.5 text-left transition-all hover:border-emerald-400/50 dark:border-white/10 dark:bg-white/[0.04]"
+              >
+                <CheckCircle2
+                  className={cn(
+                    "h-4 w-4 shrink-0",
+                    metrics.length > 0 ? "text-emerald-500" : "text-slate-300 dark:text-slate-600"
+                  )}
+                />
+                <div className="min-w-0">
+                  <span className="block text-xs font-bold text-slate-900 dark:text-white truncate">
+                    4. Log Today&apos;s Vitals
+                  </span>
+                  <span className="block text-[10px] text-slate-500 dark:text-slate-400 truncate">
+                    {metrics.length > 0 ? `${metrics.length} reading(s) logged` : "Glucose, BP & pulse"}
+                  </span>
+                </div>
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* 4 Glassmorphism Vital Cards */}
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3.5">
@@ -768,7 +852,7 @@ export default function DashboardPage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3.5">
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
           {/* 1. Log Vitals */}
           <button
             type="button"
@@ -841,13 +925,31 @@ export default function DashboardPage() {
               </span>
             </div>
           </Link>
+
+          {/* 5. Share QR with Doctor */}
+          <Link
+            href="/profile"
+            className="glass-card col-span-2 sm:col-span-1 p-3.5 sm:p-4 flex items-center gap-3 group transition-all hover:border-emerald-500/40"
+          >
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-500/15 text-teal-600 dark:bg-teal-500/20 dark:text-teal-300 border border-teal-500/25 dark:border-teal-500/30 shadow-xs transition-transform group-hover:scale-105">
+              <QrCode className="h-5 w-5" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <span className="block text-xs font-bold text-slate-900 dark:text-white truncate">
+                Share QR
+              </span>
+              <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate block">
+                Doctor access ID
+              </span>
+            </div>
+          </Link>
         </div>
       </section>
 
       {/* SECTION 3: Today's Activity & Upcoming Care */}
       <section className="grid gap-4 lg:grid-cols-2">
         {/* Left: Today's Activity (Realtime Waveform & Condition Card) */}
-        <div className="glass-card relative overflow-hidden p-5 sm:p-6 bg-gradient-to-br from-emerald-50/70 via-white/80 to-slate-50/80 dark:from-emerald-950/40 dark:via-[#0d182b]/80 dark:to-[#09101f] border border-emerald-200/80 dark:border-emerald-500/20 shadow-xl">
+        <div className="glass-card relative overflow-hidden p-5 sm:p-6 bg-gradient-to-br from-emerald-50/80 via-white/85 to-slate-50/80 dark:from-emerald-950/35 dark:via-[#0b1715]/90 dark:to-[#04100d] border border-emerald-200/80 dark:border-emerald-500/20 shadow-xl">
           <div className="pointer-events-none absolute -right-10 -top-10 h-44 w-44 rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 blur-3xl" />
           <div className="pointer-events-none absolute -bottom-10 left-10 h-36 w-36 rounded-full bg-teal-500/10 blur-3xl" />
 
@@ -1132,7 +1234,7 @@ export default function DashboardPage() {
                     max="450"
                     value={glucoseInput}
                     onChange={(e) => setGlucoseInput(e.target.value)}
-                    className="flex-1 h-11 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#070d18] px-3.5 text-sm font-bold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                    className="flex-1 h-11 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0b1715] px-3.5 text-sm font-bold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                   />
                   <span className="text-xs font-bold text-slate-500 dark:text-slate-400">mg/dL</span>
                 </div>
@@ -1154,7 +1256,7 @@ export default function DashboardPage() {
                       max="240"
                       value={sysInput}
                       onChange={(e) => setSysInput(e.target.value)}
-                      className="w-full h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#070d18] px-3 text-xs font-bold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                      className="w-full h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0b1715] px-3 text-xs font-bold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -1166,7 +1268,7 @@ export default function DashboardPage() {
                       max="140"
                       value={diaInput}
                       onChange={(e) => setDiaInput(e.target.value)}
-                      className="w-full h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#070d18] px-3 text-xs font-bold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                      className="w-full h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0b1715] px-3 text-xs font-bold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
                   <div>
@@ -1178,7 +1280,7 @@ export default function DashboardPage() {
                       max="200"
                       value={hrInput}
                       onChange={(e) => setHrInput(e.target.value)}
-                      className="w-full h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#070d18] px-3 text-xs font-bold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
+                      className="w-full h-10 rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0b1715] px-3 text-xs font-bold text-slate-900 dark:text-white focus:border-emerald-500 focus:outline-none"
                     />
                   </div>
                 </div>

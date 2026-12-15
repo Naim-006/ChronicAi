@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { createClient as createServerClient } from "@/lib/supabase/server";
+import { executePatientActions } from "@/lib/assistant/executePatientActions";
 
 export const runtime = "nodejs";
 
@@ -15,7 +17,7 @@ export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const {
-      userId,
+      userId: bodyUserId,
       query,
       messages = [],
       attachedDocId,
@@ -24,10 +26,23 @@ export async function POST(req: NextRequest) {
       userLanguage = "en",
     } = body;
 
+    // Enforce authenticated session so Copilot only reads/writes/edits/deletes this patient's own data.
+    const sessionClient = await createServerClient();
+    const {
+      data: { user: sessionUser },
+    } = await sessionClient.auth.getUser();
+    const userId = sessionUser?.id || bodyUserId;
+
     if (!userId || !query?.trim()) {
       return NextResponse.json(
         { success: false, error: "INVALID_REQUEST", message: "Missing userId or query." },
         { status: 400 }
+      );
+    }
+    if (sessionUser && bodyUserId && sessionUser.id !== bodyUserId) {
+      return NextResponse.json(
+        { success: false, error: "FORBIDDEN", message: "You can only access your own health workspace." },
+        { status: 403 }
       );
     }
 
@@ -56,7 +71,7 @@ export async function POST(req: NextRequest) {
     // Fetch user's real clinical database records with privileged client
     const supabase = getSupabaseClient();
 
-    const [profileRes, docsRes, metricsRes, medsRes, extRes] = await Promise.all([
+    const [profileRes, docsRes, metricsRes, medsRes, extRes, aptsRes] = await Promise.all([
       supabase.from("health_profiles").select("*").eq("user_id", userId).maybeSingle(),
       supabase
         .from("medical_documents")
@@ -81,6 +96,12 @@ export async function POST(req: NextRequest) {
         .eq("user_id", userId)
         .order("created_at", { ascending: false })
         .limit(12),
+      supabase
+        .from("appointments")
+        .select("*")
+        .eq("user_id", userId)
+        .order("appointment_date", { ascending: true })
+        .limit(12),
     ]);
 
     const profile = profileRes.data || null;
@@ -88,6 +109,7 @@ export async function POST(req: NextRequest) {
     const metrics = metricsRes.data || [];
     const medications = medsRes.data || [];
     const allExtracted = extRes.data || [];
+    const appointments = aptsRes.data || [];
 
     // Resolve Target Document (explicitly attached, reference in messages, or inferred from query)
     let targetDocId = attachedDocId;
@@ -344,6 +366,15 @@ export async function POST(req: NextRequest) {
           diagnoses: docData.diagnoses || [],
         };
       }),
+      upcoming_appointments: appointments.map((a: any) => ({
+        id: a.id,
+        doctor_name: a.doctor_name,
+        specialty: a.specialty,
+        clinic_or_hospital: a.clinic_or_hospital,
+        appointment_date: a.appointment_date,
+        appointment_time: a.appointment_time,
+        status: a.status,
+      })),
     };
 
     const systemInstruction = `You are ChronicAI Copilot — a knowledgeable, caring health companion helping patients understand their medical records, lab results, and prescriptions.
@@ -391,7 +422,24 @@ YOUR CORE CLINICAL DUTIES:
    - 🩺 **Guideline Alignment & Agent Action Plan**: Immediate, prioritized lifestyle, dietary, hydration, or monitoring recommendations based on ADA/ACC/KDIGO standards.
    - 📋 **Doctor Discussion Agenda**: 3-4 prioritized, high-yield questions for the patient to ask their physician at their next appointment.
 
-5. SAFETY & CLINICAL GOVERNANCE:
+5. PATIENT WORKSPACE ACTIONS (ADD / EDIT / DELETE):
+   - You have direct permission to add, update, or delete ONLY this patient's own medications, vitals/metrics, appointments, chronic conditions, and health profile fields when they explicitly ask (e.g., "Add Metformin 500mg twice daily", "Log my BP 125/82", "Cancel my appointment with Dr. Karim", "Remove Metformin", "Add Diabetes to my conditions", "Update my weight to 72 kg").
+   - When the user asks to perform an add/edit/delete action, include the exact operations in the "actions" array in your JSON response AND confirm clearly in "reply". If they are only asking a question, return "actions": [].
+   - Supported action types:
+     * add_medication: { name, dosage, frequency, schedule_times?, instructions? }
+     * update_medication: { id?, name, dosage?, frequency?, instructions?, status? }
+     * delete_medication: { id?, name }
+     * log_metric: { metric_type ("blood_pressure"|"glucose"|"heart_rate"|"weight"|"hba1c"), value_primary, value_secondary?, unit?, context?, notes? }
+     * delete_metric: { id?, metric_type }
+     * add_appointment: { doctor_name, appointment_date (YYYY-MM-DD), appointment_time?, specialty?, clinic_or_hospital?, reason? }
+     * update_appointment: { id?, doctor_name?, appointment_date?, appointment_time?, status?, reason? }
+     * delete_appointment: { id?, doctor_name? }
+     * add_condition: { name, status?, diagnosed_date?, notes? }
+     * update_condition: { name, status?, notes? }
+     * delete_condition: { name }
+     * update_profile: { full_name?, blood_group?, height_cm?, weight_kg?, allergies?, emergency_contact_name?, emergency_contact_phone? }
+
+6. SAFETY & CLINICAL GOVERNANCE:
    - Remind the patient to discuss any dosage or treatment modifications with their licensed provider.
    - If emergency red-flag symptoms are noted (severe chest pain, acute shortness of breath, acute neurological signs, severe hypoglycemia), flag "is_emergency_flag": true and recommend immediate emergency evaluation.
 
@@ -402,6 +450,7 @@ RESPONSE FORMAT:
 Return strictly a valid JSON object matching this schema:
 {
   "reply": "Markdown formatted clinical explanation...",
+  "actions": [],
   "citations": [
     {
       "document_id": "string",
@@ -504,6 +553,13 @@ Return strictly a valid JSON object matching this schema:
       };
     }
 
+    // Execute any requested patient-scoped CRUD actions
+    const executedActions = await executePatientActions(
+      supabase,
+      userId,
+      Array.isArray(parsedResponse.actions) ? parsedResponse.actions : []
+    );
+
     // Build citations if document attached
     let finalCitations = parsedResponse.citations || [];
     if (finalCitations.length === 0 && attachedDocDetails) {
@@ -522,6 +578,7 @@ Return strictly a valid JSON object matching this schema:
       success: true,
       reply: parsedResponse.reply,
       citations: finalCitations,
+      executedActions,
       is_emergency_flag: parsedResponse.is_emergency_flag || isEmergencyFlag,
     });
   } catch (err: any) {

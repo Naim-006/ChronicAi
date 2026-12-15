@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useRef, useState } from "react";
+import React, { useEffect, useId, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
 type EmotionState = "happy" | "nervous" | "scared" | "giggle";
@@ -29,6 +29,7 @@ const LINES_BY_EMOTION: Record<EmotionState, string[]> = {
 };
 
 export function BacteriaWatcher({ compact = false }: { compact?: boolean }) {
+  const gradId = useId();
   const containerRef = useRef<HTMLDivElement>(null);
   const [pupilOffset, setPupilOffset] = useState({ x: 0, y: 0 });
   const [isBlinking, setIsBlinking] = useState(false);
@@ -254,7 +255,7 @@ export function BacteriaWatcher({ compact = false }: { compact?: boolean }) {
           {/* Capsule Body */}
           <path
             d="M100 34 C142 34, 168 62, 166 104 C164 146, 138 168, 100 166 C62 168, 36 146, 34 104 C32 62, 58 34, 100 34 Z"
-            fill="url(#bacteriaGrad)"
+            fill={`url(#${gradId})`}
             stroke={emotion === "scared" ? "#fecdd3" : emotion === "nervous" ? "#fde68a" : "#d1fae5"}
             strokeWidth="3"
           />
@@ -385,7 +386,7 @@ export function BacteriaWatcher({ compact = false }: { compact?: boolean }) {
 
           <defs>
             <linearGradient
-              id="bacteriaGrad"
+              id={gradId}
               x1="34"
               y1="34"
               x2="166"

@@ -88,7 +88,7 @@ export default function DoctorPortalLayout({
   // Loading skeleton state
   if (isLoading) {
     return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-slate-50 dark:bg-[#070d18]">
+      <div className="flex min-h-screen w-full items-center justify-center bg-gradient-to-br from-slate-100 via-sky-50/70 to-emerald-50/60 dark:from-[#030b09] dark:via-[#061613] dark:to-[#04100d]">
         <div className="flex flex-col items-center gap-4">
           <div className="h-12 w-12 animate-pulse rounded-2xl bg-emerald-500/20 flex items-center justify-center">
             <span className="text-emerald-500 font-extrabold text-sm">CA</span>
@@ -106,7 +106,7 @@ export default function DoctorPortalLayout({
   if (isPublicDoctorRoute) {
     return (
       <ToastProvider>
-        <div className="mint-wash relative flex min-h-screen w-full max-w-full overflow-x-hidden text-[var(--foreground)] antialiased">
+        <div className="relative flex min-h-screen w-full max-w-full overflow-x-hidden bg-gradient-to-br from-slate-100 via-sky-50/70 to-emerald-50/60 text-slate-900 transition-colors duration-300 antialiased dark:from-[#030b09] dark:via-[#061613] dark:to-[#04100d] dark:text-white">
           {/* Ambient aurora glowing meshes */}
           <div className="pointer-events-none fixed inset-0 overflow-hidden z-0">
             <div className="absolute -left-32 top-0 h-[28rem] w-[28rem] rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 blur-[120px]" />
@@ -123,7 +123,7 @@ export default function DoctorPortalLayout({
   // If not doctor and not on register/pending, guard will redirect; render skeleton while redirecting
   if (!isDoctor) {
     return (
-      <div className="flex min-h-screen w-full items-center justify-center bg-slate-50 dark:bg-[#070d18]">
+      <div className="flex min-h-screen w-full items-center justify-center bg-gradient-to-br from-slate-100 via-sky-50/70 to-emerald-50/60 dark:from-[#030b09] dark:via-[#061613] dark:to-[#04100d]">
         <div className="flex flex-col items-center gap-3">
           <Skeleton className="h-8 w-40" />
           <Skeleton className="h-4 w-60" />
@@ -134,7 +134,7 @@ export default function DoctorPortalLayout({
 
   return (
     <ToastProvider>
-      <div className="mint-wash relative flex min-h-screen w-full max-w-full overflow-x-hidden text-[var(--foreground)] antialiased">
+      <div className="relative flex min-h-screen w-full max-w-full overflow-x-hidden bg-gradient-to-br from-slate-100 via-sky-50/70 to-emerald-50/60 text-slate-900 transition-colors duration-300 antialiased dark:from-[#030b09] dark:via-[#061613] dark:to-[#04100d] dark:text-white">
         {/* Ambient aurora glowing meshes */}
         <div className="pointer-events-none fixed inset-0 overflow-hidden z-0 print:hidden">
           <div className="absolute -left-32 top-0 h-[28rem] w-[28rem] rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 blur-[120px]" />
