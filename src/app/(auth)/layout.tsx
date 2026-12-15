@@ -3,7 +3,7 @@
 import React from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { ArrowLeft, Moon, Sun, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Moon, Sun } from "lucide-react";
 import { MotionConfig, motion } from "framer-motion";
 import { useTheme } from "@/context/ThemeContext";
 import { ClinicalLamp } from "@/components/auth/ClinicalLamp";
@@ -17,83 +17,78 @@ export default function AuthLayout({
 
   return (
     <MotionConfig reducedMotion="user">
-      <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden bg-gradient-to-br from-slate-100 via-emerald-50/60 to-teal-50/50 text-slate-900 transition-colors duration-300 dark:from-[#030b09] dark:via-[#061613] dark:to-[#04100d] dark:text-white">
-        {/* Ambient blurred orbs */}
+      <div className="relative flex min-h-screen w-full flex-col overflow-x-hidden bg-gradient-to-br from-slate-100 via-sky-50/70 to-emerald-50/60 text-slate-900 transition-colors duration-300 dark:from-[#030b09] dark:via-[#061613] dark:to-[#04100d] dark:text-white">
+        {/* Soft ambient sky/emerald backdrop */}
         <div className="pointer-events-none fixed inset-0 overflow-hidden">
-          <div className="animate-blob absolute -left-24 -top-24 h-96 w-96 rounded-full bg-emerald-400/20 blur-[120px] dark:bg-emerald-500/15" />
-          <div className="animate-blob-slow absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-teal-400/15 blur-[130px] dark:bg-teal-500/12" />
+          <div className="animate-blob absolute -left-24 -top-24 h-96 w-96 rounded-full bg-emerald-300/25 blur-[120px] dark:bg-emerald-500/15" />
+          <div className="animate-blob-slow absolute -right-24 bottom-0 h-96 w-96 rounded-full bg-sky-300/25 blur-[130px] dark:bg-teal-500/12" />
         </div>
 
-        {/* MOBILE (< lg): Curved Hero Header + Floating Sheet */}
+        {/* MOBILE (< lg): Curved Hero Header + Overlapping White/Dark Sheet */}
         <div className="relative z-10 flex min-h-screen flex-col lg:hidden">
-          <div className="relative overflow-hidden bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 px-5 pb-12 pt-5 text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
-            <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-white/10 blur-2xl" />
-            <div className="flex items-center justify-between">
-              <Link href="/" className="flex items-center gap-2.5">
-                <span className="flex h-9 w-11 items-center justify-center overflow-hidden rounded-xl bg-white p-1 shadow-sm">
-                  <Image
-                    src="/logo.png"
-                    alt="ChronicAI"
-                    width={40}
-                    height={28}
-                    className="h-full w-full object-contain"
-                    priority
-                  />
-                </span>
-                <span className="font-display text-lg font-black tracking-tight text-white">
-                  Chronic<span className="text-emerald-200">AI</span>
-                </span>
+          <div className="relative overflow-hidden bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 px-5 pb-14 pt-5 text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
+            {/* Soft organic curved shapes */}
+            <div className="pointer-events-none absolute -left-10 -bottom-8 h-36 w-36 rounded-full bg-emerald-400/20 blur-xl" />
+            <div className="pointer-events-none absolute -right-8 top-6 h-32 w-32 rounded-full bg-teal-300/20 blur-xl" />
+
+            <div className="relative z-10 flex items-center justify-between">
+              <Link
+                href="/"
+                className="flex h-9 w-9 items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md"
+                aria-label="Back to home"
+              >
+                <ArrowLeft className="h-4 w-4" />
               </Link>
 
-              <div className="flex items-center gap-2">
-                <button
-                  type="button"
-                  onClick={toggleTheme}
-                  aria-label="Toggle theme"
-                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white backdrop-blur-md"
-                >
-                  {resolvedTheme === "dark" ? (
-                    <Sun className="h-4 w-4 text-amber-300" />
-                  ) : (
-                    <Moon className="h-4 w-4" />
-                  )}
-                </button>
-                <Link
-                  href="/"
-                  className="flex h-9 w-9 items-center justify-center rounded-xl border border-white/20 bg-white/10 text-white backdrop-blur-md"
-                  aria-label="Back to home"
-                >
-                  <ArrowLeft className="h-4 w-4" />
-                </Link>
-              </div>
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label="Toggle theme"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/25 bg-white/15 text-white backdrop-blur-md"
+              >
+                {resolvedTheme === "dark" ? (
+                  <Sun className="h-4 w-4 text-amber-300" />
+                ) : (
+                  <Moon className="h-4 w-4" />
+                )}
+              </button>
             </div>
 
-            <div className="mt-6 space-y-1">
-              <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-emerald-100">
-                <ShieldCheck className="h-3 w-3" />
-                Private Health Vault
-              </span>
-              <h1 className="font-display text-2xl font-black tracking-tight text-white">
-                Welcome to ChronicAI
+            <div className="relative z-10 mt-5 flex flex-col items-center text-center">
+              <div className="flex h-12 w-12 items-center justify-center overflow-hidden rounded-2xl bg-white p-1.5 shadow-lg">
+                <Image
+                  src="/logo.png?v=3"
+                  alt="ChronicAI"
+                  width={44}
+                  height={44}
+                  className="h-full w-full object-contain"
+                  priority
+                />
+              </div>
+              <h1 className="mt-3 font-display text-2xl font-black tracking-tight text-white">
+                ChronicAI
               </h1>
+              <p className="mt-0.5 text-xs text-emerald-100/85">
+                Lifelong health intelligence
+              </p>
             </div>
           </div>
 
-          <div className="-mt-6 flex-1 rounded-t-[2rem] border-t border-slate-200/70 bg-white px-5 pb-10 pt-7 shadow-2xl dark:border-white/10 dark:bg-[#081513]">
+          <div className="-mt-7 flex-1 rounded-t-[2rem] bg-white px-6 pb-10 pt-7 shadow-2xl dark:bg-[#0b1715]">
             {children}
           </div>
         </div>
 
-        {/* DESKTOP (lg+): Top Bar + Unified Split-Screen Glass Card */}
+        {/* DESKTOP (lg+): Centered Inset Split-Screen Card */}
         <div className="relative z-10 hidden min-h-screen flex-col lg:flex">
-          <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-8 pt-6">
+          <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-8 pt-5">
             <Link href="/" className="flex items-center gap-2.5">
-              <span className="flex h-9 w-11 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white p-1 shadow-xs dark:border-white/15">
+              <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white p-1 shadow-xs dark:border-white/15">
                 <Image
-                  src="/logo.png"
+                  src="/logo.png?v=3"
                   alt="ChronicAI Logo"
-                  width={44}
-                  height={30}
+                  width={32}
+                  height={32}
                   className="h-full w-full object-contain"
                   priority
                 />
@@ -108,7 +103,7 @@ export default function AuthLayout({
                 type="button"
                 onClick={toggleTheme}
                 aria-label={resolvedTheme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
-                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-xl border border-slate-200/80 bg-white/80 text-slate-600 shadow-xs backdrop-blur-md transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.06] dark:text-white/80 dark:hover:bg-white/10"
+                className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-slate-200/80 bg-white/85 text-slate-600 shadow-xs backdrop-blur-md transition-colors hover:bg-slate-100 dark:border-white/15 dark:bg-white/[0.06] dark:text-white/80 dark:hover:bg-white/10"
               >
                 {resolvedTheme === "dark" ? (
                   <Sun className="h-4 w-4 text-amber-400" />
@@ -127,46 +122,56 @@ export default function AuthLayout({
             </div>
           </header>
 
-          <main className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-8 py-8">
-            <div className="grid w-full max-w-4xl grid-cols-2 overflow-hidden rounded-[2rem] border border-slate-200/90 bg-white/90 shadow-2xl shadow-slate-300/40 backdrop-blur-2xl dark:border-white/10 dark:bg-[#081513]/90 dark:shadow-black/60">
-              {/* Left Panel: Animated Showcase & Interactive Pull-Cord Lamp */}
-              <div className="relative flex flex-col items-center justify-center overflow-hidden bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 p-10 text-center text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
-                {/* Animated 3D-style rings */}
+          <main className="mx-auto flex w-full max-w-5xl flex-1 items-center justify-center px-8 py-6">
+            <div className="grid w-full max-w-[920px] grid-cols-2 overflow-hidden rounded-[2rem] border border-slate-200/90 bg-white p-3.5 shadow-2xl shadow-slate-300/45 dark:border-white/10 dark:bg-[#0b1715] dark:shadow-black/60">
+              {/* Left Inset Visual Panel (clean showcase + interactive pull-cord lamp) */}
+              <div className="relative flex flex-col justify-between overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 p-8 text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
+                {/* Layered organic curves */}
+                <svg
+                  viewBox="0 0 200 400"
+                  className="pointer-events-none absolute -right-12 top-0 h-full w-48 opacity-20"
+                  preserveAspectRatio="none"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M120 0 C40 90, 170 200, 60 320 C20 360, 80 400, 80 400 L200 400 L200 0 Z"
+                    fill="white"
+                  />
+                </svg>
                 <motion.div
                   animate={{ rotate: 360 }}
-                  transition={{ duration: 36, repeat: Infinity, ease: "linear" }}
-                  className="pointer-events-none absolute h-80 w-80 rounded-full border border-white/15"
-                />
-                <motion.div
-                  animate={{ rotate: -360 }}
-                  transition={{ duration: 50, repeat: Infinity, ease: "linear" }}
-                  className="pointer-events-none absolute h-64 w-64 rounded-full border border-dashed border-white/20"
+                  transition={{ duration: 40, repeat: Infinity, ease: "linear" }}
+                  className="pointer-events-none absolute -left-16 -top-16 h-64 w-64 rounded-full border border-white/15"
                 />
 
-                <div className="relative z-10 flex flex-col items-center">
+                {/* Top Interactive Pull-Cord Lamp */}
+                <div className="relative z-10 flex justify-center pt-2">
                   <ClinicalLamp />
+                </div>
 
-                  <div className="mt-7 space-y-2.5 max-w-xs">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-100">
-                      <ShieldCheck className="h-3 w-3" />
-                      Clinical Intelligence
-                    </span>
-                    <h1 className="font-display text-2xl font-black leading-tight tracking-tight text-white">
-                      Welcome to ChronicAI
-                    </h1>
-                    <p className="text-xs leading-relaxed text-emerald-50/80">
-                      Your lifelong medical vault, grounded AI copilot, and verified doctor portal.
-                    </p>
-                  </div>
+                {/* Bold Bottom-Left Statement */}
+                <div className="relative z-10 space-y-1.5 pt-6 text-left">
+                  <h1 className="font-display text-3xl font-black uppercase leading-[1.02] tracking-tight text-white">
+                    CARE.
+                    <br />
+                    TRACK.
+                    <br />
+                    THRIVE.
+                  </h1>
+                  <p className="max-w-[230px] text-xs leading-relaxed text-emerald-50/85">
+                    Your medical vault, grounded AI copilot, and doctor portal—in one calm place.
+                  </p>
                 </div>
               </div>
 
               {/* Right Panel: Clean Form */}
-              <div className="flex flex-col justify-center p-8">{children}</div>
+              <div className="flex flex-col justify-center px-7 py-6 sm:px-9 sm:py-7">
+                {children}
+              </div>
             </div>
           </main>
 
-          <footer className="px-6 pb-5 text-center text-[11px] text-slate-500 dark:text-white/45">
+          <footer className="px-6 pb-4 text-center text-[11px] text-slate-500 dark:text-white/45">
             Encrypted &amp; private · ChronicAI is not a substitute for professional medical advice.
           </footer>
         </div>

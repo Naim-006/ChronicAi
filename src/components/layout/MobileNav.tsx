@@ -56,7 +56,7 @@ export function MobileNav({ isOpen, onClose }: MobileNavProps) {
             <div className="flex items-center gap-2">
               <div className="relative flex h-8 w-10 shrink-0 items-center justify-center rounded-lg overflow-hidden bg-white border border-slate-200 p-0.5">
                 <Image
-                  src="/logo.png"
+                  src="/logo.png?v=3"
                   alt="ChronicAI Logo"
                   width={38}
                   height={24}

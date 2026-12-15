@@ -123,7 +123,7 @@ export function DesktopNavRail() {
         <Link href="/dashboard" className="flex items-center gap-3 group">
           <div className="relative flex h-10 w-12 shrink-0 items-center justify-center rounded-xl overflow-hidden shadow-xs bg-white border border-slate-200/80 p-0.5 transition-transform group-hover:scale-105">
             <Image
-              src="/logo.png"
+              src="/logo.png?v=3"
               alt="ChronicAI Logo"
               width={46}
               height={30}

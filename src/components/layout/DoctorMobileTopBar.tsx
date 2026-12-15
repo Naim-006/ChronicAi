@@ -52,7 +52,7 @@ export function DoctorMobileTopBar() {
       <Link href="/doctor/dashboard" className="flex items-center gap-2.5">
         <div className="relative flex h-8 w-10 shrink-0 items-center justify-center rounded-lg overflow-hidden bg-white border border-slate-200/80 p-0.5">
           <Image
-            src="/logo.png"
+            src="/logo.png?v=3"
             alt="ChronicAI"
             width={38}
             height={24}

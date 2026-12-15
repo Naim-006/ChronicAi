@@ -295,7 +295,7 @@ export function PortalGlassSidebar({
             >
               <div className="relative flex h-9 w-11 shrink-0 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white p-0.5 shadow-xs">
                 <Image
-                  src="/logo.png"
+                  src="/logo.png?v=3"
                   alt="ChronicAI Logo"
                   width={42}
                   height={28}

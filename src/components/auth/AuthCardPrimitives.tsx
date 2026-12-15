@@ -178,7 +178,7 @@ export function GoogleAuthButton({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className="flex h-10 w-full cursor-pointer items-center justify-center gap-2.5 rounded-xl border border-slate-200/80 dark:border-white/15 bg-white dark:bg-white/[0.06] px-4 text-xs font-bold text-slate-900 dark:text-white transition-all hover:border-white/25 hover:bg-white/[0.1] active:scale-[0.98] disabled:opacity-50"
+      className="flex h-11 w-full cursor-pointer items-center justify-center gap-2.5 rounded-full border border-slate-200/90 dark:border-white/15 bg-white dark:bg-white/[0.06] px-4 text-xs font-bold text-slate-900 dark:text-white shadow-xs transition-all hover:bg-slate-50 dark:hover:bg-white/[0.1] active:scale-[0.98] disabled:opacity-50"
     >
       {loading ? (
         <Loader2 className="h-4 w-4 animate-spin text-cyan-300" />
@@ -210,10 +210,10 @@ export function AuthSubmitButton({
       type="submit"
       disabled={disabled}
       className={cn(
-        "group relative flex h-10 w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-xl text-xs font-extrabold text-slate-950 shadow-lg transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60",
+        "group relative flex h-11 w-full cursor-pointer items-center justify-center gap-2 overflow-hidden rounded-full text-xs font-extrabold text-white shadow-lg transition-all duration-150 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60",
         isDoctor
-          ? "bg-gradient-to-r from-emerald-400 to-teal-300 shadow-emerald-500/25 hover:from-emerald-300 hover:to-teal-200"
-          : "bg-gradient-to-r from-teal-400 to-cyan-300 shadow-cyan-500/25 hover:from-teal-300 hover:to-cyan-200"
+          ? "bg-gradient-to-r from-emerald-600 to-teal-600 shadow-emerald-600/25 hover:brightness-110 dark:from-emerald-500 dark:to-teal-400 dark:text-slate-950"
+          : "bg-slate-900 shadow-slate-900/20 hover:bg-slate-800 dark:bg-gradient-to-r dark:from-teal-400 dark:to-cyan-300 dark:text-slate-950"
       )}
     >
       <span
