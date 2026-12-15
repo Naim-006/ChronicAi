@@ -3,65 +3,90 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 
-const HAPPY_LINES = [
-  "I live in street foods! 🍜",
-  "Fuchka is my cozy home! 😄",
-  "Wash hands? Maybe later~ 🦠",
-];
+type EmotionState = "happy" | "nervous" | "scared" | "giggle";
 
-const SCARED_LINES = [
-  "Don't kill me! 😱",
-  "No antibiotics please!! 😭",
-  "I'll leave the gut, I promise! 💧",
-];
+const LINES_BY_EMOTION: Record<EmotionState, string[]> = {
+  happy: [
+    "I live in street foods! 🍜",
+    "Fuchka is my cozy home! 😄",
+    "Chotpoti & jhalmuri = heaven 🦠",
+  ],
+  nervous: [
+    "Wait... why are you near the form? 👀",
+    "Please don't log in... 😰",
+    "Hey, step away from that button!",
+  ],
+  scared: [
+    "Don't kill me! 😱",
+    "No antibiotics please!! 😭",
+    "I'll leave the gut, I promise! 💧",
+  ],
+  giggle: [
+    "Hehe! I live in fuchka! 🥟",
+    "That tickles! Street food forever~ 😄",
+    "Catch me in the pani puri! 🦠",
+  ],
+};
 
 export function BacteriaWatcher() {
   const containerRef = useRef<HTMLDivElement>(null);
   const [pupilOffset, setPupilOffset] = useState({ x: 0, y: 0 });
   const [isBlinking, setIsBlinking] = useState(false);
-  const [isScared, setIsScared] = useState(false);
+  const [emotion, setEmotion] = useState<EmotionState>("happy");
   const [lineIndex, setLineIndex] = useState(0);
-  const scareTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Track cursor for eyes + detect if cursor/focus is interacting with the form
   useEffect(() => {
-    const triggerScared = (durationMs = 2400) => {
-      setIsScared(true);
-      if (scareTimeoutRef.current) clearTimeout(scareTimeoutRef.current);
-      scareTimeoutRef.current = setTimeout(() => {
-        // Stay scared if an input inside a form is still focused
-        const active = document.activeElement;
-        if (active && active.closest("form")) return;
-        setIsScared(false);
-      }, durationMs);
-    };
-
     const handleMouseMove = (e: MouseEvent) => {
       if (containerRef.current) {
         const rect = containerRef.current.getBoundingClientRect();
-        const centerX = rect.left + rect.width / 2;
-        const centerY = rect.top + rect.height / 2;
-        const dx = e.clientX - centerX;
-        const dy = e.clientY - centerY;
+        const cx = rect.left + rect.width / 2;
+        const cy = rect.top + rect.height / 2;
+        const dx = e.clientX - cx;
+        const dy = e.clientY - cy;
         const angle = Math.atan2(dy, dx);
-        const distance = Math.min(Math.hypot(dx, dy) / 28, 7.5);
+        const dist = Math.min(Math.hypot(dx, dy) / 28, 7.5);
         setPupilOffset({
-          x: Math.cos(angle) * distance,
-          y: Math.sin(angle) * distance,
+          x: Math.cos(angle) * dist,
+          y: Math.sin(angle) * dist,
         });
       }
 
-      const target = e.target as HTMLElement | null;
+      // Progressive proximity emotion based on distance to the <form>
+      const formEl = document.querySelector("form");
       const active = document.activeElement;
-      if (target && !target.closest("form") && !(active && active.closest("form"))) {
-        setIsScared(false);
+      if (active && active.closest("form")) {
+        setEmotion("scared");
+        return;
+      }
+
+      if (formEl) {
+        const fRect = formEl.getBoundingClientRect();
+        const clampedX = Math.max(fRect.left, Math.min(e.clientX, fRect.right));
+        const clampedY = Math.max(fRect.top, Math.min(e.clientY, fRect.bottom));
+        const distToForm = Math.hypot(e.clientX - clampedX, e.clientY - clampedY);
+
+        if (distToForm === 0) {
+          setEmotion((prev) => (prev === "giggle" ? "giggle" : "scared"));
+        } else if (distToForm < 95) {
+          setEmotion((prev) => (prev === "giggle" ? "giggle" : "nervous"));
+        } else {
+          setEmotion((prev) => (prev === "giggle" ? "giggle" : "happy"));
+        }
       }
     };
 
     const handleFormActivity = (e: Event) => {
       const target = e.target as HTMLElement | null;
       if (target && target.closest("form")) {
-        triggerScared(3000);
+        setEmotion("scared");
+        if (timerRef.current) clearTimeout(timerRef.current);
+        timerRef.current = setTimeout(() => {
+          const active = document.activeElement;
+          if (!active || !active.closest("form")) {
+            setEmotion("nervous");
+          }
+        }, 2500);
       }
     };
 
@@ -69,7 +94,7 @@ export function BacteriaWatcher() {
       setTimeout(() => {
         const active = document.activeElement;
         if (!active || !active.closest("form")) {
-          setIsScared(false);
+          setEmotion("happy");
         }
       }, 120);
     };
@@ -86,88 +111,129 @@ export function BacteriaWatcher() {
       document.removeEventListener("input", handleFormActivity);
       document.removeEventListener("pointerdown", handleFormActivity);
       document.removeEventListener("focusout", handleFocusOut);
-      if (scareTimeoutRef.current) clearTimeout(scareTimeoutRef.current);
+      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);
 
-  // Rotate speech bubble line every 4 seconds
+  // Cycle lines naturally
   useEffect(() => {
     const interval = setInterval(() => {
       setLineIndex((i) => i + 1);
-    }, 3600);
+    }, 3400);
     return () => clearInterval(interval);
   }, []);
 
-  // Natural blink when happy
+  // Natural blinking
   useEffect(() => {
     const interval = setInterval(() => {
-      if (isScared) return;
+      if (emotion === "scared") return;
       setIsBlinking(true);
-      setTimeout(() => setIsBlinking(false), 140);
-    }, 3800);
+      setTimeout(() => setIsBlinking(false), 130);
+    }, 3600);
     return () => clearInterval(interval);
-  }, [isScared]);
+  }, [emotion]);
 
-  const activeText = isScared
-    ? SCARED_LINES[lineIndex % SCARED_LINES.length]
-    : HAPPY_LINES[lineIndex % HAPPY_LINES.length];
+  const handleMascotClick = () => {
+    setEmotion("giggle");
+    setLineIndex((i) => i + 1);
+    if (timerRef.current) clearTimeout(timerRef.current);
+    timerRef.current = setTimeout(() => setEmotion("happy"), 2400);
+  };
+
+  const lines = LINES_BY_EMOTION[emotion];
+  const activeText = lines[lineIndex % lines.length];
+
+  // Smoothly morphed mouth path per emotional state
+  const mouthPath =
+    emotion === "happy"
+      ? "M 82 120 Q 100 136 118 120"
+      : emotion === "giggle"
+      ? "M 80 118 Q 100 140 120 118"
+      : emotion === "nervous"
+      ? "M 84 125 Q 100 121 116 125"
+      : "M 90 126 Q 100 116 110 126 Q 100 138 90 126";
 
   return (
     <div ref={containerRef} className="relative flex flex-col items-center justify-center select-none">
       {/* Speech Bubble */}
       <AnimatePresence mode="wait">
         <motion.div
-          key={`${isScared ? "scared" : "happy"}-${activeText}`}
-          initial={{ opacity: 0, y: 6, scale: 0.92 }}
+          key={`${emotion}-${activeText}`}
+          initial={{ opacity: 0, y: 6, scale: 0.94 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -4, scale: 0.94 }}
-          transition={{ duration: 0.2 }}
-          className={`relative mb-2 rounded-2xl border px-3.5 py-1.5 text-xs font-bold shadow-lg backdrop-blur-md ${
-            isScared
+          transition={{ duration: 0.22, ease: "easeOut" }}
+          className={`relative mb-2 rounded-2xl border px-3.5 py-1.5 text-xs font-bold shadow-lg backdrop-blur-md transition-colors duration-300 ${
+            emotion === "scared"
               ? "border-rose-200 bg-rose-50 text-rose-700"
-              : "border-white/35 bg-white/95 text-emerald-900"
+              : emotion === "nervous"
+              ? "border-amber-200 bg-amber-50 text-amber-800"
+              : "border-white/40 bg-white/95 text-emerald-900"
           }`}
         >
           {activeText}
           <span
-            className={`absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b border-r ${
-              isScared ? "border-rose-200 bg-rose-50" : "border-white/35 bg-white/95"
+            className={`absolute -bottom-1.5 left-1/2 h-3 w-3 -translate-x-1/2 rotate-45 border-b border-r transition-colors duration-300 ${
+              emotion === "scared"
+                ? "border-rose-200 bg-rose-50"
+                : emotion === "nervous"
+                ? "border-amber-200 bg-amber-50"
+                : "border-white/40 bg-white/95"
             }`}
           />
         </motion.div>
       </AnimatePresence>
 
-      {/* Soft glow behind microbe */}
-      <div
-        className={`pointer-events-none absolute top-14 h-44 w-44 rounded-full blur-2xl transition-colors duration-300 ${
-          isScared ? "bg-rose-300/35" : "bg-emerald-300/30"
+      {/* Dynamic Ambient Glow */}
+      <motion.div
+        animate={{
+          scale: emotion === "scared" ? 0.92 : emotion === "giggle" ? 1.12 : 1,
+          opacity: emotion === "scared" ? 0.45 : 0.3,
+        }}
+        transition={{ duration: 0.4 }}
+        className={`pointer-events-none absolute top-12 h-40 w-40 rounded-full blur-2xl transition-colors duration-500 ${
+          emotion === "scared"
+            ? "bg-rose-300"
+            : emotion === "nervous"
+            ? "bg-amber-300"
+            : "bg-emerald-300"
         }`}
       />
 
-      <motion.div
+      {/* Interactive Clickable Bacteria */}
+      <motion.button
+        type="button"
+        onClick={handleMascotClick}
+        whileTap={{ scale: 0.92 }}
         animate={
-          isScared
-            ? { x: [-2, 2, -2, 2, 0], y: [0, 2, 0], rotate: [-2, 2, -2, 0] }
+          emotion === "scared"
+            ? { x: [-2, 2, -2, 2, 0], y: [0, 2, 0], rotate: [-1.5, 1.5, -1.5, 0] }
+            : emotion === "giggle"
+            ? { y: [0, -12, 0, -6, 0], rotate: [-4, 4, -3, 0], scale: [1, 1.06, 1] }
+            : emotion === "nervous"
+            ? { y: [0, -3, 0], rotate: [-0.8, 0.8, -0.8] }
             : { y: [0, -8, 0], rotate: [-1.5, 1.5, -1.5] }
         }
         transition={
-          isScared
-            ? { duration: 0.35, repeat: Infinity, ease: "easeInOut" }
-            : { duration: 4.5, repeat: Infinity, ease: "easeInOut" }
+          emotion === "scared"
+            ? { duration: 0.32, repeat: Infinity, ease: "easeInOut" }
+            : emotion === "giggle"
+            ? { duration: 0.55, ease: "easeOut" }
+            : { duration: 4.2, repeat: Infinity, ease: "easeInOut" }
         }
-        className="relative"
+        aria-label="Click friendly bacteria mascot"
+        className="relative cursor-pointer focus:outline-none"
       >
         <svg
-          width="176"
-          height="176"
+          width="168"
+          height="168"
           viewBox="0 0 200 200"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
-          aria-label="Animated bacteria reacting to form interaction"
         >
-          {/* Wiggling Cilia / Pili */}
+          {/* Cilia / Pili */}
           <g
-            stroke={isScared ? "#fecdd3" : "#a7f3d0"}
+            stroke={emotion === "scared" ? "#fecdd3" : emotion === "nervous" ? "#fde68a" : "#a7f3d0"}
             strokeWidth="5"
             strokeLinecap="round"
             opacity="0.88"
@@ -185,11 +251,11 @@ export function BacteriaWatcher() {
             <line x1="58" y1="34" x2="66" y2="46" />
           </g>
 
-          {/* Organic Capsule Body */}
+          {/* Capsule Body */}
           <path
             d="M100 34 C142 34, 168 62, 166 104 C164 146, 138 168, 100 166 C62 168, 36 146, 34 104 C32 62, 58 34, 100 34 Z"
             fill="url(#bacteriaGrad)"
-            stroke={isScared ? "#fecdd3" : "#d1fae5"}
+            stroke={emotion === "scared" ? "#fecdd3" : emotion === "nervous" ? "#fde68a" : "#d1fae5"}
             strokeWidth="3"
           />
 
@@ -198,40 +264,73 @@ export function BacteriaWatcher() {
           <circle cx="144" cy="128" r="9" fill="#059669" opacity="0.3" />
           <circle cx="132" cy="58" r="5" fill="#6ee7b7" opacity="0.45" />
 
-          {/* Worried Eyebrows when Scared */}
-          {isScared && (
-            <g stroke="#064e3b" strokeWidth="3.5" strokeLinecap="round">
-              <path d="M62 72 L86 66" />
-              <path d="M138 72 L114 66" />
-            </g>
+          {/* Sweat Drop when Nervous */}
+          {emotion === "nervous" && (
+            <motion.path
+              d="M150 56 C146 64, 146 70, 150 72 C154 70, 154 64, 150 56 Z"
+              fill="#38bdf8"
+              animate={{ y: [0, 6, 0], opacity: [0.9, 0.4, 0.9] }}
+              transition={{ duration: 1.2, repeat: Infinity }}
+            />
           )}
 
-          {/* Left Eye Sclera */}
+          {/* Smooth Morphing Eyebrows */}
+          <motion.path
+            animate={{
+              d:
+                emotion === "scared"
+                  ? "M 62 72 L 86 64"
+                  : emotion === "nervous"
+                  ? "M 62 70 L 86 68"
+                  : "M 64 68 L 86 68",
+            }}
+            transition={{ duration: 0.25 }}
+            stroke="#064e3b"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            opacity={emotion === "happy" ? 0.35 : 0.9}
+          />
+          <motion.path
+            animate={{
+              d:
+                emotion === "scared"
+                  ? "M 138 72 L 114 64"
+                  : emotion === "nervous"
+                  ? "M 138 70 L 114 68"
+                  : "M 136 68 L 114 68",
+            }}
+            transition={{ duration: 0.25 }}
+            stroke="#064e3b"
+            strokeWidth="3.5"
+            strokeLinecap="round"
+            opacity={emotion === "happy" ? 0.35 : 0.9}
+          />
+
+          {/* Left & Right Eye Sclera */}
           <ellipse
             cx="77"
             cy="92"
-            rx={isScared ? 17 : 16}
-            ry={isBlinking ? 2 : isScared ? 19 : 18}
+            rx={emotion === "scared" ? 17 : 16}
+            ry={isBlinking ? 2 : emotion === "scared" ? 19 : 18}
             fill="white"
             className="transition-all duration-100"
           />
-          {/* Right Eye Sclera */}
           <ellipse
             cx="123"
             cy="92"
-            rx={isScared ? 17 : 16}
-            ry={isBlinking ? 2 : isScared ? 19 : 18}
+            rx={emotion === "scared" ? 17 : 16}
+            ry={isBlinking ? 2 : emotion === "scared" ? 19 : 18}
             fill="white"
             className="transition-all duration-100"
           />
 
-          {/* Cursor-Tracking Pupils */}
+          {/* Pupils */}
           {!isBlinking && (
             <>
               <circle
                 cx={77 + pupilOffset.x}
                 cy={92 + pupilOffset.y}
-                r={isScared ? 6.5 : 8}
+                r={emotion === "scared" ? 5.8 : emotion === "nervous" ? 7 : 8}
                 fill="#064e3b"
               />
               <circle
@@ -244,7 +343,7 @@ export function BacteriaWatcher() {
               <circle
                 cx={123 + pupilOffset.x}
                 cy={92 + pupilOffset.y}
-                r={isScared ? 6.5 : 8}
+                r={emotion === "scared" ? 5.8 : emotion === "nervous" ? 7 : 8}
                 fill="#064e3b"
               />
               <circle
@@ -256,44 +355,33 @@ export function BacteriaWatcher() {
             </>
           )}
 
-          {/* Crying Teardrops when Scared */}
-          {isScared && (
+          {/* Teardrops when Scared */}
+          {emotion === "scared" && (
             <g>
               <motion.path
                 d="M68 110 C64 118, 64 124, 68 126 C72 124, 72 118, 68 110 Z"
                 fill="#38bdf8"
                 animate={{ y: [0, 12, 0], opacity: [0.95, 0.3, 0.95] }}
-                transition={{ duration: 0.9, repeat: Infinity }}
+                transition={{ duration: 0.85, repeat: Infinity }}
               />
               <motion.path
                 d="M132 110 C128 118, 128 124, 132 126 C136 124, 136 118, 132 110 Z"
                 fill="#38bdf8"
                 animate={{ y: [0, 12, 0], opacity: [0.95, 0.3, 0.95] }}
-                transition={{ duration: 0.9, delay: 0.35, repeat: Infinity }}
+                transition={{ duration: 0.85, delay: 0.35, repeat: Infinity }}
               />
             </g>
           )}
 
-          {/* Mouth: Happy Smile vs Scared Trembling "O" */}
-          {isScared ? (
-            <ellipse
-              cx="100"
-              cy="128"
-              rx="10"
-              ry="12"
-              fill="#064e3b"
-              stroke="#a7f3d0"
-              strokeWidth="2"
-            />
-          ) : (
-            <path
-              d="M84 122 Q100 134 116 122"
-              stroke="#064e3b"
-              strokeWidth="4.5"
-              strokeLinecap="round"
-              fill="none"
-            />
-          )}
+          {/* Smooth Morphing Mouth */}
+          <motion.path
+            animate={{ d: mouthPath }}
+            transition={{ duration: 0.25, ease: "easeOut" }}
+            stroke="#064e3b"
+            strokeWidth="4.5"
+            strokeLinecap="round"
+            fill={emotion === "scared" ? "#064e3b" : "none"}
+          />
 
           <defs>
             <linearGradient
@@ -310,7 +398,7 @@ export function BacteriaWatcher() {
             </linearGradient>
           </defs>
         </svg>
-      </motion.div>
+      </motion.button>
     </div>
   );
 }

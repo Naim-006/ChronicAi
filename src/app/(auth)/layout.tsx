@@ -76,7 +76,7 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
                 />
               </div>
               <h1 className="mt-2.5 font-display text-2xl font-black tracking-tight text-white">
-                {portalLabel}
+                {isSignup ? "Create account" : "Welcome back"}
               </h1>
             </div>
           </div>
@@ -88,7 +88,7 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
 
         {/* DESKTOP (lg+): Clean Wider Split-Screen Card */}
         <div className="relative z-10 hidden min-h-screen flex-col lg:flex">
-          <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-8 pt-5">
+          <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-8 pt-4">
             <Link href="/" className="flex items-center gap-2.5">
               <span className="flex h-9 w-9 items-center justify-center overflow-hidden rounded-xl border border-slate-200/80 bg-white p-1 shadow-xs dark:border-white/15">
                 <Image
@@ -129,10 +129,10 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
             </div>
           </header>
 
-          <main className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-8 py-5">
-            <div className="grid w-full max-w-[1000px] grid-cols-12 overflow-hidden rounded-[2rem] border border-slate-200/90 bg-white p-3.5 shadow-2xl shadow-slate-300/45 dark:border-white/10 dark:bg-[#0b1715] dark:shadow-black/60">
+          <main className="mx-auto flex w-full max-w-6xl flex-1 items-center justify-center px-8 py-3">
+            <div className="grid w-full max-w-[960px] grid-cols-12 overflow-hidden rounded-[2rem] border border-slate-200/90 bg-white p-3 shadow-2xl shadow-slate-300/45 dark:border-white/10 dark:bg-[#0b1715] dark:shadow-black/60">
               {/* Left Visual Panel: Welcome + Cursor-Tracking Bacteria Mascot */}
-              <div className="col-span-5 relative flex flex-col items-center justify-between overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 p-8 text-center text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
+              <div className="col-span-5 relative flex flex-col items-center justify-between overflow-hidden rounded-[1.5rem] bg-gradient-to-br from-emerald-600 via-teal-600 to-emerald-800 p-7 text-center text-white dark:from-[#06241d] dark:via-[#083027] dark:to-[#041512]">
                 <svg
                   viewBox="0 0 200 400"
                   className="pointer-events-none absolute -right-12 top-0 h-full w-48 opacity-15"
@@ -145,21 +145,18 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
                   />
                 </svg>
 
-                <div className="relative z-10 space-y-2 pt-2">
-                  <span className="inline-block rounded-full border border-white/25 bg-white/15 px-3 py-1 text-[10px] font-bold uppercase tracking-wider text-emerald-50">
-                    {portalLabel}
-                  </span>
-                  <h1 className="font-display text-3xl font-black tracking-tight text-white">
+                <div className="relative z-10 space-y-1.5 pt-1">
+                  <h1 className="font-display text-2xl font-black tracking-tight text-white xl:text-3xl">
                     {isSignup ? "Join ChronicAI" : "Welcome back"}
                   </h1>
-                  <p className="mx-auto max-w-[230px] text-xs leading-relaxed text-emerald-50/85">
+                  <p className="mx-auto max-w-[220px] text-xs leading-relaxed text-emerald-50/85">
                     {isSignup
                       ? "Create your account to keep your health records in one calm place."
                       : "Sign in to access your health vault and clinical copilot."}
                   </p>
                 </div>
 
-                <div className="relative z-10 my-4">
+                <div className="relative z-10 my-2">
                   <BacteriaWatcher />
                 </div>
 
@@ -169,7 +166,7 @@ function AuthLayoutInner({ children }: { children: React.ReactNode }) {
               </div>
 
               {/* Right Panel: Just the Clean Form */}
-              <div className="col-span-7 flex flex-col justify-center px-8 py-6 xl:px-10">
+              <div className="col-span-7 flex flex-col justify-center px-7 py-5 xl:px-9">
                 {children}
               </div>
             </div>

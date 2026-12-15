@@ -337,10 +337,10 @@ function LoginForm() {
           <label
             htmlFor="judge-toggle"
             className={cn(
-              "flex cursor-pointer select-none items-center gap-2.5 rounded-xl border border-dashed px-3 py-2 transition-colors",
+              "flex cursor-pointer select-none items-center gap-2.5 rounded-xl border border-dashed px-3 py-2.5 transition-colors",
               judgeMode
-                ? "border-emerald-400/60 bg-emerald-500/15"
-                : "border-slate-200 dark:border-white/15 bg-slate-50/80 dark:bg-white/[0.04] hover:border-white/25"
+                ? "border-emerald-500 bg-emerald-50 dark:border-emerald-400/60 dark:bg-emerald-500/15"
+                : "border-emerald-300 bg-emerald-50/70 hover:border-emerald-400 dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-white/25"
             )}
           >
             <input
@@ -348,12 +348,12 @@ function LoginForm() {
               type="checkbox"
               checked={judgeMode}
               onChange={(e) => handleJudgeToggle(e.target.checked)}
-              className="h-4 w-4 shrink-0 cursor-pointer rounded border-slate-300 accent-emerald-600 dark:border-white/30 dark:accent-emerald-400"
+              className="h-4 w-4 shrink-0 cursor-pointer rounded border-emerald-400 accent-emerald-600 dark:border-white/30 dark:accent-emerald-400"
             />
-            <span className="text-xs font-semibold text-emerald-700 dark:text-emerald-200">
+            <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-200">
               Credentials for judge
             </span>
-            <span className="ml-auto font-mono text-[10px] text-slate-600 dark:text-white/70">
+            <span className="ml-auto font-mono text-[10px] font-medium text-emerald-700/80 dark:text-white/70">
               auto-fill
             </span>
           </label>
