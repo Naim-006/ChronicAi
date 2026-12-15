@@ -629,3 +629,10 @@ nextjs-portal {
   -webkit-font-smoothing: antialiased;
 }
 
+
+/* Telegram-style circular theme reveal */
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
