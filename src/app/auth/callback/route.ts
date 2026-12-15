@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { isAdminEmail } from "@/lib/admin-auth";
+import { getRegistrationSettings } from "@/lib/registration-settings";
 
 function safeNext(value: string | null): string | null {
   if (!value) return null;
@@ -80,6 +81,27 @@ export async function GET(request: Request) {
   if (accountType === "admin" || isAdminEmail(data.user.email)) {
     await supabase.auth.signOut();
     return NextResponse.redirect(loginErrorUrl("wrong_portal"));
+  }
+
+  // Enforce admin pause on new patient or doctor registrations
+  if (isNewUser) {
+    const regSettings = await getRegistrationSettings();
+    if (!isDoctorPortal && regSettings.patientRegistrationPaused) {
+      try {
+        const adminClient = createAdminClient();
+        await adminClient.auth.admin.deleteUser(userId);
+      } catch {}
+      await supabase.auth.signOut();
+      return NextResponse.redirect(loginErrorUrl("registration_paused"));
+    }
+    if (isDoctorPortal && regSettings.doctorRegistrationPaused) {
+      try {
+        const adminClient = createAdminClient();
+        await adminClient.auth.admin.deleteUser(userId);
+      } catch {}
+      await supabase.auth.signOut();
+      return NextResponse.redirect(loginErrorUrl("doctor_registration_paused"));
+    }
   }
 
   try {

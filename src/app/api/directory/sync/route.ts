@@ -12,7 +12,8 @@ export async function POST(req: NextRequest) {
     const body = await req.json().catch(() => ({}));
 
     if (typeof body.customUrl === "string" && body.customUrl.trim()) {
-      const result = await scrapeCustomWebUrl(body.customUrl.trim());
+      const maxPages = Math.min(30, Math.max(1, Number(body.maxPages ?? 10)));
+      const result = await scrapeCustomWebUrl(body.customUrl.trim(), { maxPages, maxDoctors: 150 });
       return NextResponse.json(result);
     }
 

@@ -270,41 +270,268 @@ async function diffAndUpsertDoctors(results: ScrapedDoctor[]): Promise<{
   return { inserted, updated, unchanged, dbError };
 }
 
-export async function scrapeCustomWebUrl(targetUrl: string): Promise<{
+function discoverLinksFromHtml(html: string, pageUrl: string, origin: string) {
+  const doctorLinks: string[] = [];
+  const nextPages: string[] = [];
+
+  // 1. <link rel="next" href="...">
+  const relNextLinks = [...html.matchAll(/<link[^>]+rel=["']next["'][^>]+href=["']([^"']+)["']/gi)];
+  for (const m of relNextLinks) {
+    try {
+      const abs = new URL(m[1], pageUrl).toString();
+      if (abs.startsWith(origin)) nextPages.push(abs);
+    } catch {}
+  }
+
+  // 2. All <a ... href="..."> tags
+  const anchorMatches = [...html.matchAll(/<a\b([^>]*)>([\s\S]*?)<\/a>/gi)];
+  for (const m of anchorMatches) {
+    const attrs = m[1] || "";
+    const innerText = (m[2] || "").replace(/<[^>]+>/g, " ").trim().toLowerCase();
+    const hrefMatch = attrs.match(/href=["']([^"'#]+)["']/i);
+    if (!hrefMatch) continue;
+
+    let absUrl: string;
+    try {
+      absUrl = new URL(hrefMatch[1], pageUrl).toString();
+    } catch {
+      continue;
+    }
+    if (!absUrl.startsWith(origin)) continue;
+
+    const isPaginationAttr = /rel=["']next["']/i.test(attrs) || /aria-label=["'][^"']*next/i.test(attrs);
+    const isPaginationQuery = /[?&](?:page|paged|p)=\d+|\/page\/\d+\/?/i.test(absUrl);
+    const isPaginationText = /^(?:next|›|»|→|\d{1,3})$/.test(innerText) || innerText.includes("next page");
+
+    if (isPaginationAttr || (isPaginationQuery && (isPaginationText || !/\/doctor\/[^/?#]+$/i.test(absUrl)))) {
+      if (absUrl !== pageUrl) nextPages.push(absUrl);
+      continue;
+    }
+
+    if (/(?:\/doctor\/|\/doctors\/|\/specialist|\/physician|\/dr-|dr-)/i.test(absUrl) && !isPaginationQuery) {
+      if (absUrl !== pageUrl) doctorLinks.push(absUrl);
+    }
+  }
+
+  return {
+    doctorLinks: [...new Set(doctorLinks)],
+    nextPages: [...new Set(nextPages)],
+  };
+}
+
+const NON_DHAKA_CITIES = [
+  "Chattogram",
+  "Chittagong",
+  "Sylhet",
+  "Bogura",
+  "Rajshahi",
+  "Khulna",
+  "Mymensingh",
+  "Rangpur",
+  "Dinajpur",
+  "Kushtia",
+  "Barishal",
+  "Narayanganj",
+  "Gazipur",
+  "Savar",
+  "Noakhali",
+  "Comilla",
+  "Cumilla",
+];
+
+function inferCityFromBranch(branchName: string | null): string | null {
+  if (!branchName) return "Dhaka";
+  const lower = branchName.toLowerCase();
+  const nonDhaka = NON_DHAKA_CITIES.find((c) => lower.includes(c.toLowerCase()));
+  return nonDhaka || "Dhaka";
+}
+
+async function scrapePopularDiagnostic(
+  targetUrl: string,
+  html: string,
+  maxPages: number,
+  maxDoctors: number
+): Promise<{ pagesCrawled: number; doctors: ScrapedDoctor[] }> {
+  const origin = new URL(targetUrl).origin;
+  let apiBase = "https://api.populardiagnostic.com";
+  let token = "UCbuv3xIyFsMS9pycQzIiwdwaiS3izz4";
+
+  // Dynamically extract current bundle URL & public token if present
+  const scriptMatch = html.match(/src=["'](\/assets\/index-[^"']+\.js)["']/i);
+  if (scriptMatch?.[1]) {
+    try {
+      const jsRes = await fetchWithTimeout(`${origin}${scriptMatch[1]}`, 10000);
+      if (jsRes.ok) {
+        const js = await jsRes.text();
+        const apiMatch = js.match(/["'](https:\/\/api\.populardiagnostic\.com)["']/);
+        if (apiMatch?.[1]) apiBase = apiMatch[1];
+        const tokMatch = js.match(
+          /api\.populardiagnostic\.com["'],\s*[a-zA-Z0-9_$]+=["']([A-Za-z0-9]{20,48})["']/
+        );
+        if (tokMatch?.[1]) token = tokMatch[1];
+      }
+    } catch {
+      // fall back to known public endpoint/token
+    }
+  }
+
+  const doctors: ScrapedDoctor[] = [];
+  let pagesCrawled = 0;
+
+  for (let p = 1; p <= maxPages; p++) {
+    const apiUrl = `${apiBase}/api/doctors?token=${encodeURIComponent(token)}&page=${p}`;
+    const res = await fetchWithTimeout(apiUrl, 12000);
+    if (!res.ok) break;
+    const json: any = await res.json();
+    const rows: any[] = json?.data?.data || [];
+    const lastPage = Number(json?.data?.last_page || 1);
+    pagesCrawled++;
+
+    for (const row of rows) {
+      if (doctors.length >= maxDoctors) break;
+      const name = String(row?.name || "").trim();
+      if (!name) continue;
+
+      const specs = (row.specialists || [])
+        .map((s: any) => s?.specialist?.name)
+        .filter(Boolean);
+      const branches = (row.branches || [])
+        .map((b: any) => b?.branch?.name)
+        .filter(Boolean);
+      const firstBranch = branches[0] || null;
+      const city = inferCityFromBranch(firstBranch);
+      const days = (row.schedule || []).map((s: any) => s?.day).filter(Boolean);
+
+      const chambers: ScrapedChamber[] = branches.map((bName: string) => ({
+        name: `Popular Diagnostic Centre — ${bName}`,
+        address: days.length > 0 ? `${bName} (${days.join(", ")})` : bName,
+        city: inferCityFromBranch(bName),
+        phone: null,
+        fee: null,
+        mapUrl: null,
+      }));
+
+      doctors.push({
+        source_url: `${origin}/doctordetail/${row.id}`,
+        name,
+        alternate_name: row.degree ? String(row.degree).trim() : null,
+        specialty: specs[0] || "Specialist",
+        categories: specs,
+        city,
+        hospitals: branches.map((b: string) => `Popular Diagnostic Centre, ${b}`),
+        primary_hospital: firstBranch
+          ? `Popular Diagnostic Centre, ${firstBranch}`
+          : "Popular Diagnostic Centre",
+        address: firstBranch
+          ? `${firstBranch}${days.length > 0 ? ` · ${days.join(", ")}` : ""}`
+          : null,
+        phone: null,
+        fee: null,
+        bmdc_number: null,
+        image_url: row.image ? String(row.image) : null,
+        chambers,
+      });
+    }
+
+    if (p >= lastPage || doctors.length >= maxDoctors || rows.length === 0) {
+      break;
+    }
+  }
+
+  return { pagesCrawled, doctors };
+}
+
+export async function scrapeCustomWebUrl(
+  targetUrl: string,
+  options?: { maxPages?: number; maxDoctors?: number }
+): Promise<{
+  pagesCrawled: number;
+  linksDiscovered: number;
   scraped: number;
   inserted: number;
   updated: number;
   unchanged: number;
   dbError?: string;
 }> {
-  const res = await fetchWithTimeout(targetUrl, 10000);
-  if (!res.ok) {
-    throw new Error(`Could not fetch URL (${res.status})`);
-  }
-  const html = await res.text();
+  const maxPages = Math.min(30, Math.max(1, options?.maxPages ?? 10));
+  const maxDoctors = Math.min(500, Math.max(10, options?.maxDoctors ?? 150));
   const origin = new URL(targetUrl).origin;
 
-  // 1. Try parsing the page directly as a doctor profile
-  const direct = await scrapeDoctorPage(targetUrl);
-  const collected: ScrapedDoctor[] = [];
-  if (direct) {
-    collected.push(direct);
+  // Special SPA/API support for Popular Diagnostic Centre
+  if (/populardiagnostic\.com/i.test(origin)) {
+    const landingRes = await fetchWithTimeout(targetUrl, 10000);
+    if (!landingRes.ok) {
+      throw new Error(`Could not fetch URL (${landingRes.status})`);
+    }
+    const landingHtml = await landingRes.text();
+    const { pagesCrawled, doctors } = await scrapePopularDiagnostic(
+      targetUrl,
+      landingHtml,
+      maxPages,
+      maxDoctors
+    );
+    const deduped = Array.from(new Map(doctors.map((d) => [d.source_url, d])).values());
+    const dbRes = await diffAndUpsertDoctors(deduped);
+    return {
+      pagesCrawled,
+      linksDiscovered: deduped.length,
+      scraped: deduped.length,
+      inserted: dbRes.inserted,
+      updated: dbRes.updated,
+      unchanged: dbRes.unchanged,
+      dbError: dbRes.dbError,
+    };
   }
 
-  // 2. Also discover any doctor links on the page (for directory/hospital listing pages)
-  const hrefs = [...html.matchAll(/href=["']([^"']*(?:\/doctor\/|\/doctors\/|dr-)[^"']*)["']/gi)]
-    .map((m) => {
-      try {
-        return new URL(m[1], origin).toString();
-      } catch {
-        return null;
-      }
-    })
-    .filter((u): u is string => Boolean(u && u !== targetUrl));
+  const visitedPages = new Set<string>();
+  const pageQueue: string[] = [targetUrl];
+  const discoveredDoctorUrls = new Set<string>();
+  const collected: ScrapedDoctor[] = [];
 
-  const uniqueLinks = [...new Set(hrefs)].slice(0, 25);
-  for (let i = 0; i < uniqueLinks.length; i += 5) {
-    const batch = uniqueLinks.slice(i, i + 5);
+  while (pageQueue.length > 0 && visitedPages.size < maxPages) {
+    const currentUrl = pageQueue.shift()!;
+    if (visitedPages.has(currentUrl)) continue;
+    visitedPages.add(currentUrl);
+
+    let html = "";
+    try {
+      const res = await fetchWithTimeout(currentUrl, 10000);
+      if (!res.ok) {
+        if (visitedPages.size === 1) {
+          throw new Error(`Could not fetch URL (${res.status})`);
+        }
+        continue;
+      }
+      html = await res.text();
+    } catch (err) {
+      if (visitedPages.size === 1) throw err;
+      continue;
+    }
+
+    // Try parsing the current page itself if it's a doctor profile
+    if (visitedPages.size === 1) {
+      const direct = await scrapeDoctorPage(currentUrl);
+      if (direct) collected.push(direct);
+    }
+
+    const { doctorLinks, nextPages } = discoverLinksFromHtml(html, currentUrl, origin);
+    for (const dUrl of doctorLinks) {
+      if (discoveredDoctorUrls.size < maxDoctors) {
+        discoveredDoctorUrls.add(dUrl);
+      }
+    }
+    for (const pUrl of nextPages) {
+      if (!visitedPages.has(pUrl) && !pageQueue.includes(pUrl)) {
+        pageQueue.push(pUrl);
+      }
+    }
+
+    if (discoveredDoctorUrls.size >= maxDoctors) break;
+  }
+
+  const uniqueLinks = [...discoveredDoctorUrls].slice(0, maxDoctors);
+  for (let i = 0; i < uniqueLinks.length; i += 6) {
+    const batch = uniqueLinks.slice(i, i + 6);
     const settled = await Promise.all(batch.map((u) => scrapeDoctorPage(u)));
     for (const d of settled) {
       if (d) collected.push(d);
@@ -315,6 +542,8 @@ export async function scrapeCustomWebUrl(targetUrl: string): Promise<{
   const dbRes = await diffAndUpsertDoctors(deduped);
 
   return {
+    pagesCrawled: visitedPages.size,
+    linksDiscovered: uniqueLinks.length,
     scraped: deduped.length,
     inserted: dbRes.inserted,
     updated: dbRes.updated,

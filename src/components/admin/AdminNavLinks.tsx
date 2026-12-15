@@ -2,12 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { FileText, Globe, Stethoscope } from "lucide-react";
+import { FileText, Globe, Stethoscope, Users } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ADMIN_NAV_ITEMS = [
   { name: "Doctor Reviews", href: "/admin", icon: Stethoscope, exact: true },
   { name: "Doctor Directory", href: "/admin/directory", icon: Globe, exact: false },
+  { name: "Patients", href: "/admin/patients", icon: Users, exact: false },
   { name: "Legal Docs", href: "/admin/legal", icon: FileText, exact: false },
 ];
 
