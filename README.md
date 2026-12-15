@@ -1,4 +1,4 @@
-<div align="center">
+<div align="center"> 
 
 # 🩺 ChronicAI · Lifelong Health Intelligence & Clinical Copilot
 ### *Your Entire Medical Life. Synthesized, Grounded & Patient-First.*
