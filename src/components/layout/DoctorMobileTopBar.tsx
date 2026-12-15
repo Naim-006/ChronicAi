@@ -47,7 +47,7 @@ export function DoctorMobileTopBar() {
   }, [isMenuOpen]);
 
   return (
-    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-slate-200/80 dark:border-white/[0.08] bg-white/90 dark:bg-[#070d18]/90 px-4 backdrop-blur-xl lg:hidden">
+    <header className="sticky top-0 z-30 flex h-16 w-full items-center justify-between border-b border-slate-200/80 dark:border-white/[0.08] bg-white/85 dark:bg-[#0b1715]/90 px-4 backdrop-blur-2xl lg:hidden">
       {/* Brand */}
       <Link href="/doctor/dashboard" className="flex items-center gap-2.5">
         <div className="relative flex h-8 w-10 shrink-0 items-center justify-center rounded-lg overflow-hidden bg-white border border-slate-200/80 p-0.5">
@@ -103,7 +103,7 @@ export function DoctorMobileTopBar() {
           </button>
 
           {isMenuOpen && (
-            <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white dark:bg-[#0c1322] p-2 shadow-xl z-50">
+            <div className="absolute right-0 mt-2 w-64 rounded-2xl border border-slate-200/80 dark:border-white/[0.08] bg-white/95 dark:bg-[#0b1715]/95 backdrop-blur-xl p-2 shadow-xl z-50">
               <div className="p-3 border-b border-slate-100 dark:border-white/[0.06]">
                 <div className="flex items-center gap-1.5">
                   <span className="font-bold text-xs text-slate-900 dark:text-white truncate">

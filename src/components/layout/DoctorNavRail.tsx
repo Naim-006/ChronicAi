@@ -175,7 +175,7 @@ export function DoctorNavRail() {
           className={cn(
             "flex h-full flex-col overflow-visible rounded-[20px] select-none",
             "border border-slate-200/80 dark:border-white/[0.08]",
-            "bg-white/95 supports-[backdrop-filter]:bg-white/80 dark:bg-[#09121e] dark:supports-[backdrop-filter]:bg-[#09121e]/72",
+            "bg-white/90 supports-[backdrop-filter]:bg-white/80 dark:bg-[#0b1715]/90 dark:supports-[backdrop-filter]:bg-[#0b1715]/80",
             "[backdrop-filter:blur(20px)_saturate(140%)]",
             "shadow-[0_14px_40px_-12px_rgba(15,23,42,0.18)] dark:shadow-[0_18px_48px_-12px_rgba(0,0,0,0.65)]"
           )}
@@ -391,7 +391,7 @@ export function DoctorNavRail() {
                     exit={reducedMotion ? undefined : { opacity: 0, scale: 0.96, y: 4 }}
                     transition={{ duration: 0.16, ease: "easeOut" }}
                     className={cn(
-                      "absolute bottom-full z-50 mb-2 w-56 origin-bottom rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-xl [backdrop-filter:blur(16px)] dark:border-white/10 dark:bg-[#0c1626]/95 dark:shadow-black/50",
+                      "absolute bottom-full z-50 mb-2 w-56 origin-bottom rounded-2xl border border-slate-200/90 bg-white/95 p-1.5 shadow-xl [backdrop-filter:blur(16px)] dark:border-white/10 dark:bg-[#0b1715]/95 dark:shadow-black/50",
                       isCollapsed ? "left-0" : "left-0 right-0 w-auto"
                     )}
                   >
@@ -443,7 +443,7 @@ export function DoctorNavRail() {
                     initials || "DR"
                   )}
                   {isDoctor && (
-                    <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full bg-emerald-400 ring-1 ring-[#09121e]" />
+                    <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full bg-emerald-400 ring-1 ring-[#0b1715]" />
                   )}
                 </div>
 

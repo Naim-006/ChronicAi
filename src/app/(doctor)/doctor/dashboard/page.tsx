@@ -71,7 +71,7 @@ export default function DoctorDashboardPage() {
   return (
     <div className="mx-auto max-w-5xl space-y-6">
       {/* Executive Clinical Header */}
-      <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200/80 bg-white/90 p-5 shadow-xs backdrop-blur-md dark:border-white/[0.08] dark:bg-slate-900/70 sm:flex-row sm:items-center sm:p-6">
+      <div className="flex flex-col justify-between gap-4 rounded-3xl border border-slate-200/90 bg-white/85 p-5 shadow-lg shadow-slate-300/30 backdrop-blur-2xl dark:border-white/10 dark:bg-[#0b1715]/90 dark:shadow-black/40 sm:flex-row sm:items-center sm:p-6">
         <div className="flex items-center gap-4">
           <div className="relative flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-base font-extrabold text-white shadow-sm">
             {avatarUrl ? (
@@ -117,7 +117,7 @@ export default function DoctorDashboardPage() {
       {/* Main Grid: Scan QR Action + Quick Summary */}
       <div className="grid gap-5 lg:grid-cols-3">
         {/* Primary Scan Card */}
-        <Card className="relative overflow-hidden rounded-3xl border-emerald-200/80 bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/60 shadow-sm dark:border-emerald-500/20 dark:from-emerald-950/30 dark:via-slate-900/90 dark:to-teal-950/20 lg:col-span-2">
+        <Card className="relative overflow-hidden rounded-3xl border-emerald-200/80 bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/60 shadow-lg shadow-slate-300/25 backdrop-blur-2xl dark:border-emerald-500/25 dark:from-emerald-950/35 dark:via-[#0b1715]/95 dark:to-teal-950/25 dark:shadow-black/40 lg:col-span-2">
           <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-emerald-400/15 blur-2xl" />
           <CardHeader className="pb-3">
             <div className="flex items-start gap-3.5">

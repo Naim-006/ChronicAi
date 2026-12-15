@@ -191,11 +191,11 @@ export default function AdminDashboardPage() {
             type="button"
             onClick={() => setFilter(key)}
             className={cn(
-              "rounded-2xl border p-4 text-left transition-all hover:-translate-y-0.5 hover:shadow-md",
+              "rounded-2xl border p-4 text-left backdrop-blur-xl transition-all hover:-translate-y-0.5 hover:shadow-md",
               filter === key
-                ? "border-emerald-300 ring-2 ring-emerald-500/20 dark:border-emerald-700"
-                : "border-slate-200 dark:border-white/10",
-              "bg-white dark:bg-white/[0.03]"
+                ? "border-emerald-400/60 ring-2 ring-emerald-500/20 dark:border-emerald-500/40"
+                : "border-slate-200/90 dark:border-white/10",
+              "bg-white/85 dark:bg-[#0b1715]/85"
             )}
           >
             <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider text-slate-400">

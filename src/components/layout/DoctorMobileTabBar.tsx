@@ -16,7 +16,7 @@ export function DoctorMobileTabBar() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-0 left-0 right-0 z-30 flex h-16 w-full items-center justify-around border-t border-slate-200/80 dark:border-white/[0.08] bg-white/95 dark:bg-[#070d18]/95 px-2 backdrop-blur-xl lg:hidden">
+    <nav className="fixed bottom-0 left-0 right-0 z-30 flex h-16 w-full items-center justify-around border-t border-slate-200/80 dark:border-white/[0.08] bg-white/90 dark:bg-[#0b1715]/90 px-2 backdrop-blur-2xl lg:hidden">
       {doctorTabs.map((tab) => {
         const isActive =
           pathname === tab.href ||
