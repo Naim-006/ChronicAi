@@ -10,7 +10,6 @@ import {
   Loader2,
   MapPin,
   Phone,
-  RefreshCw,
   Search,
   ShieldCheck,
   Stethoscope,
@@ -54,8 +53,6 @@ export function FindDoctorDirectory({ onBookDoctor }: FindDoctorDirectoryProps) 
   const [doctors, setDoctors] = useState<DirectoryDoctor[]>([]);
   const [selectedDoctor, setSelectedDoctor] = useState<DirectoryDoctor | null>(null);
   const [loading, setLoading] = useState(true);
-  const [syncing, setSyncing] = useState(false);
-  const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
   const [q, setQ] = useState("");
   const [city, setCity] = useState("");
@@ -102,106 +99,6 @@ export function FindDoctorDirectory({ onBookDoctor }: FindDoctorDirectoryProps) 
     return () => clearTimeout(timer);
   }, [fetchDoctors]);
 
-  const [syncProgress, setSyncProgress] = useState<string | null>(null);
-  const [showCustomScraper, setShowCustomScraper] = useState(false);
-  const [customUrl, setCustomUrl] = useState("");
-
-  const handleSync = async (onlyNew = true) => {
-    setSyncing(true);
-    setSyncMessage(null);
-    setSyncProgress("Starting multi-source crawler...");
-    try {
-      let offset = 0;
-      const limit = 25;
-      let totalInserted = 0;
-      let totalUpdated = 0;
-      let totalUnchanged = 0;
-      let totalAvailable = 0;
-
-      // Crawl across all pages until complete
-      for (let batchIdx = 0; batchIdx < 45; batchIdx++) {
-        setSyncProgress(
-          onlyNew
-            ? `Crawling new doctors (batch ${batchIdx + 1})...`
-            : totalAvailable > 0
-            ? `Verifying & syncing (${Math.min(offset, totalAvailable)}/${totalAvailable})...`
-            : `Syncing verified doctors & checking live updates...`
-        );
-        const res = await fetch("/api/directory/sync", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ offset, limit, onlyNew }),
-        });
-        const data = await res.json();
-        if (!res.ok) {
-          setSyncMessage(data?.error || "Sync failed.");
-          break;
-        }
-        if (data.dbError) {
-          setSyncMessage(
-            `Database error: ${data.dbError}. Make sure you ran the directory_doctors SQL migration in Supabase.`
-          );
-          break;
-        }
-        totalInserted += data.inserted || 0;
-        totalUpdated += data.updated || 0;
-        totalUnchanged += data.unchanged || 0;
-        totalAvailable = data.totalAvailable || totalAvailable;
-        offset += limit;
-
-        const doneNew = onlyNew && (data.remainingNew === 0 || (data.scraped || 0) === 0);
-        const doneAll = !onlyNew && (offset >= totalAvailable || (data.scraped || 0) === 0);
-
-        if (data.crawlWarning || doneNew || doneAll) {
-          setSyncMessage(
-            `Synced DB: ${totalInserted} added, ${totalUpdated} updated, ${totalUnchanged} unchanged.${
-              data.crawlWarning ? ` (${data.crawlWarning})` : ""
-            }`
-          );
-          break;
-        }
-      }
-      await fetchDoctors();
-    } catch {
-      setSyncMessage("Could not sync directory.");
-    } finally {
-      setSyncing(false);
-      setSyncProgress(null);
-    }
-  };
-
-  const handleCustomScrape = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!customUrl.trim()) return;
-    setSyncing(true);
-    setSyncMessage(null);
-    setSyncProgress(`Crawling ${customUrl.trim()}...`);
-    try {
-      const res = await fetch("/api/directory/sync", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ customUrl: customUrl.trim() }),
-      });
-      const data = await res.json();
-      if (!res.ok) {
-        setSyncMessage(data?.error || "Custom web scrape failed.");
-      } else if (data.dbError) {
-        setSyncMessage(`Database error: ${data.dbError}`);
-      } else {
-        setSyncMessage(
-          `Scraped ${data.scraped} profile(s) from URL: ${data.inserted} added, ${data.updated} updated, ${data.unchanged} unchanged.`
-        );
-        setCustomUrl("");
-        await fetchDoctors();
-      }
-    } catch {
-      setSyncMessage("Could not scrape that URL.");
-    } finally {
-      setSyncing(false);
-      setSyncProgress(null);
-    }
-  };
-
   const clearFilters = () => {
     setQ("");
     setCity("");
@@ -215,78 +112,34 @@ export function FindDoctorDirectory({ onBookDoctor }: FindDoctorDirectoryProps) 
   return (
     <div className="space-y-4">
       {/* Search & Filter Panel */}
-      <div className="soft-card space-y-3 p-4 sm:p-5">
-        <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
+      <div className="soft-card space-y-3.5 p-4 sm:p-5">
+        <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div>
-            <h2 className="text-sm font-extrabold text-[var(--foreground)]">
-              Find a Specialist Doctor
-            </h2>
-            <p className="text-xs text-[var(--muted-foreground)]">
-              Search verified doctors across Bangladesh by location, specialty, or hospital.
+            <div className="flex items-center gap-2">
+              <h2 className="text-sm font-extrabold text-[var(--foreground)] sm:text-base">
+                Find a Specialist Doctor
+              </h2>
+              {!loading && (
+                <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300">
+                  {total} specialists
+                </span>
+              )}
+            </div>
+            <p className="mt-0.5 text-xs text-[var(--muted-foreground)]">
+              Browse verified specialists by city, specialty, or hospital and book your visit directly.
             </p>
           </div>
-          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
-            <Button
+          {hasFilters && (
+            <button
               type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => setShowCustomScraper((v) => !v)}
-              disabled={syncing}
-              className="cursor-pointer rounded-xl text-xs font-semibold"
+              onClick={clearFilters}
+              className="inline-flex cursor-pointer items-center gap-1 self-start rounded-xl border border-[var(--border)] px-3 py-1.5 text-xs font-semibold text-emerald-600 transition-colors hover:bg-[var(--muted)] dark:text-emerald-400 sm:self-auto"
             >
-              Crawl Web URL
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => handleSync(true)}
-              disabled={syncing}
-              className="cursor-pointer rounded-xl text-xs font-semibold"
-            >
-              {syncing ? (
-                <Loader2 className="mr-1.5 h-3.5 w-3.5 animate-spin" />
-              ) : (
-                <RefreshCw className="mr-1.5 h-3.5 w-3.5" />
-              )}
-              {syncing ? "Crawling…" : "Sync New Doctors"}
-            </Button>
-          </div>
+              <X className="h-3.5 w-3.5" />
+              Reset Filters
+            </button>
+          )}
         </div>
-
-        {showCustomScraper && (
-          <form onSubmit={handleCustomScrape} className="flex flex-col gap-2 rounded-2xl border border-[var(--border)] bg-[var(--muted)]/50 p-3 sm:flex-row">
-            <Input
-              type="url"
-              required
-              placeholder="Paste any doctor profile or hospital directory URL (https://...)"
-              value={customUrl}
-              onChange={(e) => setCustomUrl(e.target.value)}
-              className="h-9 flex-1 text-xs"
-            />
-            <Button
-              type="submit"
-              size="sm"
-              disabled={syncing}
-              className="cursor-pointer rounded-xl bg-emerald-600 text-xs font-bold text-white hover:bg-emerald-700"
-            >
-              Scrape &amp; Save
-            </Button>
-          </form>
-        )}
-
-        {syncProgress && (
-          <p className="flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-3 py-2 text-xs font-medium text-slate-700 dark:border-white/10 dark:bg-slate-900 dark:text-slate-300">
-            <Loader2 className="h-3.5 w-3.5 animate-spin text-emerald-600" />
-            <span>{syncProgress}</span>
-          </p>
-        )}
-
-        {syncMessage && (
-          <p className="rounded-xl border border-emerald-200 bg-emerald-50 px-3 py-2 text-xs font-medium text-emerald-800 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300">
-            {syncMessage}
-          </p>
-        )}
 
         {/* Quick City Pills */}
         {cities.length > 0 && (

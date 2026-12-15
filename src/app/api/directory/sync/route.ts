@@ -1,15 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { authorizeAdmin } from "@/lib/admin-auth";
 import { scrapeAndSaveDoctors, scrapeCustomWebUrl } from "@/lib/bd-doctors-scraper";
 
 export async function POST(req: NextRequest) {
   try {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (!user) {
+    const auth = await authorizeAdmin(req);
+    if (!auth.ok) {
       return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 

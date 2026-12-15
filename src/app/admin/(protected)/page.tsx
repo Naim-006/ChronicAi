@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { LegalDocsManager } from "@/components/admin/LegalDocsManager";
+import { DirectoryCrawlerManager } from "@/components/admin/DirectoryCrawlerManager";
 import { cn } from "@/lib/utils";
 
 type DoctorStatus = "pending" | "verified" | "rejected" | "suspended";
@@ -430,6 +431,7 @@ export default function AdminDashboardPage() {
         </div>
       )}
 
+      <DirectoryCrawlerManager />
       <LegalDocsManager />
     </div>
   );
