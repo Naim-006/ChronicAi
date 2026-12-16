@@ -134,26 +134,24 @@ export default function DoctorPortalLayout({
 
   return (
     <ToastProvider>
-      <div className="relative flex min-h-screen w-full max-w-full overflow-x-hidden bg-gradient-to-br from-slate-100 via-sky-50/70 to-emerald-50/60 text-slate-900 transition-colors duration-300 antialiased dark:from-[#030b09] dark:via-[#061613] dark:to-[#04100d] dark:text-white">
+      <div className="relative flex min-h-screen w-full max-w-full overflow-x-clip bg-gradient-to-br from-slate-100 via-sky-50/70 to-emerald-50/60 text-slate-900 transition-colors duration-300 antialiased dark:from-[#030b09] dark:via-[#061613] dark:to-[#04100d] dark:text-white">
         {/* Ambient aurora glowing meshes */}
         <div className="pointer-events-none fixed inset-0 overflow-hidden z-0 print:hidden">
-          <div className="absolute -left-32 top-0 h-[28rem] w-[28rem] rounded-full bg-emerald-500/10 dark:bg-emerald-500/15 blur-[120px]" />
-          <div className="absolute -right-24 top-20 h-[30rem] w-[30rem] rounded-full bg-teal-500/10 dark:bg-teal-600/12 blur-[140px]" />
-          <div className="absolute left-1/3 bottom-0 h-96 w-96 rounded-full bg-cyan-500/10 dark:bg-cyan-500/12 blur-[120px]" />
+          <div className="absolute -left-32 top-0 h-[28rem] w-[28rem] rounded-full bg-emerald-500/12 dark:bg-emerald-500/16 blur-[120px]" />
+          <div className="absolute -right-24 top-20 h-[30rem] w-[30rem] rounded-full bg-teal-500/10 dark:bg-teal-500/12 blur-[140px]" />
+          <div className="absolute left-1/3 bottom-0 h-96 w-96 rounded-full bg-cyan-500/10 dark:bg-cyan-500/10 blur-[120px]" />
         </div>
 
-        <div className="relative z-10 flex w-full lg:h-screen lg:overflow-hidden">
-          <div className="hidden lg:flex lg:h-screen lg:shrink-0 print:hidden">
-            <DoctorNavRail />
-          </div>
+        <div className="relative z-10 flex w-full">
+          <DoctorNavRail />
 
-          <div className="flex min-w-0 flex-1 max-w-full flex-col overflow-x-hidden lg:h-screen lg:overflow-hidden print:p-0 print:m-0">
+          <div className="flex min-w-0 flex-1 max-w-full overflow-x-hidden flex-col print:p-0 print:m-0">
             <div className="print:hidden">
               <DoctorMobileTopBar />
             </div>
 
-            <main className="w-full flex-1 overflow-y-auto page-transition print:p-0 print:m-0 print:max-w-none px-4 sm:px-6 lg:px-8 py-4 sm:py-6 pb-24 lg:pb-10">
-              <div className="mx-auto w-full max-w-6xl">{children}</div>
+            <main className="mx-auto w-full max-w-6xl flex-1 page-transition print:p-0 print:m-0 print:max-w-none px-3 sm:px-6 lg:px-8 py-3 sm:py-6 pb-24 lg:pb-12">
+              {children}
             </main>
 
             <div className="print:hidden">

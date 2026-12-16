@@ -84,9 +84,6 @@ export default function DoctorPatientsPage() {
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            Authorized patients you can inspect. Open any record to view their pre-visit brief.
-          </p>
         </div>
 
         <Button
@@ -104,7 +101,7 @@ export default function DoctorPatientsPage() {
         <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400" />
         <Input
           ref={searchInputRef}
-          placeholder="Search by Patient Code (e.g. CA-XXXX-XXXX) or name... (Press '/' to focus)"
+          placeholder="Search by patient code or name"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-10 pr-14 h-11 rounded-2xl bg-white/90 dark:bg-card/90 shadow-xs border-slate-200/80 dark:border-white/[0.08]"
@@ -143,8 +140,8 @@ export default function DoctorPatientsPage() {
             }
             description={
               searchQuery
-                ? `No patient records found matching "${searchQuery}". Enter a patient code to send an access request.`
-                : "Doctors only see clinical data for patients who have approved an access request. Enter a permanent patient code to request access."
+                ? `No patient records matching "${searchQuery}".`
+                : "Enter a patient code to request access."
             }
             actionLabel="Request Access by Patient Code"
             onAction={() => setIsModalOpen(true)}

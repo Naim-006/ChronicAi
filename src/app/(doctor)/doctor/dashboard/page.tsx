@@ -16,7 +16,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "@/context/AuthContext";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { RequestAccessModal } from "@/components/doctor/RequestAccessModal";
 import {
@@ -120,19 +120,13 @@ export default function DoctorDashboardPage() {
         <Card className="relative overflow-hidden rounded-3xl border-emerald-200/80 bg-gradient-to-br from-emerald-50/90 via-white to-teal-50/60 shadow-lg shadow-slate-300/25 backdrop-blur-2xl dark:border-emerald-500/25 dark:from-emerald-950/35 dark:via-[#0b1715]/95 dark:to-teal-950/25 dark:shadow-black/40 lg:col-span-2">
           <div className="pointer-events-none absolute -right-10 -top-10 h-40 w-40 rounded-full bg-emerald-400/15 blur-2xl" />
           <CardHeader className="pb-3">
-            <div className="flex items-start gap-3.5">
+            <div className="flex items-center gap-3.5">
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 text-white shadow-sm">
                 <QrCode className="h-6 w-6" />
               </span>
-              <div className="space-y-1">
-                <CardTitle className="font-display text-lg font-bold text-slate-900 dark:text-white">
-                  Scan QR or Enter Patient Code
-                </CardTitle>
-                <CardDescription className="text-xs leading-relaxed text-slate-600 dark:text-slate-300">
-                  Scan a patient&apos;s QR code or enter their ChronicAI code to request access or
-                  unlock records instantly with an Instant Access QR.
-                </CardDescription>
-              </div>
+              <CardTitle className="font-display text-lg font-bold text-slate-900 dark:text-white">
+                Scan QR or Enter Patient Code
+              </CardTitle>
             </div>
           </CardHeader>
           <CardContent className="flex flex-wrap items-center gap-3 pt-1">
@@ -199,14 +193,9 @@ export default function DoctorDashboardPage() {
       {/* Recent Authorized Patients */}
       <Card className="overflow-hidden rounded-3xl border-slate-200/80 bg-white/90 shadow-xs dark:border-white/[0.08] dark:bg-slate-900/70">
         <CardHeader className="flex flex-row items-center justify-between border-b border-slate-100 pb-4 dark:border-white/[0.06]">
-          <div>
-            <CardTitle className="font-display text-base font-bold">
-              Recent Authorized Patients
-            </CardTitle>
-            <CardDescription className="text-xs">
-              Click View to open a patient&apos;s pre-visit brief and shared clinical records.
-            </CardDescription>
-          </div>
+          <CardTitle className="font-display text-base font-bold">
+            Recent Authorized Patients
+          </CardTitle>
           <Link href="/doctor/patients">
             <Button
               variant="ghost"
@@ -242,9 +231,6 @@ export default function DoctorDashboardPage() {
               </span>
               <p className="text-sm font-semibold text-slate-700 dark:text-slate-200">
                 No authorized patients yet
-              </p>
-              <p className="max-w-sm text-xs text-slate-500 dark:text-slate-400">
-                Scan a patient&apos;s QR code or enter their ChronicAI code to request or unlock access.
               </p>
             </div>
           ) : (
