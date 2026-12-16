@@ -229,14 +229,9 @@ export function RequestAccessModal({
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-teal-100 dark:bg-teal-950 text-teal-700 dark:text-teal-300">
               <KeyRound className="h-5 w-5" />
             </div>
-            <div>
-              <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
-                Request Patient Longitudinal Access
-              </h3>
-              <p className="text-xs text-slate-500 dark:text-slate-400">
-                Lookup via permanent Patient Code (CA-XXXX-XXXX)
-              </p>
-            </div>
+            <h3 className="text-base font-extrabold text-slate-900 dark:text-white">
+              Request Patient Access
+            </h3>
           </div>
           <button
             type="button"
@@ -268,7 +263,7 @@ export function RequestAccessModal({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between gap-2">
               <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-                Patient Code (from patient profile / check-in card)
+                Patient Code
               </label>
               {!scanning ? (
                 <button
@@ -293,7 +288,7 @@ export function RequestAccessModal({
             <Input
               value={patientCode}
               onChange={(e) => setPatientCode(e.target.value.toUpperCase())}
-              placeholder="e.g. CA-4821-9920"
+              placeholder="CA-XXXX-XXXX"
               required
               className="h-10 rounded-xl font-mono text-sm tracking-wider uppercase"
             />
@@ -326,7 +321,7 @@ export function RequestAccessModal({
 
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-              Requested Clinical Scopes
+              Access Scope
             </label>
             <div className="flex flex-wrap gap-2">
               {ALL_SCOPES.map((scope) => {
@@ -351,12 +346,12 @@ export function RequestAccessModal({
 
           <div className="space-y-1.5">
             <label className="text-xs font-bold text-slate-700 dark:text-slate-300">
-              Reason / Chief Complaint (optional note for patient)
+              Reason (optional)
             </label>
             <Input
               value={reason}
               onChange={(e) => setReason(e.target.value)}
-              placeholder="e.g. Follow-up consultation for hypertension & diabetes review"
+              placeholder="Follow-up consultation"
               className="h-10 rounded-xl text-xs"
             />
           </div>
