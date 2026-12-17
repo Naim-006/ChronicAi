@@ -42,8 +42,9 @@ from app.ai.safety import (
 from app.core.auth import CurrentUser
 from app.mcp_client import McpClientError, McpGateway, McpUnauthorized, McpUnavailable
 from app.schemas.guidelines import GuidelineEvidence, GuidelinePassage
-from app.services.gemini_chat import GeminiChatError, generate_json, generate_text
+from app.services.gemini_chat import GeminiChatError, generate_json, generate_text, track_models
 from app.services.gemini_tools import ToolCallTrace, answer_with_tools
+from app.services.ollama_chat import Task
 from app.services.guideline_evidence import (
     EVIDENCE_FIELD,
     EVIDENCE_RULES,
@@ -185,7 +186,7 @@ class OrchestratedAnswer(BaseModel):
         "'unverified_figures', 'medication_change_removed'. Never contains the text that caused them.",
     )
     workflow: Workflow
-    routed_by: str = Field(..., description="'gemini', 'keywords' (Gemini could not route) or 'small_talk'.")
+    routed_by: str = Field(..., description="'gemini', 'ollama' (the local model), 'keywords' (no model could route) or 'small_talk'.")
     guideline_status: Literal["not_needed", "ok", "no_match", "empty_index", "unavailable"]
     evidence: Optional[Literal["sufficient", "partial", "insufficient", "not_needed"]] = Field(
         None, description="Gemini's own judgement of the guideline evidence, when guidelines were consulted."
@@ -196,6 +197,10 @@ class OrchestratedAnswer(BaseModel):
     citations: List[GuidelineCitation] = Field(default_factory=list)
     patient_records: PatientRecordsUse
     consult: Optional[ConsultFields] = Field(None, description="Only for output='consult'.")
+    models_used: List[str] = Field(
+        default_factory=list,
+        description="The models that answered, in order, such as 'ollama:qwen2.5:1.5b' (local) or 'gemini:gemini-flash-latest'.",
+    )
 
 
 class Orchestrator:
@@ -234,6 +239,7 @@ class Orchestrator:
         safety = EMERGENCY_INSTRUCTION.format(labels=", ".join(urgent)) if urgent else ""
         # Numbers the answer may quote without a guideline: the user's own words.
         allowed = numbers_in([question, *(turn.content for turn in turns)])
+        models = track_models()
         try:
             async with asyncio.timeout(timeout):
                 route = await choose_route(question, contents)
@@ -250,7 +256,7 @@ class Orchestrator:
             # Someone describing an emergency must never be left with an error.
             logger.warning("Answering failed (%s); giving emergency guidance only", type(exc).__name__)
             return _emergency_only(output)
-        return _with_emergency(result, urgent)
+        return _with_emergency(result, urgent).model_copy(update={"models_used": list(dict.fromkeys(models))})
 
     async def _run(
         self,
@@ -266,7 +272,7 @@ class Orchestrator:
         allowed = allowed or set()
         if route.workflow == "general":
             prompt = f"{GENERAL_PROMPT}\n\n{CONSULT_FORMAT}" if output == "consult" else GENERAL_PROMPT
-            raw = await _generate(_with_safety(prompt, safety), [*contents, _user(question)], output)
+            raw = await _generate(_with_safety(prompt, safety), [*contents, _user(question)], output, task="chat")
             return _result(route, raw, None, PatientRecordsUse(status="not_needed"), output, allowed)
 
         evidence = await find_evidence(self.retriever, search_text(question, earlier)) if route.guidelines else None
@@ -314,7 +320,7 @@ class Orchestrator:
         )
         if records_failed:
             prompt += "\n\nThe user's records were needed but could not be loaded. Say so, and answer only the general part."
-        raw = await _generate(_with_safety(prompt, safety), [*contents, _user(question, _passages_block(evidence))], output)
+        raw = await _generate(_with_safety(prompt, safety), [*contents, _user(question, _passages_block(evidence))], output, task="knowledge")
         result = _result(route, raw, evidence, PatientRecordsUse(status="not_needed"), output, allowed or set())
         if records_failed:
             notice = " ".join(filter(None, [RECORDS_UNAVAILABLE_NOTICE, result.notice]))
@@ -332,11 +338,13 @@ class Orchestrator:
             return await answer_with_tools(mcp, question, contents, instructions=instructions, context=context)
 
 
-async def _generate(prompt: str, contents: List[Dict[str, Any]], output: OutputFormat) -> Union[str, Dict[str, Any]]:
-    """An answer without tools: JSON for a consult, text otherwise."""
+async def _generate(
+    prompt: str, contents: List[Dict[str, Any]], output: OutputFormat, task: Task = "chat"
+) -> Union[str, Dict[str, Any]]:
+    """An answer without tools: JSON for a consult, text otherwise. `task` chooses the local model."""
     if output == "consult":
-        return await generate_json(prompt, contents, timeout=ANSWER_TIMEOUT)
-    return await generate_text(prompt, contents, timeout=ANSWER_TIMEOUT)
+        return await generate_json(prompt, contents, timeout=ANSWER_TIMEOUT, task=task)
+    return await generate_text(prompt, contents, timeout=ANSWER_TIMEOUT, task=task)
 
 
 def _user(text: str, context: str = "") -> Dict[str, Any]:

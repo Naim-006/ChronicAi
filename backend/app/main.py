@@ -1,3 +1,4 @@
+import asyncio
 import logging
 from contextlib import AsyncExitStack, asynccontextmanager
 
@@ -6,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.mcp_client import McpGateway
 from app.routers import ai, assistant, health, ocr, rag, copilot, scheduler, mcp
+from app.services import ollama_chat
 from app.services.retriever import open_retriever
 
 logger = logging.getLogger(__name__)
@@ -22,9 +24,13 @@ async def lifespan(app: FastAPI):
             logger.error("Guideline search is off: %s", exc)
         # Holds no connection: each request opens its own, with that patient's token.
         app.state.mcp = McpGateway(settings.MCP_SERVER_URL)
+        # Loads the local model in the background, so the first question does not wait for it.
+        warm_up = asyncio.create_task(ollama_chat.warm_up()) if settings.LLM_PROVIDER != "gemini" else None
         try:
             yield
         finally:
+            if warm_up is not None:
+                warm_up.cancel()
             app.state.mcp.close()
 
 

@@ -12,7 +12,7 @@ from app.core.auth import CurrentUser, get_current_user, require_admin, service_
 from app.mcp_client import McpUnauthorized, McpUnavailable
 from app.routers.mcp import _http_error
 from app.routers.rag import generate_gemini_embedding, get_retriever
-from app.services.gemini_chat import GeminiChatError
+from app.services.gemini_chat import GeminiChatError, llm_configured
 from app.services.gemini_tools import ToolCallTrace
 from app.services.retriever import GuidelineRetriever
 
@@ -76,8 +76,8 @@ async def consult_copilot(
     - both, for questions that compare the patient's data with guidelines.
     `grounded_sources` lists patient records first, then the guideline passages the answer cites.
     """
-    if not settings.GEMINI_API_KEY:
-        raise HTTPException(status_code=500, detail="GEMINI_API_KEY is not configured.")
+    if not llm_configured():
+        raise HTTPException(status_code=500, detail="No AI model is configured: set GEMINI_API_KEY, or LLM_PROVIDER for Ollama.")
     if not req.query.strip():
         raise HTTPException(status_code=422, detail="The query is empty.")
 

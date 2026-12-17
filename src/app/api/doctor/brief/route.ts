@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { requireUser } from "@/lib/api-auth";
+import { llmProvider, ollamaChatWithFallback, summaryModels } from "@/lib/ollama";
 import { z } from "zod";
 
 export const runtime = "nodejs";
@@ -246,16 +247,17 @@ export async function POST(req: NextRequest) {
       });
     });
 
-    // 5. Generate AI Brief with Gemini (or deterministic clinical synthesizer)
+    // 5. Generate AI Brief: the local summary model (LLM_PROVIDER hybrid or ollama), Gemini, or a
+    // deterministic clinical synthesizer, in that order
     let aiSummary = "";
+    let generatedBy = "deterministic";
+    const provider = llmProvider();
     const apiKey =
       process.env.GEMINI_API_KEY ||
       process.env.GOOGLE_API_KEY ||
       process.env.NEXT_PUBLIC_GEMINI_API_KEY;
 
-    if (apiKey) {
-      try {
-        const systemPrompt = `You are the Clinical Pre-Visit Brief synthesizer for ChronicAI.
+    const systemPrompt = `You are the Clinical Pre-Visit Brief synthesizer for ChronicAI.
 You are generating a 30-second executive clinical brief for Dr. ${doctor.full_name} (${doctor.specialty}).
 CRITICAL MANDATES:
 1. SUMMARIZE ONLY. You must NEVER formulate a new diagnosis and NEVER suggest changing drugs, doses, or treatment. All decisions belong solely to the attending doctor.
@@ -266,7 +268,36 @@ CRITICAL MANDATES:
    - Current Regimen & Compliance: Active drugs and 30-day adherence rate.
    - Clinical Highlights: Key questions or parameters to review with the patient today.
 Be concise, bulleted, and strictly professional.`;
+    const recordsText = `PATIENT RECORDS:\n${JSON.stringify(
+      {
+        snapshot: rawSnapshot,
+        activeMedications: medications,
+        adherenceRate: `${adherenceRate}% (${takenDoses}/${totalDoses} doses logged)`,
+        recentMetrics: metrics.slice(0, 10),
+        documents: documents,
+        pastConsultations: consults,
+      },
+      null,
+      2
+    )}`;
 
+    if (provider !== "gemini") {
+      try {
+        const local = await ollamaChatWithFallback(summaryModels(), systemPrompt, [{ role: "user", parts: [{ text: recordsText }] }], {
+          temperature: 0.2,
+          maxTokens: 1024,
+          timeoutMs: (Number(process.env.OLLAMA_SUMMARY_TIMEOUT) || 180) * 1000,
+        });
+        aiSummary = local.text;
+        generatedBy = `ollama:${local.model}`;
+      } catch (localErr: any) {
+        console.warn("Local brief synthesis failed:", localErr?.message);
+      }
+    }
+
+    // "ollama" never calls Gemini: the deterministic brief follows instead
+    if (!aiSummary && apiKey && provider !== "ollama") {
+      try {
         const geminiRes = await fetch(
           `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
           {
@@ -278,18 +309,7 @@ Be concise, bulleted, and strictly professional.`;
                   role: "user",
                   parts: [
                     {
-                      text: `${systemPrompt}\n\nPATIENT RECORDS:\n${JSON.stringify(
-                        {
-                          snapshot: rawSnapshot,
-                          activeMedications: medications,
-                          adherenceRate: `${adherenceRate}% (${takenDoses}/${totalDoses} doses logged)`,
-                          recentMetrics: metrics.slice(0, 10),
-                          documents: documents,
-                          pastConsultations: consults,
-                        },
-                        null,
-                        2
-                      )}`,
+                      text: `${systemPrompt}\n\n${recordsText}`,
                     },
                   ],
                 },
@@ -306,6 +326,7 @@ Be concise, bulleted, and strictly professional.`;
           const geminiData = await geminiRes.json();
           aiSummary =
             geminiData?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+          if (aiSummary) generatedBy = "gemini";
         }
       } catch (gemErr) {
         console.warn("Gemini Brief synthesis failed, using deterministic fallback:", gemErr);
@@ -370,6 +391,8 @@ Be concise, bulleted, and strictly professional.`;
       })),
       recentDocuments: documents,
       summaryMarkdown: aiSummary,
+      // Which model wrote summaryMarkdown: "ollama:<model>", "gemini" or "deterministic"
+      generatedBy,
       redFlags,
       citations,
     };

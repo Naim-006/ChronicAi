@@ -147,11 +147,13 @@ export function PortalGlassSidebar({
     };
   }, []);
 
-  let itemStaggerIndex = 0;
+  // Each item's place in the menu, for the entrance stagger (a counter changed during render breaks React's rules)
+  const staggerOrder = new Map(
+    [...navGroups.flat(), ...(moreGroup?.items ?? [])].map((navItem, index) => [navItem.href, index] as const)
+  );
 
   const renderNavItem = (item: PortalNavItem) => {
-    const staggerDelay = reducedMotion ? 0 : itemStaggerIndex * 0.025;
-    itemStaggerIndex += 1;
+    const staggerDelay = reducedMotion ? 0 : (staggerOrder.get(item.href) ?? 0) * 0.025;
 
     const isActive =
       pathname === item.href ||

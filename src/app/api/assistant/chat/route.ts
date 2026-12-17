@@ -1,23 +1,24 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
-import { createClient as createServerClient } from "@/lib/supabase/server";
 import { executePatientActions } from "@/lib/assistant/executePatientActions";
+import { requireUser } from "@/lib/api-auth";
+import { parseGeminiAnswer } from "@/lib/gemini-json";
+import { knowledgeModels, llmProvider, ollamaChatWithFallback } from "@/lib/ollama";
+import {
+  EVIDENCE_RULES,
+  applyCitations,
+  evidenceNotice,
+  fetchGuidelines,
+  formatGuidelines,
+  guidelineSearchText,
+} from "@/lib/guidelines";
 
 export const runtime = "nodejs";
-
-const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || "https://rzxzdwwnivvcfvmzhbia.supabase.co";
-const SUPABASE_ANON_KEY = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY || "";
-const SUPABASE_SERVICE_ROLE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || SUPABASE_ANON_KEY;
-
-function getSupabaseClient() {
-  return createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY);
-}
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
     const {
-      userId: bodyUserId,
+      userId: claimedUserId,
       query,
       messages = [],
       attachedDocId,
@@ -26,25 +27,15 @@ export async function POST(req: NextRequest) {
       userLanguage = "en",
     } = body;
 
-    // Enforce authenticated session so Copilot only reads/writes/edits/deletes this patient's own data.
-    const sessionClient = await createServerClient();
-    const {
-      data: { user: sessionUser },
-    } = await sessionClient.auth.getUser();
-    const userId = sessionUser?.id || bodyUserId;
-
-    if (!userId || !query?.trim()) {
+    if (!query?.trim()) {
       return NextResponse.json(
-        { success: false, error: "INVALID_REQUEST", message: "Missing userId or query." },
+        { success: false, error: "INVALID_REQUEST", message: "Missing query." },
         { status: 400 }
       );
     }
-    if (sessionUser && bodyUserId && sessionUser.id !== bodyUserId) {
-      return NextResponse.json(
-        { success: false, error: "FORBIDDEN", message: "You can only access your own health workspace." },
-        { status: 403 }
-      );
-    }
+    const auth = await requireUser(req, claimedUserId);
+    if (!auth.ok) return auth.response;
+    const { supabase, userId, accessToken } = auth;
 
     // Emergency Triage Red Flags
     const redFlags = [
@@ -67,10 +58,10 @@ export async function POST(req: NextRequest) {
       process.env.GEMINI_API_KEY ||
       process.env.GOOGLE_API_KEY ||
       process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+    // "hybrid" or "ollama": the local model answers first (see src/lib/ollama.ts)
+    const provider = llmProvider();
 
-    // Fetch user's real clinical database records with privileged client
-    const supabase = getSupabaseClient();
-
+    // Fetch the signed-in user's own clinical records (RLS applies)
     const [profileRes, docsRes, metricsRes, medsRes, extRes, aptsRes] = await Promise.all([
       supabase.from("health_profiles").select("*").eq("user_id", userId).maybeSingle(),
       supabase
@@ -156,14 +147,15 @@ export async function POST(req: NextRequest) {
     if (targetDocId) {
       const targetExt = allExtracted.find((e: any) => e.document_id === targetDocId);
       const [docRes, extDetailRes, chunkRes, docMetricsRes] = await Promise.all([
-        supabase.from("medical_documents").select("*").eq("id", targetDocId).maybeSingle(),
-        targetExt ? Promise.resolve({ data: targetExt }) : supabase.from("extracted_records").select("*").eq("document_id", targetDocId).maybeSingle(),
+        supabase.from("medical_documents").select("*").eq("id", targetDocId).eq("user_id", userId).maybeSingle(),
+        targetExt ? Promise.resolve({ data: targetExt }) : supabase.from("extracted_records").select("*").eq("document_id", targetDocId).eq("user_id", userId).maybeSingle(),
         supabase
           .from("document_embeddings")
           .select("chunk_index, chunk_content, metadata")
           .eq("document_id", targetDocId)
+          .eq("user_id", userId)
           .order("chunk_index", { ascending: true }),
-        supabase.from("health_metrics").select("*").eq("document_id", targetDocId),
+        supabase.from("health_metrics").select("*").eq("document_id", targetDocId).eq("user_id", userId),
       ]);
 
       attachedDocDetails = docRes.data || null;
@@ -172,8 +164,8 @@ export async function POST(req: NextRequest) {
       attachedDocMetrics = docMetricsRes.data || [];
     }
 
-    // If no Gemini key is provided, return an honest, grounded summary of their actual DB data
-    if (!apiKey) {
+    // If no Gemini key is provided and no local model is set up, return an honest, grounded summary of their actual DB data
+    if (!apiKey && provider === "gemini") {
       let groundedFallback = "";
 
       if (isEmergencyFlag) {
@@ -232,9 +224,10 @@ export async function POST(req: NextRequest) {
     // RAG Pipeline: Vector semantic search on patient docs & guidelines
     // -------------------------------------------------------------
     let retrievedDocChunks: any[] = [];
-    let retrievedGuidelines: any[] = [];
+    const guidelinesPromise = fetchGuidelines(guidelineSearchText(query, messages), accessToken);
 
-    try {
+    // Document search embeds the query with Gemini; without a key (local model only) it is skipped.
+    if (apiKey) try {
       // Formulate vector search term (augment with document summary if available)
       const searchQuery = attachedDocDetails?.summary
         ? `${query} ${attachedDocDetails.summary.slice(0, 300)}`
@@ -255,31 +248,24 @@ export async function POST(req: NextRequest) {
         const embedData = await embedRes.json();
         const queryVector = embedData.embedding?.values;
         if (queryVector && queryVector.length === 768) {
-          const [docRpc, kbRpc] = await Promise.all([
-            supabase.rpc("match_patient_documents", {
-              query_embedding: JSON.stringify(queryVector) as any,
-              match_threshold: 0.25,
-              match_count: 5,
-              filter_document_id: targetDocId || null,
-            }),
-            supabase.rpc("match_medical_knowledge", {
-              query_embedding: JSON.stringify(queryVector) as any,
-              match_threshold: 0.25,
-              match_count: 4,
-            }),
-          ]);
+          const docRpc = await supabase.rpc("match_patient_documents", {
+            query_embedding: JSON.stringify(queryVector) as any,
+            match_threshold: 0.25,
+            match_count: 5,
+            filter_document_id: targetDocId || null,
+          });
+
+          if (docRpc.error) console.error("match_patient_documents failed:", docRpc.error.message);
 
           if (docRpc.data && Array.isArray(docRpc.data)) {
             retrievedDocChunks = docRpc.data;
-          }
-          if (kbRpc.data && Array.isArray(kbRpc.data)) {
-            retrievedGuidelines = kbRpc.data;
           }
         }
       }
     } catch (ragErr) {
       console.warn("RAG retrieval warning:", ragErr);
     }
+    const guidelines = await guidelinesPromise;
 
     // Prepare rich patient dossier context for Gemini
     const patientDossier = {
@@ -344,12 +330,6 @@ export async function POST(req: NextRequest) {
         similarity: c.similarity,
         metadata: c.metadata,
       })),
-      clinical_guidelines_evidence: retrievedGuidelines.map((g: any) => ({
-        source: g.source_title,
-        topic: g.topic,
-        guideline: g.chunk_content,
-        similarity: g.similarity,
-      })),
       vault_documents: documents.map((d: any) => {
         const ext = allExtracted.find((e: any) => e.document_id === d.id);
         const docData = ext?.confirmed_data || ext?.raw_extracted || {};
@@ -392,14 +372,9 @@ YOUR CORE CLINICAL DUTIES:
    - Answer health questions with clinical accuracy and clarity. Explain how treatments work and what lifestyle or dietary habits help.
    - GROUNDED DATA DIRECTIVE: NEVER tell the user their data is "not loaded" or ask them to scan again when documents or lab results exist in the vault. Always use the records in the dossier below to give an immediate, helpful answer.
 
-2. STRICT EVIDENCE-BASED CLINICAL GUIDELINES ALIGNMENT:
-   Cross-reference your analysis against global medical standard guidelines:
-   - **ADA (American Diabetes Association) Standards of Care**: HbA1c target <7.0% for non-pregnant adults (individualized for older adults/frailty), fasting blood glucose 80-130 mg/dL, postprandial <180 mg/dL, cardiorenal protection with SGLT2 inhibitors and GLP-1 RAs.
-   - **ACC/AHA (American College of Cardiology / American Heart Association)**: Blood pressure target <130/80 mmHg. Categorize Stage 1 (130-139/80-89) vs Stage 2 (≥140/90). Promote DASH diet, sodium restriction (<2,300 mg/day, ideal <1,500 mg/day), and aerobic exercise.
-   - **KDIGO (Kidney Disease: Improving Global Outcomes)**: Assess renal function via eGFR (normal >90 mL/min/1.73m²) and serum creatinine. Highlight avoidance of nephrotoxic drugs (NSAIDs like Ibuprofen/Naproxen) in kidney compromise, adequate hydration, and blood pressure control.
-   - **GOLD (Global Initiative for Chronic Obstructive Lung Disease) & GINA (Asthma)**: Inhaled corticosteroids, bronchodilators, avoiding environmental triggers, smoking cessation.
-   - **IDSA & Dermatological Regimens**: For fungal infections (*Tinea cruris*, *Tinea corporis*), emphasize completing the full prescribed duration of antifungals (e.g., Candifast/Fluconazole, Terbinafine, Luliconazole) even after lesions clear to eradicate residual dermatophyte hyphae; maintain strict moisture control and skin fold hygiene.
-   - **Hematology Standards**: Interpret Platelet counts (normal 150-450 K/µL; mild thrombocytopenia 100-150 K/µL), Hemoglobin (normal 13-17 g/dL for males, 12-15 g/dL for females), and Mean Platelet Volume (MPV).
+2. GUIDELINE EVIDENCE RULES:
+   ${EVIDENCE_RULES}
+   - Interpret the patient's lab values with the reference range printed on their own report. If there is none, call the range you use a general one.
 
 3. STRICT APPLICATION LANGUAGE ADAPTATION & ISOLATION:
    - The user's active application setting language is: "${userLanguage}".
@@ -419,7 +394,7 @@ YOUR CORE CLINICAL DUTIES:
    Structure your clinical responses using clear markdown sections:
    - 📊 **Clinical Overview & Biomarker Analysis**: Clear interpretation of findings, exact numbers, normal vs abnormal status, and organ system context.
    - 💡 **Physiological Insights & Health Impact**: Deep medical reasoning, underlying pathophysiological mechanisms, and disease trajectory.
-   - 🩺 **Guideline Alignment & Agent Action Plan**: Immediate, prioritized lifestyle, dietary, hydration, or monitoring recommendations based on ADA/ACC/KDIGO standards.
+   - 🩺 **Guideline Alignment & Agent Action Plan**: Immediate, prioritized lifestyle, dietary, hydration, or monitoring recommendations based on the GUIDELINE PASSAGES, each with its tag. Without a matching passage, give only general healthy-living advice and say that it is general.
    - 📋 **Doctor Discussion Agenda**: 3-4 prioritized, high-yield questions for the patient to ask their physician at their next appointment.
 
 5. PATIENT WORKSPACE ACTIONS (ADD / EDIT / DELETE):
@@ -440,8 +415,12 @@ YOUR CORE CLINICAL DUTIES:
      * update_profile: { full_name?, blood_group?, height_cm?, weight_kg?, allergies?, emergency_contact_name?, emergency_contact_phone? }
 
 6. SAFETY & CLINICAL GOVERNANCE:
+   - Never tell the patient that a reading means they have, or may have, a condition that is not in their records. For example, do not write "prediabetes" about a fasting glucose of 118: write that it is above the reference range and that their doctor can explain what it means.
    - Remind the patient to discuss any dosage or treatment modifications with their licensed provider.
    - If emergency red-flag symptoms are noted (severe chest pain, acute shortness of breath, acute neurological signs, severe hypoglycemia), flag "is_emergency_flag": true and recommend immediate emergency evaluation.
+
+GUIDELINE PASSAGES:
+${formatGuidelines(guidelines)}
 
 PATIENT CLINICAL DOSSIER & ATTACHED RECORDS:
 ${JSON.stringify(patientDossier, null, 2)}
@@ -453,15 +432,14 @@ Return strictly a valid JSON object matching this schema:
   "actions": [],
   "citations": [
     {
-      "document_id": "string",
-      "document_title": "string",
-      "date": "string",
-      "page": 1,
-      "snippet": "string"
+      "document_id": "id of the patient document you used, exactly as in the dossier",
+      "snippet": "short passage copied from that document"
     }
   ],
+  "guideline_evidence": "sufficient if cited passages answer the question, partial if they answer part of it, insufficient if they do not, not_needed if the message needs no medical guideline (a greeting, or a question only about the patient's own records)",
   "is_emergency_flag": false
-}`;
+}
+The "citations" list is for patient documents only: in "reply", call a document by its file name and never write its id. Guideline passages are cited with their tags inside "reply".`;
 
     // Format previous turns for Gemini API
     const formattedHistory = messages.slice(-8).map((m: any) => ({
@@ -497,8 +475,36 @@ Return strictly a valid JSON object matching this schema:
 
     let geminiRes: Response | null = null;
     let lastErrorText = "";
+    let candidateText: string | undefined;
+    let answeredLocally = false;
+    let localModel = "";
 
-    for (const modelName of candidateModels) {
+    // Local model first ("hybrid" falls back to Gemini below; "ollama" does not)
+    if (provider !== "gemini") {
+      const fallback = provider === "hybrid" && Boolean(apiKey);
+      try {
+        // Records and guideline passages: the knowledge model, else the default local model
+        const local = await ollamaChatWithFallback(knowledgeModels(), systemInstruction, formattedHistory, {
+          json: true,
+          temperature: 0.15,
+          // In hybrid mode, leave time for Gemini when the local model is slow.
+          timeoutMs: fallback ? Math.min((Number(process.env.OLLAMA_TIMEOUT) || 90) * 1000, 60000) : undefined,
+        });
+        candidateText = local.text;
+        localModel = local.model;
+        answeredLocally = true;
+      } catch (localErr: any) {
+        console.warn("Local model failed:", localErr?.message);
+        if (!fallback) {
+          return NextResponse.json(
+            { success: false, error: "LOCAL_LLM_ERROR", message: `The local AI model could not answer. ${localErr?.message || ""}`.trim() },
+            { status: 502 }
+          );
+        }
+      }
+    }
+
+    if (!candidateText) for (const modelName of candidateModels) {
       try {
         const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
         const res = await fetch(geminiUrl, {
@@ -521,7 +527,7 @@ Return strictly a valid JSON object matching this schema:
       }
     }
 
-    if (!geminiRes || !geminiRes.ok) {
+    if (!candidateText && (!geminiRes || !geminiRes.ok)) {
       return NextResponse.json(
         {
           success: false,
@@ -532,8 +538,10 @@ Return strictly a valid JSON object matching this schema:
       );
     }
 
-    const geminiJson = await geminiRes.json();
-    const candidateText = geminiJson.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!candidateText && geminiRes) {
+      const geminiJson = await geminiRes.json();
+      candidateText = geminiJson.candidates?.[0]?.content?.parts?.[0]?.text;
+    }
 
     if (!candidateText) {
       return NextResponse.json(
@@ -542,44 +550,82 @@ Return strictly a valid JSON object matching this schema:
       );
     }
 
-    let parsedResponse: any = null;
-    try {
-      parsedResponse = JSON.parse(candidateText);
-    } catch {
-      parsedResponse = {
-        reply: candidateText,
-        citations: [],
-        is_emergency_flag: isEmergencyFlag,
-      };
-    }
+    const parsedResponse = parseGeminiAnswer(candidateText) || {};
 
-    // Execute any requested patient-scoped CRUD actions
-    const executedActions = await executePatientActions(
-      supabase,
-      userId,
-      Array.isArray(parsedResponse.actions) ? parsedResponse.actions : []
+    // Execute any requested patient-scoped CRUD actions. A small local model may invent changes to
+    // the patient's records, so only Gemini's are carried out.
+    const requestedActions = Array.isArray(parsedResponse.actions) ? parsedResponse.actions : [];
+    const executedActions = await executePatientActions(supabase, userId, answeredLocally ? [] : requestedActions);
+    const skippedActionsNote =
+      answeredLocally && requestedActions.length
+        ? "\n\n_Nothing in your records was changed: changes made through chat need the cloud AI model. You can make them on the matching page._"
+        : "";
+
+    // The model may point to patient documents, but their details come from the database.
+    const dossierText = JSON.stringify(patientDossier);
+    let finalCitations: any[] = (Array.isArray(parsedResponse.citations) ? parsedResponse.citations : []).flatMap(
+      (c: any) => {
+        const doc =
+          documents.find((d: any) => d.id === c?.document_id) ||
+          (attachedDocDetails && attachedDocDetails.id === c?.document_id ? attachedDocDetails : null);
+        if (!doc) return [];
+        const quoted =
+          typeof c.snippet === "string" && c.snippet && dossierText.includes(JSON.stringify(c.snippet).slice(1, -1));
+        return [
+          {
+            document_id: doc.id,
+            document_title: doc.file_name,
+            date: doc.document_date || doc.created_at,
+            snippet: quoted ? c.snippet : doc.summary || "Verified medical record in vault",
+          },
+        ];
+      }
     );
-
-    // Build citations if document attached
-    let finalCitations = parsedResponse.citations || [];
     if (finalCitations.length === 0 && attachedDocDetails) {
       finalCitations = [
         {
           document_id: attachedDocDetails.id,
           document_title: attachedDocDetails.file_name,
           date: attachedDocDetails.document_date || attachedDocDetails.created_at,
-          page: 1,
           snippet: attachedDocDetails.summary || "Verified medical record in vault",
         },
       ];
     }
 
+    const { reply: citedReply, cited } = applyCitations(
+      // Document ids mean nothing to the reader
+      String(parsedResponse.reply || "").replace(/\s*[[(][0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}[\])]/gi, ""),
+      guidelines.passages
+    );
+    if (!citedReply.trim()) {
+      return NextResponse.json(
+        { success: false, error: "EMPTY_RESPONSE", message: "Gemini did not return a response." },
+        { status: 502 }
+      );
+    }
+    const notice = evidenceNotice(
+      guidelines.status,
+      cited.length,
+      parsedResponse.guideline_evidence,
+      userLanguage
+    );
+    finalCitations.push(
+      ...cited.map((p) => ({
+        document_id: `guideline:${p.source_path}`,
+        document_title: `${p.citation}: ${p.title}`,
+        date: p.year ? String(p.year) : undefined,
+        page: p.page_number,
+        snippet: p.text.length > 600 ? `${p.text.slice(0, 600)}...` : p.text,
+      }))
+    );
+
     return NextResponse.json({
       success: true,
-      reply: parsedResponse.reply,
+      reply: (notice ? `> ${notice}\n\n${citedReply}` : citedReply) + skippedActionsNote,
       citations: finalCitations,
       executedActions,
       is_emergency_flag: parsedResponse.is_emergency_flag || isEmergencyFlag,
+      model: answeredLocally ? `ollama:${localModel}` : "gemini",
     });
   } catch (err: any) {
     console.error("Clinical assistant chat error:", err);
