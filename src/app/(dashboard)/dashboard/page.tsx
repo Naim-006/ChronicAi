@@ -285,6 +285,71 @@ export default function DashboardPage() {
     return `${sys}/${dia || "--"}`;
   })();
 
+  const regimenMetrics = React.useMemo(() => {
+    const scoreParts: number[] = [];
+    if (medications.length > 0) {
+      scoreParts.push(Math.round((takenCount / medications.length) * 100));
+    }
+    if (vitals.glucose !== null) {
+      scoreParts.push(vitals.glucose >= 70 && vitals.glucose <= 140 ? 100 : 65);
+    }
+    if (vitals.systolic !== null) {
+      const dia = vitals.diastolic ?? 80;
+      scoreParts.push(vitals.systolic < 135 && dia < 85 ? 100 : 65);
+    }
+
+    const percent =
+      scoreParts.length > 0
+        ? Math.min(100, Math.max(0, Math.round(scoreParts.reduce((a, b) => a + b, 0) / scoreParts.length)))
+        : 0;
+
+    const label =
+      percent >= 85
+        ? "Optimal"
+        : percent >= 60
+          ? "On Track"
+          : percent > 0
+            ? "Attention"
+            : "No Data";
+
+    const recentReadings = [...metrics]
+      .filter((m) => m.value_primary !== null && m.value_primary !== undefined && !isNaN(Number(m.value_primary)))
+      .slice(0, 7)
+      .reverse();
+
+    let path = "M 10 34 L 390 34";
+    let points: { cx: number; cy: number }[] = [];
+
+    if (recentReadings.length >= 2) {
+      const vals = recentReadings.map((m) => Number(m.value_primary));
+      const minV = Math.min(...vals);
+      const maxV = Math.max(...vals);
+      const span = maxV - minV || 1;
+      points = vals.map((v, i) => ({
+        cx: Math.round(16 + (i / (vals.length - 1)) * 368),
+        cy: Math.round(40 - ((v - minV) / span) * 26),
+      }));
+      path = points
+        .map((p, i) => {
+          if (i === 0) return `M ${p.cx} ${p.cy}`;
+          const prev = points[i - 1];
+          const midX = Math.round((prev.cx + p.cx) / 2);
+          return `C ${midX} ${prev.cy}, ${midX} ${p.cy}, ${p.cx} ${p.cy}`;
+        })
+        .join(" ");
+    } else if (recentReadings.length === 1) {
+      points = [{ cx: 200, cy: 26 }];
+      path = "M 10 26 L 390 26";
+    }
+
+    const statusText =
+      medications.length > 0 || metrics.length > 0
+        ? `${takenCount}/${medications.length} meds today · ${metrics.length} vitals logged`
+        : "Log vitals or medications to activate live tracking";
+
+    return { percent, label, path, points, statusText, hasReadings: recentReadings.length > 0 };
+  }, [medications.length, takenCount, vitals.glucose, vitals.systolic, vitals.diastolic, metrics]);
+
   const timeRangeData = {
     glucose: avgGlucose ?? "--",
     bp: avgBP,
@@ -872,7 +937,7 @@ export default function DashboardPage() {
           </Link>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3.5">
+        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3.5">
           {/* 1. Log Vitals */}
           <button
             type="button"
@@ -928,28 +993,10 @@ export default function DashboardPage() {
             </div>
           </Link>
 
-          {/* 4. AI Copilot */}
-          <Link
-            href="/assistant"
-            className="glass-card p-3.5 sm:p-4 flex items-center gap-3 group transition-all hover:border-emerald-500/40"
-          >
-            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[#00d29d] text-slate-900 shadow-[0_3px_10px_rgba(0,210,157,0.35)] transition-transform group-hover:scale-105">
-              <Stethoscope className="h-5 w-5 stroke-[2.3] text-slate-900" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <span className="block text-xs font-bold text-slate-900 dark:text-white truncate">
-                Copilot
-              </span>
-              <span className="text-[10px] text-slate-500 dark:text-slate-400 truncate block">
-                Clinical guidance
-              </span>
-            </div>
-          </Link>
-
-          {/* 5. Share QR with Doctor */}
+          {/* 4. Share QR with Doctor */}
           <Link
             href="/profile"
-            className="glass-card col-span-2 sm:col-span-1 p-3.5 sm:p-4 flex items-center gap-3 group transition-all hover:border-emerald-500/40"
+            className="glass-card p-3.5 sm:p-4 flex items-center gap-3 group transition-all hover:border-emerald-500/40"
           >
             <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-teal-500/15 text-teal-600 dark:bg-teal-500/20 dark:text-teal-300 border border-teal-500/25 dark:border-teal-500/30 shadow-xs transition-transform group-hover:scale-105">
               <QrCode className="h-5 w-5" />
@@ -995,42 +1042,58 @@ export default function DashboardPage() {
               </div>
             </div>
 
-            {/* 100% Optimal Badge */}
+            {/* Dynamic Regimen Score Badge */}
             <div className="relative flex shrink-0 items-center justify-center">
-              <ProgressRing percent={100} />
+              <ProgressRing percent={regimenMetrics.percent} />
               <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-xs font-black text-slate-900 dark:text-white">100%</span>
+                <span className="text-xs font-black text-slate-900 dark:text-white">
+                  {regimenMetrics.percent}%
+                </span>
                 <span className="text-[8px] font-bold uppercase tracking-wider text-emerald-600 dark:text-emerald-400">
-                  Optimal
+                  {regimenMetrics.label}
                 </span>
               </div>
             </div>
           </div>
 
-          {/* Continuous Waveform Chart */}
+          {/* Live Vitals Trend Waveform */}
           <div className="relative mt-4">
             <svg viewBox="0 0 400 50" className="w-full h-12 overflow-visible">
               <path
-                d="M 0 35 Q 40 15, 80 30 T 160 25 T 240 38 T 320 20 T 400 28"
+                d={regimenMetrics.path}
                 fill="none"
                 stroke="#10b981"
                 strokeWidth="2.2"
-                className="filter drop-shadow-[0_0_8px_rgba(16,185,129,0.7)]"
+                strokeDasharray={regimenMetrics.hasReadings ? undefined : "5 5"}
+                className={regimenMetrics.hasReadings ? "filter drop-shadow-[0_0_8px_rgba(16,185,129,0.7)]" : "opacity-40"}
               />
-              <circle cx="240" cy="38" r="3.5" fill="#10b981" />
-              <circle cx="320" cy="20" r="3.5" fill="#10b981" />
-              <circle cx="400" cy="28" r="4" fill="#10b981" className="animate-ping opacity-75" />
+              {regimenMetrics.points.map((pt, idx) => {
+                const isLast = idx === regimenMetrics.points.length - 1;
+                return (
+                  <circle
+                    key={idx}
+                    cx={pt.cx}
+                    cy={pt.cy}
+                    r={isLast ? 4 : 3}
+                    fill="#10b981"
+                    className={isLast ? "animate-pulse" : undefined}
+                  />
+                );
+              })}
             </svg>
 
             <div className="flex items-center justify-between mt-2 text-[11px] font-semibold">
               <span className="flex items-center gap-1.5 text-emerald-700 dark:text-emerald-400 font-bold">
-                <span className="h-2 w-2 rounded-full bg-emerald-500 dark:bg-emerald-400 animate-pulse shadow-[0_0_8px_#10b981]" />
-                Daily health tracking active
+                <span className={`h-2 w-2 rounded-full ${regimenMetrics.percent > 0 ? "bg-emerald-500 dark:bg-emerald-400 animate-pulse shadow-[0_0_8px_#10b981]" : "bg-slate-400"}`} />
+                {regimenMetrics.statusText}
               </span>
             </div>
 
             <div className="mt-2.5 h-2 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-white/10 p-0.5">
-              <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 w-full shadow-xs dark:shadow-[0_0_8px_rgba(52,211,153,0.5)]" />
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-teal-400 transition-all duration-500 shadow-xs dark:shadow-[0_0_8px_rgba(52,211,153,0.5)]"
+                style={{ width: `${regimenMetrics.percent}%` }}
+              />
             </div>
           </div>
 
