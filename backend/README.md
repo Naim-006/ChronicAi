@@ -39,6 +39,16 @@ ADMIN_EMAILS=admin@example.com
 GEMINI_API_KEY=your_gemini_api_key
 # Optional: the model for answers, routing and function calling (this is the default)
 GEMINI_MODEL=gemini-flash-latest
+# Optional: local LLM through Ollama (section 14). gemini (default), hybrid or ollama
+LLM_PROVIDER=hybrid
+OLLAMA_BASE_URL=http://127.0.0.1:11434
+OLLAMA_MODEL=qwen2.5:1.5b
+# Optional: a local model per task; empty means OLLAMA_MODEL (section 14)
+OLLAMA_ROUTING_MODEL=qwen2.5:1.5b
+OLLAMA_CHAT_MODEL=gemma2:2b
+OLLAMA_KNOWLEDGE_MODEL=qwen2.5:1.5b
+OLLAMA_TIMEOUT=90
+OLLAMA_NUM_CTX=8192
 # Optional: where the API reaches the MCP server, and where the MCP server listens (this is the default)
 MCP_SERVER_URL=http://127.0.0.1:8001/mcp
 # Optional: guideline chunking in estimated tokens (these are the defaults)
@@ -190,7 +200,8 @@ curl -X POST http://localhost:8000/api/v1/assistant/ask \
   records service fails mid-answer, Gemini is told and must say the data could not be loaded.
 
 ### 11. AI orchestrator (one chat endpoint)
-`POST /api/v1/ai/chat` (`app/ai/orchestrator.py`) chooses per message which sources to consult:
+`POST /api/v1/ai/chat` (`app/ai/orchestrator.py`) chooses per message which sources to consult. "Gemini" below
+means the local Ollama model instead for answers without tools when `LLM_PROVIDER` says so (section 14):
 
 | Workflow | Sources | Example |
 |---|---|---|
@@ -247,6 +258,50 @@ CHRONICAI_LIVE_GEMINI=1 GEMINI_MODEL=gemini-3.5-flash-lite PYTHONIOENCODING=utf-
 ```
 `gemini-3.5-flash-lite` was used because the default model was often overloaded during testing.
 `CHRONICAI_LIVE_GAP` (seconds, default 20) spaces out the live safety tests for free-tier rate limits.
+`tests/test_ollama.py` also asks each real local model (`qwen2.5:1.5b`, `gemma2:2b`, `llama3.2:3b`) when
+Ollama is running with it, and skips the ones that are not installed.
+
+### 14. Local LLM (Ollama, hybrid with Gemini)
+`app/services/ollama_chat.py` calls Ollama's `/api/chat`. `app/services/gemini_chat.py` chooses the model
+for answers without tools (`generate_json`, `generate_text`), so routing and the orchestrator are unchanged:
+
+| `LLM_PROVIDER` | Routing, general and guideline answers | Patient records (function calling) |
+|---|---|---|
+| `gemini` (default) | Gemini | Gemini |
+| `hybrid` | Ollama; Gemini if Ollama fails | Gemini |
+| `ollama` | Ollama only | Gemini (needs `GEMINI_API_KEY`) |
+
+Each task has its own local model (`app/services/ollama_chat.py`, `models_for`); routing passes
+`task="routing"`, the orchestrator `"chat"` for general and `"knowledge"` for guideline answers:
+
+| Task | Setting | Recommended on a CPU | Then |
+|---|---|---|---|
+| `routing` | `OLLAMA_ROUTING_MODEL` | `qwen2.5:1.5b` | `OLLAMA_MODEL`, then Gemini (hybrid), then keywords |
+| `chat` | `OLLAMA_CHAT_MODEL` | `gemma2:2b` | `OLLAMA_MODEL`, then Gemini (hybrid) |
+| `knowledge` | `OLLAMA_KNOWLEDGE_MODEL` | `qwen2.5:1.5b` | `OLLAMA_MODEL`, then Gemini (hybrid) |
+
+An empty setting means `OLLAMA_MODEL`. A task model that is not installed hands the task to
+`OLLAMA_MODEL`; one that is slow or answers badly goes to Gemini (hybrid), as a second local model would
+take as long. The measurements behind the choice are in the main README ("Local LLM").
+
+```bash
+ollama pull qwen2.5:1.5b && ollama pull gemma2:2b
+# backend/.env: LLM_PROVIDER=hybrid and the task models above
+curl http://127.0.0.1:8000/api/v1/health     # llm.ollama: reachable, model_installed, tasks (model per task)
+```
+
+- **Time:** in `hybrid` mode Ollama gets a request's usual time (at most `OLLAMA_TIMEOUT`), and if it
+  fails Gemini gets that time again; splitting one budget left too little for either on a CPU. In `ollama` mode the local model gets at least `OLLAMA_TIMEOUT` seconds, because the
+  request limits of section 11 were set for Gemini; the 150 s limit per answer still applies.
+- **Failures:** Ollama not running or the model not installed: `hybrid` skips Ollama for 30 s and uses
+  Gemini; `ollama` returns 502 with the cause (for example `Run: ollama pull qwen2.5:1.5b`). A slow
+  answer, an error or invalid JSON falls back to Gemini once without skipping Ollama afterwards.
+- **Startup:** the API loads the model in the background (`keep_alive` 30 minutes), so the first
+  question does not wait for it.
+- **Response:** `models_used` lists the models that answered; `routed_by` is `ollama` when the local
+  model chose the workflow.
+- **Limits:** a 1.5B model follows the `[G1]` citation rules less reliably than Gemini; uncited answers
+  get the existing insufficient-evidence notice. Routing is less accurate; keywords still catch failures.
 
 ---
 

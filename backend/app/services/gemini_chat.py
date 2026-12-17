@@ -1,12 +1,22 @@
-"""Calls the configured Gemini chat model: for a JSON answer, or for raw content (function calling)."""
+"""
+Calls the configured chat model: for a JSON answer, for a plain-text answer, or for raw content
+(function calling).
+
+JSON and plain-text answers follow settings.LLM_PROVIDER: Gemini, the local Ollama model, or
+Ollama first with Gemini as the fallback ("hybrid"). Function calling always uses Gemini.
+"""
 import asyncio
+import contextvars
 import json
 import logging
-from typing import Any, Dict, List, Optional
+import time
+from typing import Any, Awaitable, Callable, Dict, List, Optional, Tuple, TypeVar
 
 import httpx
 
 from app.config import settings
+from app.services import ollama_chat
+from app.services.ollama_chat import OllamaError, Task
 
 logger = logging.getLogger(__name__)
 
@@ -17,11 +27,103 @@ _TOTAL_TIMEOUT = 60
 _UNAVAILABLE = "The AI service is temporarily unavailable. Please try again."
 
 
+# In hybrid mode, seconds to skip Ollama after it was unreachable or without the model, so that every
+# request does not wait for it again.
+OLLAMA_RETRY_AFTER = 30.0
+_ollama_down_until = 0.0
+# The models that answered during the current request, such as "ollama:qwen2.5:1.5b".
+_models_used: contextvars.ContextVar[Optional[List[str]]] = contextvars.ContextVar("models_used", default=None)
+
+T = TypeVar("T")
+
+
 class GeminiChatError(Exception):
     """No usable answer. The message is safe to show."""
 
 
+def track_models() -> List[str]:
+    """Starts recording which models answer in this request; returns the list they are added to."""
+    used: List[str] = []
+    _models_used.set(used)
+    return used
+
+
+def last_model() -> Optional[str]:
+    """The model that answered last in this request, if track_models was called."""
+    used = _models_used.get()
+    return used[-1] if used else None
+
+
+def llm_configured() -> bool:
+    """Whether answers without tools can be given at all."""
+    return bool(settings.GEMINI_API_KEY) or settings.LLM_PROVIDER in ("hybrid", "ollama")
+
+
+def _record(model: str) -> None:
+    used = _models_used.get()
+    if used is not None:
+        used.append(model)
+
+
+async def _local_first(
+    local: Callable[[float], Awaitable[Tuple[T, str]]], remote: Callable[[Optional[float]], Awaitable[T]], timeout: Optional[float]
+) -> T:
+    """
+    The answer from Ollama or Gemini, as settings.LLM_PROVIDER says. In hybrid mode Ollama gets the
+    caller's time (at most OLLAMA_TIMEOUT), and Gemini, if Ollama fails, the caller's time again: a
+    shared budget left too little for either on a CPU. The orchestrator's limit per answer still applies.
+    Raises GeminiChatError.
+    """
+    global _ollama_down_until
+    provider = settings.LLM_PROVIDER
+    if provider == "gemini":
+        return await remote(timeout)
+    fallback = provider == "hybrid" and bool(settings.GEMINI_API_KEY)
+    if fallback and time.monotonic() < _ollama_down_until:
+        return await remote(timeout)
+
+    if fallback:
+        budget = min(settings.OLLAMA_TIMEOUT, timeout if timeout is not None else _TOTAL_TIMEOUT)
+    else:
+        # The callers' timeouts are set for Gemini; a local model on a CPU needs longer, and there is no fallback to wait for.
+        budget = max(timeout or 0.0, settings.OLLAMA_TIMEOUT)
+    try:
+        answer, model = await local(budget)
+    except OllamaError as exc:
+        if not fallback:
+            logger.warning("Local model failed: %s", exc)
+            raise GeminiChatError(f"The local AI model could not answer. {exc}") from None
+        if exc.unavailable:
+            _ollama_down_until = time.monotonic() + OLLAMA_RETRY_AFTER
+        logger.warning("Local model failed (%s); falling back to Gemini", exc)
+        return await remote(timeout)
+    _record(f"ollama:{model}")
+    return answer
+
+
 async def generate_json(
+    system_prompt: str, contents: List[Dict[str, Any]], *, timeout: Optional[float] = None, task: Task = "chat"
+) -> Dict[str, Any]:
+    """`task` chooses the local model (ollama_chat.models_for); Gemini answers every task with one model."""
+    return await _local_first(
+        lambda budget: ollama_chat.answer_for_task(task, system_prompt, contents, json_mode=True, timeout=budget),
+        lambda remaining: _gemini_json(system_prompt, contents, timeout=remaining),
+        timeout,
+    )
+
+
+async def generate_text(
+    system_prompt: str, contents: List[Dict[str, Any]], *, timeout: Optional[float] = None, task: Task = "chat"
+) -> str:
+    """A plain-text answer, without tools. `task` chooses the local model."""
+    return await _local_first(
+        lambda budget: ollama_chat.answer_for_task(task, system_prompt, contents, timeout=budget),
+        lambda remaining: _gemini_text(system_prompt, contents, timeout=remaining),
+        timeout,
+    )
+
+
+async def _gemini_json(
     system_prompt: str, contents: List[Dict[str, Any]], *, timeout: Optional[float] = None
 ) -> Dict[str, Any]:
     payload = {
@@ -32,10 +134,9 @@ async def generate_json(
     return _parse(await generate_content(payload, timeout=timeout))
 
 
-async def generate_text(
+async def _gemini_text(
     system_prompt: str, contents: List[Dict[str, Any]], *, timeout: Optional[float] = None
 ) -> str:
-    """A plain-text answer, without tools."""
     payload = {
         "systemInstruction": {"parts": [{"text": system_prompt}]},
         "contents": contents,
@@ -68,10 +169,12 @@ async def generate_content(payload: Dict[str, Any], *, timeout: Optional[float] 
     timeout = _TOTAL_TIMEOUT if timeout is None else min(timeout, _TOTAL_TIMEOUT)
     try:
         async with asyncio.timeout(timeout):
-            return await _post(payload, timeout)
+            body = await _post(payload, timeout)
     except TimeoutError as exc:
         logger.warning("Gemini chat gave no answer within %.0f s", timeout)
         raise GeminiChatError(_UNAVAILABLE) from exc
+    _record(f"gemini:{settings.GEMINI_MODEL}")
+    return body
 
 
 async def _post(payload: Dict[str, Any], timeout: float) -> Dict[str, Any]:

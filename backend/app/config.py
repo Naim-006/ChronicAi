@@ -1,6 +1,6 @@
-from pydantic import AliasChoices, Field
+from pydantic import AliasChoices, Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
-from typing import List
+from typing import List, Literal
 
 
 class Settings(BaseSettings):
@@ -30,6 +30,33 @@ class Settings(BaseSettings):
     EMBEDDING_DIMENSIONS: int = 768
     # Chunks per request. A request larger than the account's tokens-per-minute limit never succeeds.
     EMBEDDING_BATCH_SIZE: int = 20
+
+    # Local LLM (Ollama), for answers without tools: message routing, general and guideline answers.
+    # Questions about the patient's own records always use Gemini function calling.
+    #   gemini  Gemini only (the default)
+    #   hybrid  Ollama first; Gemini when Ollama fails, is too slow or is not running
+    #   ollama  Ollama only, for answers without tools; no Gemini fallback
+    LLM_PROVIDER: Literal["gemini", "hybrid", "ollama"] = "gemini"
+    OLLAMA_BASE_URL: str = "http://127.0.0.1:11434"
+    # The default local model, and the fallback for a task whose own model is not installed
+    OLLAMA_MODEL: str = "qwen2.5:1.5b"
+    # The local model for each task; empty means OLLAMA_MODEL. Routing: a short JSON decision on every
+    # message. Chat: conversation without sources. Knowledge: answers from guideline passages.
+    OLLAMA_ROUTING_MODEL: str = ""
+    OLLAMA_CHAT_MODEL: str = ""
+    OLLAMA_KNOWLEDGE_MODEL: str = ""
+    # Seconds for one local answer. In "ollama" mode at least this long; in "hybrid" mode at most,
+    # and Gemini, if Ollama fails, then gets its own time.
+    OLLAMA_TIMEOUT: float = 90.0
+    # Context window in tokens: room for the system prompt, guideline passages and history.
+    OLLAMA_NUM_CTX: int = 8192
+    # How long Ollama keeps the model in memory after a request
+    OLLAMA_KEEP_ALIVE: str = "30m"
+
+    @field_validator("LLM_PROVIDER", mode="before")
+    @classmethod
+    def _provider_lowercase(cls, value):
+        return value.strip().lower() if isinstance(value, str) else value
 
     # Folder of the guideline vector database. A relative path starts at backend/.
     CHROMA_PATH: str = "chroma_data"

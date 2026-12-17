@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { executePatientActions } from "@/lib/assistant/executePatientActions";
 import { requireUser } from "@/lib/api-auth";
 import { parseGeminiAnswer } from "@/lib/gemini-json";
+import { knowledgeModels, llmProvider, ollamaChatWithFallback } from "@/lib/ollama";
 import {
   EVIDENCE_RULES,
   applyCitations,
@@ -57,6 +58,8 @@ export async function POST(req: NextRequest) {
       process.env.GEMINI_API_KEY ||
       process.env.GOOGLE_API_KEY ||
       process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+    // "hybrid" or "ollama": the local model answers first (see src/lib/ollama.ts)
+    const provider = llmProvider();
 
     // Fetch the signed-in user's own clinical records (RLS applies)
     const [profileRes, docsRes, metricsRes, medsRes, extRes, aptsRes] = await Promise.all([
@@ -161,8 +164,8 @@ export async function POST(req: NextRequest) {
       attachedDocMetrics = docMetricsRes.data || [];
     }
 
-    // If no Gemini key is provided, return an honest, grounded summary of their actual DB data
-    if (!apiKey) {
+    // If no Gemini key is provided and no local model is set up, return an honest, grounded summary of their actual DB data
+    if (!apiKey && provider === "gemini") {
       let groundedFallback = "";
 
       if (isEmergencyFlag) {
@@ -223,7 +226,8 @@ export async function POST(req: NextRequest) {
     let retrievedDocChunks: any[] = [];
     const guidelinesPromise = fetchGuidelines(guidelineSearchText(query, messages), accessToken);
 
-    try {
+    // Document search embeds the query with Gemini; without a key (local model only) it is skipped.
+    if (apiKey) try {
       // Formulate vector search term (augment with document summary if available)
       const searchQuery = attachedDocDetails?.summary
         ? `${query} ${attachedDocDetails.summary.slice(0, 300)}`
@@ -471,8 +475,36 @@ The "citations" list is for patient documents only: in "reply", call a document 
 
     let geminiRes: Response | null = null;
     let lastErrorText = "";
+    let candidateText: string | undefined;
+    let answeredLocally = false;
+    let localModel = "";
 
-    for (const modelName of candidateModels) {
+    // Local model first ("hybrid" falls back to Gemini below; "ollama" does not)
+    if (provider !== "gemini") {
+      const fallback = provider === "hybrid" && Boolean(apiKey);
+      try {
+        // Records and guideline passages: the knowledge model, else the default local model
+        const local = await ollamaChatWithFallback(knowledgeModels(), systemInstruction, formattedHistory, {
+          json: true,
+          temperature: 0.15,
+          // In hybrid mode, leave time for Gemini when the local model is slow.
+          timeoutMs: fallback ? Math.min((Number(process.env.OLLAMA_TIMEOUT) || 90) * 1000, 60000) : undefined,
+        });
+        candidateText = local.text;
+        localModel = local.model;
+        answeredLocally = true;
+      } catch (localErr: any) {
+        console.warn("Local model failed:", localErr?.message);
+        if (!fallback) {
+          return NextResponse.json(
+            { success: false, error: "LOCAL_LLM_ERROR", message: `The local AI model could not answer. ${localErr?.message || ""}`.trim() },
+            { status: 502 }
+          );
+        }
+      }
+    }
+
+    if (!candidateText) for (const modelName of candidateModels) {
       try {
         const geminiUrl = `https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent?key=${apiKey}`;
         const res = await fetch(geminiUrl, {
@@ -495,7 +527,7 @@ The "citations" list is for patient documents only: in "reply", call a document 
       }
     }
 
-    if (!geminiRes || !geminiRes.ok) {
+    if (!candidateText && (!geminiRes || !geminiRes.ok)) {
       return NextResponse.json(
         {
           success: false,
@@ -506,8 +538,10 @@ The "citations" list is for patient documents only: in "reply", call a document 
       );
     }
 
-    const geminiJson = await geminiRes.json();
-    const candidateText = geminiJson.candidates?.[0]?.content?.parts?.[0]?.text;
+    if (!candidateText && geminiRes) {
+      const geminiJson = await geminiRes.json();
+      candidateText = geminiJson.candidates?.[0]?.content?.parts?.[0]?.text;
+    }
 
     if (!candidateText) {
       return NextResponse.json(
@@ -518,12 +552,14 @@ The "citations" list is for patient documents only: in "reply", call a document 
 
     const parsedResponse = parseGeminiAnswer(candidateText) || {};
 
-    // Execute any requested patient-scoped CRUD actions
-    const executedActions = await executePatientActions(
-      supabase,
-      userId,
-      Array.isArray(parsedResponse.actions) ? parsedResponse.actions : []
-    );
+    // Execute any requested patient-scoped CRUD actions. A small local model may invent changes to
+    // the patient's records, so only Gemini's are carried out.
+    const requestedActions = Array.isArray(parsedResponse.actions) ? parsedResponse.actions : [];
+    const executedActions = await executePatientActions(supabase, userId, answeredLocally ? [] : requestedActions);
+    const skippedActionsNote =
+      answeredLocally && requestedActions.length
+        ? "\n\n_Nothing in your records was changed: changes made through chat need the cloud AI model. You can make them on the matching page._"
+        : "";
 
     // The model may point to patient documents, but their details come from the database.
     const dossierText = JSON.stringify(patientDossier);
@@ -585,10 +621,11 @@ The "citations" list is for patient documents only: in "reply", call a document 
 
     return NextResponse.json({
       success: true,
-      reply: notice ? `> ${notice}\n\n${citedReply}` : citedReply,
+      reply: (notice ? `> ${notice}\n\n${citedReply}` : citedReply) + skippedActionsNote,
       citations: finalCitations,
       executedActions,
       is_emergency_flag: parsedResponse.is_emergency_flag || isEmergencyFlag,
+      model: answeredLocally ? `ollama:${localModel}` : "gemini",
     });
   } catch (err: any) {
     console.error("Clinical assistant chat error:", err);

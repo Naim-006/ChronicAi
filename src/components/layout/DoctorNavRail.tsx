@@ -139,7 +139,10 @@ export function DoctorNavRail() {
 
   const getLocalizedName = (_href: string, fallback: string) => fallback;
 
-  let itemStaggerIndex = 0;
+  // Where each section starts in the whole menu, for the entrance stagger
+  const sectionStart = doctorNavSections.map((_, index) =>
+    doctorNavSections.slice(0, index).reduce((count, section) => count + section.items.length, 0)
+  );
 
   return (
     <MotionConfig reducedMotion="user">
@@ -246,12 +249,11 @@ export function DoctorNavRail() {
               </button>
             )}
 
-            {doctorNavSections.map((section) => (
+            {doctorNavSections.map((section, sectionIndex) => (
               <div key={section.title}>
                 <div className="space-y-0.5">
-                  {section.items.map((item) => {
-                    const staggerDelay = reducedMotion ? 0 : itemStaggerIndex * 0.03;
-                    itemStaggerIndex += 1;
+                  {section.items.map((item, itemIndex) => {
+                    const staggerDelay = reducedMotion ? 0 : (sectionStart[sectionIndex] + itemIndex) * 0.03;
 
                     const isActive =
                       !item.disabled &&

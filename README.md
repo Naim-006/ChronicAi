@@ -97,6 +97,57 @@ Architecture, ingestion, embeddings, ChromaDB, MCP tools, function calling, conf
 security are documented in **[docs/RAG_MCP_ARCHITECTURE.md](docs/RAG_MCP_ARCHITECTURE.md)**.
 The website's own chat still runs its own Gemini pipeline and uses the backend only for guideline search.
 
+### Local LLM: Ollama + Gemini hybrid
+
+ChronicAI can answer with a local model served by [Ollama](https://ollama.com), so that health questions
+are answered on your own machine, offline and without sending them to a cloud API. One setting,
+`LLM_PROVIDER`, read by both the website and the backend, chooses:
+
+| `LLM_PROVIDER` | Behaviour |
+|---|---|
+| `gemini` (default) | Gemini only, exactly as before |
+| `hybrid` | Local model first; Gemini takes over when Ollama is not running, lacks the model, errs or is too slow |
+| `ollama` | Local model only; no cloud call for answers without tools |
+
+- **Local models:** routing and the general and guideline (RAG) answers of the orchestrator, the
+  website's assistant chat and the doctor's pre-visit brief (local, then Gemini, then the existing
+  deterministic brief).
+- **Always Gemini:** function calling over MCP (questions about the patient's own records), embeddings
+  for the guideline search, OCR. A small local model is not reliable at multi-step tool calls.
+- **Safety:** every local answer goes through the same safety checks, citation handling and emergency
+  guidance. Changes to records requested through the website chat are carried out only when Gemini
+  answered; a local answer says that nothing was changed.
+- **Errors:** Ollama not running, model not installed, timeouts and invalid JSON are reported with a
+  clear message, or (hybrid) passed to Gemini. After a connection failure Ollama is skipped for 30 s.
+- **Visible:** `GET /api/v1/health` shows the provider, whether Ollama and the model are available,
+  and the model each task will use. Orchestrator answers list `models_used` (for example
+  `["ollama:qwen2.5:1.5b", "ollama:gemma2:2b"]`: routing, then the answer) and `routed_by: "ollama"`; the
+  website chat's response has `model`, and the doctor brief `generatedBy`.
+
+**Three local models, each on the task it does best.** Every task has its own setting; an empty one, or
+a model that is not installed, uses `OLLAMA_MODEL`. Chosen by measuring ChronicAI's real prompts on a
+4-core Ryzen 3 3200G without a GPU:
+
+| Task | Setting | Model | Measured |
+|---|---|---|---|
+| Routing every message (short JSON) | `OLLAMA_ROUTING_MODEL` | Qwen 2.5 `qwen2.5:1.5b` | 1.8 s, 7 of 8 test questions routed right |
+| General conversation | `OLLAMA_CHAT_MODEL` | Gemma 2 `gemma2:2b` | about 20 s; best instruction following (8 of 8 routed right, but 12 s each) |
+| Guideline (RAG) answers, assistant chat | `OLLAMA_KNOWLEDGE_MODEL` | Qwen 2.5 `qwen2.5:1.5b` | 25-70 s; the only one that quoted guideline figures correctly |
+| Doctor's pre-visit brief | `OLLAMA_SUMMARY_MODEL` | Llama 3 `llama3.2:3b` | 25-110 s; faithful, structured summaries (briefs are cached) |
+
+Gemma 2 took over 2 minutes for a guideline answer and once called the diabetes threshold a normal
+fasting glucose; Llama 3.2 routed 5 of 8 right. Larger models (`gemma2:9b`, `llama3:8b`, `qwen2.5:7b`) need a
+GPU or far more time. On a GPU, any model can be set for any task. Setup:
+
+```bash
+ollama pull qwen2.5:1.5b && ollama pull gemma2:2b && ollama pull llama3.2:3b
+# backend/.env:  LLM_PROVIDER=hybrid  OLLAMA_ROUTING_MODEL=qwen2.5:1.5b  OLLAMA_CHAT_MODEL=gemma2:2b  OLLAMA_KNOWLEDGE_MODEL=qwen2.5:1.5b
+# .env.local:    LLM_PROVIDER=hybrid  OLLAMA_KNOWLEDGE_MODEL=qwen2.5:1.5b  OLLAMA_SUMMARY_MODEL=llama3.2:3b
+```
+
+Ollama keeps a used model in memory for 30 minutes and unloads the least recently used one when memory
+runs short (all three together take about 7 GB).
+
 ---
 
 ## ⚡ Engineering Highlights & Technical Decisions
@@ -233,6 +284,11 @@ NEXT_PUBLIC_SUPABASE_URL=https://your-project.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-anon-public-key
 SUPABASE_SERVICE_ROLE_KEY=your-service-role-admin-key
 GEMINI_API_KEY=your-gemini-api-key
+# Optional local LLM through Ollama: gemini (default), hybrid or ollama. See "Local LLM" above.
+LLM_PROVIDER=hybrid
+OLLAMA_MODEL=qwen2.5:1.5b
+OLLAMA_KNOWLEDGE_MODEL=qwen2.5:1.5b
+OLLAMA_SUMMARY_MODEL=llama3.2:3b
 # FastAPI backend, for guideline citations in the chat (optional)
 RAG_BACKEND_URL=http://127.0.0.1:8000
 # Comma-separated emails allowed into /admin (empty means nobody)
