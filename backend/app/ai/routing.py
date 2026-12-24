@@ -2,7 +2,7 @@
 Which information sources a chat message needs: clinical guidelines (RAG), the patient's own records
 (MCP), both, or neither. The orchestrator consults only the sources chosen here.
 
-Gemini decides, with one short JSON request. Greetings and thanks skip that request. If Gemini
+The chat model decides (Gemini, or the local Ollama model per settings.LLM_PROVIDER), with one short JSON request. Greetings and thanks skip that request. If Gemini
 cannot decide, words in the message decide instead, erring towards consulting a source.
 """
 import logging
@@ -11,7 +11,7 @@ from typing import Any, Dict, List, Literal, Sequence
 
 from pydantic import BaseModel
 
-from app.services.gemini_chat import GeminiChatError, generate_json
+from app.services.gemini_chat import GeminiChatError, generate_json, last_model
 
 logger = logging.getLogger(__name__)
 
@@ -52,7 +52,7 @@ class Route(BaseModel):
     workflow: Workflow
     guidelines: bool
     patient_data: bool
-    decided_by: Literal["small_talk", "gemini", "keywords"]
+    decided_by: Literal["small_talk", "gemini", "ollama", "keywords"]
 
 
 def route_for(guidelines: bool, patient_data: bool, decided_by: str) -> Route:
@@ -71,10 +71,10 @@ async def choose_route(question: str, history: Sequence[Dict[str, Any]] = ()) ->
         return route_for(False, False, "small_talk")
     contents: List[Dict[str, Any]] = [*list(history)[-ROUTING_HISTORY:], {"role": "user", "parts": [{"text": question}]}]
     try:
-        decision = await generate_json(ROUTING_PROMPT, contents, timeout=ROUTING_TIMEOUT)
+        decision = await generate_json(ROUTING_PROMPT, contents, timeout=ROUTING_TIMEOUT, task="routing")
         guidelines, patient_data = decision.get("guidelines"), decision.get("patient_data")
         if isinstance(guidelines, bool) and isinstance(patient_data, bool):
-            return route_for(guidelines, patient_data, "gemini")
+            return route_for(guidelines, patient_data, "ollama" if (last_model() or "").startswith("ollama:") else "gemini")
         logger.warning("Routing answer was not two booleans; using keywords")
     except GeminiChatError:
         logger.warning("Routing request failed; using keywords")

@@ -485,7 +485,7 @@ function ConsultationsContent() {
                   Consultation Saved & Prescription Published!
                 </h3>
                 <p className="text-xs text-emerald-800 dark:text-emerald-300 mt-1">
-                  Synced <strong>{successData.itemsPublished} active medication(s)</strong> directly to the patient's ChronicAI app and emitted a confirmation alert.
+                  Synced <strong>{successData.itemsPublished} active medication(s)</strong> directly to the patient&apos;s ChronicAI app and emitted a confirmation alert.
                 </p>
               </div>
             </div>
@@ -580,7 +580,7 @@ function ConsultationsContent() {
 
                       {c.chief_complaints && (
                         <p className="text-xs text-slate-500 line-clamp-1 italic">
-                          "{c.chief_complaints}"
+                          &quot;{c.chief_complaints}&quot;
                         </p>
                       )}
                     </div>
@@ -787,7 +787,7 @@ function ConsultationsContent() {
                   3. Electronic Prescription (℞)
                 </h2>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Medications prescribed here will immediately sync to the patient's active medication drawer upon publishing.
+                  Medications prescribed here will immediately sync to the patient&apos;s active medication drawer upon publishing.
                 </p>
               </div>
 

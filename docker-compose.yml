@@ -29,12 +29,23 @@ services:
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-placeholder-service-role-key}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       RAG_BACKEND_URL: ${RAG_BACKEND_URL:-}
+      # Local LLM: Ollama on the host machine (see README, "Local LLM")
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b}
+      OLLAMA_KNOWLEDGE_MODEL: ${OLLAMA_KNOWLEDGE_MODEL:-}
+      OLLAMA_SUMMARY_MODEL: ${OLLAMA_SUMMARY_MODEL:-}
+      OLLAMA_SUMMARY_TIMEOUT: ${OLLAMA_SUMMARY_TIMEOUT:-180}
+      OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT:-90}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       ADMIN_SECRET_KEY: ${ADMIN_SECRET_KEY:-}
       AI_PROVIDER: ${AI_PROVIDER:-mock}
       AI_API_KEY: ${AI_API_KEY:-mock-key}
       AI_MODEL: ${AI_MODEL:-gemini-1.5-pro}
       NEXT_PUBLIC_APP_URL: ${NEXT_PUBLIC_APP_URL:-http://localhost:3000}
+    # Lets the container reach Ollama on the host (needed on Linux; Docker Desktop has it built in)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - chronic-ai-network
     healthcheck:
@@ -64,6 +75,14 @@ services:
       SUPABASE_SERVICE_ROLE_KEY: ${SUPABASE_SERVICE_ROLE_KEY:-placeholder-service-role-key}
       GEMINI_API_KEY: ${GEMINI_API_KEY:-}
       RAG_BACKEND_URL: ${RAG_BACKEND_URL:-}
+      # Local LLM: Ollama on the host machine (see README, "Local LLM")
+      LLM_PROVIDER: ${LLM_PROVIDER:-gemini}
+      OLLAMA_BASE_URL: ${OLLAMA_BASE_URL:-http://host.docker.internal:11434}
+      OLLAMA_MODEL: ${OLLAMA_MODEL:-qwen2.5:1.5b}
+      OLLAMA_KNOWLEDGE_MODEL: ${OLLAMA_KNOWLEDGE_MODEL:-}
+      OLLAMA_SUMMARY_MODEL: ${OLLAMA_SUMMARY_MODEL:-}
+      OLLAMA_SUMMARY_TIMEOUT: ${OLLAMA_SUMMARY_TIMEOUT:-180}
+      OLLAMA_TIMEOUT: ${OLLAMA_TIMEOUT:-90}
       ADMIN_EMAILS: ${ADMIN_EMAILS:-}
       ADMIN_SECRET_KEY: ${ADMIN_SECRET_KEY:-}
       AI_PROVIDER: ${AI_PROVIDER:-mock}
@@ -75,6 +94,9 @@ services:
       - ./public:/app/public
       - /app/node_modules
       - /app/.next
+    # Lets the container reach Ollama on the host (needed on Linux; Docker Desktop has it built in)
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     networks:
       - chronic-ai-network
 

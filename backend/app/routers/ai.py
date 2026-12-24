@@ -8,12 +8,11 @@ from fastapi import APIRouter, Depends, HTTPException, Request, status
 from pydantic import BaseModel, Field
 
 from app.ai.orchestrator import MAX_HISTORY, ChatTurn, OrchestratedAnswer, Orchestrator
-from app.config import settings
 from app.core.auth import CurrentUser, get_current_user
 from app.mcp_client import McpGateway, McpUnauthorized, McpUnavailable
 from app.routers.mcp import _http_error
 from app.routers.rag import get_retriever
-from app.services.gemini_chat import GeminiChatError
+from app.services.gemini_chat import GeminiChatError, llm_configured
 from app.services.retriever import GuidelineRetriever
 
 router = APIRouter(prefix="/ai", tags=["AI orchestrator"])
@@ -40,7 +39,7 @@ async def chat(
     Answers a message with the sources it needs. `workflow` says which were used; `citations` are
     guideline documents and `patient_records` the MCP tools called, kept apart.
     """
-    if not settings.GEMINI_API_KEY:
+    if not llm_configured():
         raise HTTPException(status.HTTP_503_SERVICE_UNAVAILABLE, "The AI service is not configured.")
     if not body.question.strip():
         raise HTTPException(422, "The question is empty.")

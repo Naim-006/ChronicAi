@@ -487,6 +487,12 @@ Backend settings are read from `backend/.env` (template: `backend/.env.example`)
 | `ADMIN_EMAILS` | empty (nobody) | Comma-separated emails allowed to ingest guidelines through the API |
 | `GEMINI_API_KEY` | none | All Gemini requests |
 | `GEMINI_MODEL` | `gemini-flash-latest` | Routing, answers and function calling |
+| `LLM_PROVIDER` | `gemini` | `hybrid`: the local Ollama model first for routing and answers without tools, Gemini as fallback; `ollama`: the local model only. Function calling always uses Gemini |
+| `OLLAMA_BASE_URL` | `http://127.0.0.1:11434` | The Ollama server |
+| `OLLAMA_MODEL` | `qwen2.5:1.5b` | The default local model (`ollama pull` it first), and the fallback for a task model that is not installed |
+| `OLLAMA_ROUTING_MODEL` / `OLLAMA_CHAT_MODEL` / `OLLAMA_KNOWLEDGE_MODEL` | empty (`OLLAMA_MODEL`) | The local model for routing, general answers and guideline answers; recommended on a CPU: `qwen2.5:1.5b`, `gemma2:2b`, `qwen2.5:1.5b` |
+| `OLLAMA_TIMEOUT` | 90 | Seconds for one local answer: a minimum in `ollama` mode, a maximum in `hybrid` mode (Gemini then gets its own time) |
+| `OLLAMA_NUM_CTX` / `OLLAMA_KEEP_ALIVE` | 8192 / `30m` | Local context window in tokens; how long Ollama keeps the model loaded |
 | `GEMINI_EMBEDDING_MODEL` | `gemini-embedding-001` | Embeddings (no other model is accepted) |
 | `EMBEDDING_DIMENSIONS` | 768 | Vector size; changing it needs a new `CHROMA_PATH` |
 | `EMBEDDING_BATCH_SIZE` | 20 | Chunks per embedding request (1–100); lower it on a free-tier key |
@@ -561,7 +567,9 @@ python -m pytest tests/test_medical_safety.py     # one area
 
 The offline tests need no network or keys. Gemini is replaced by scripted responses, Supabase by an
 in-process fake (`tests/test_mcp_server.py`), and the MCP server runs in-process or on a local port.
-585 tests are collected; at the last run 569 passed and the 16 live tests were skipped.
+612 tests are collected; at the last run 596 passed and the 16 live Gemini tests were skipped. The three
+live Ollama tests in `tests/test_ollama.py` (`qwen2.5:1.5b`, `gemma2:2b`, `llama3.2:3b`) ran, because Ollama
+was running with those models; each is skipped when its model is not installed.
 
 | Area | Test files |
 |---|---|
@@ -712,5 +720,8 @@ the records could not be loaded.
   pipeline and sends the patient's name to Gemini.
 - MCP and the orchestrator were tested against a fake Supabase. Row Level Security and the
   `match_patient_documents` function have not been tested against the real project by these tests.
+- With `LLM_PROVIDER=hybrid` or `ollama`, small local models (`qwen2.5:1.5b`, `gemma2:2b`) write the answers
+  without tools. It follows the citation tags less reliably and routes less accurately than Gemini; on a CPU without
+  a GPU a guideline answer takes 25-60 s. The same safety checks apply. See `backend/README.md` section 14.
 - `gemini-flash-latest` was frequently unavailable during testing; Gemini requests are retried only twice,
   after 1 s and 2 s.

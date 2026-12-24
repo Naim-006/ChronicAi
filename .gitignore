@@ -37,3 +37,6 @@ next-env.d.ts
 supabase/.temp/
 
 scratch/
+
+# clinical guideline PDFs (copyrighted, keep out of the repo; manifest.json is tracked)
+/backend/documents/**/*.pdf

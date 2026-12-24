@@ -12,15 +12,12 @@ import { createAdminClient } from "@/lib/supabase/admin";
  * These helpers are server-only. Never import them into a client component.
  */
 
-const FALLBACK_ADMIN_EMAILS = ["admin@chronic.com"];
-
 export function getAdminEmails(): string[] {
   const raw = process.env.ADMIN_EMAILS || "";
-  const list = raw
+  return raw
     .split(",")
     .map((email) => email.trim().toLowerCase())
     .filter(Boolean);
-  return list.length > 0 ? list : FALLBACK_ADMIN_EMAILS.map((e) => e.toLowerCase());
 }
 
 export function isAdminEmail(email?: string | null): boolean {

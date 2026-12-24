@@ -25,11 +25,6 @@ import {
   GoogleAuthButton,
 } from "@/components/auth/AuthCardPrimitives";
 
-const JUDGE_EMAIL = "mrnaim.cse@gmail.com";
-const JUDGE_PASSWORD = "w3w423dd3";
-const DOCTOR_JUDGE_EMAIL = "mrnaimh78@gmail.com";
-const DOCTOR_JUDGE_PASSWORD = "sPtyPZwytj2VTiA";
-
 function LoginForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -42,7 +37,6 @@ function LoginForm() {
   const [loading, setLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [judgeMode, setJudgeMode] = useState(false);
   const [capsLock, setCapsLock] = useState(false);
 
   const configured = isSupabaseConfigured();
@@ -88,26 +82,10 @@ function LoginForm() {
     if ((mode === "doctor") === isDoctorLogin) return;
     setError(null);
     triggerOrbitPulse();
-    if (judgeMode) {
-      setEmail(mode === "doctor" ? DOCTOR_JUDGE_EMAIL : JUDGE_EMAIL);
-      setPassword(mode === "doctor" ? DOCTOR_JUDGE_PASSWORD : JUDGE_PASSWORD);
-    }
     router.replace(
       mode === "doctor" ? `/login?redirectTo=${encodeURIComponent("/doctor/dashboard")}` : "/login",
       { scroll: false }
     );
-  }
-
-  function handleJudgeToggle(checked: boolean) {
-    setJudgeMode(checked);
-    if (checked) {
-      setEmail(isDoctorLogin ? DOCTOR_JUDGE_EMAIL : JUDGE_EMAIL);
-      setPassword(isDoctorLogin ? DOCTOR_JUDGE_PASSWORD : JUDGE_PASSWORD);
-      setError(null);
-    } else {
-      setEmail("");
-      setPassword("");
-    }
   }
 
   async function handleGoogleSignIn() {
@@ -343,30 +321,6 @@ function LoginForm() {
               <span>{error}</span>
             </div>
           )}
-
-          <label
-            htmlFor="judge-toggle"
-            className={cn(
-              "flex cursor-pointer select-none items-center gap-2.5 rounded-xl border border-dashed px-3 py-2.5 transition-colors",
-              judgeMode
-                ? "border-emerald-500 bg-emerald-50 dark:border-emerald-400/60 dark:bg-emerald-500/15"
-                : "border-emerald-300 bg-emerald-50/70 hover:border-emerald-400 dark:border-white/15 dark:bg-white/[0.04] dark:hover:border-white/25"
-            )}
-          >
-            <input
-              id="judge-toggle"
-              type="checkbox"
-              checked={judgeMode}
-              onChange={(e) => handleJudgeToggle(e.target.checked)}
-              className="h-4 w-4 shrink-0 cursor-pointer rounded border-emerald-400 accent-emerald-600 dark:border-white/30 dark:accent-emerald-400"
-            />
-            <span className="text-xs font-semibold text-emerald-800 dark:text-emerald-200">
-              Credentials for judge
-            </span>
-            <span className="ml-auto font-mono text-[10px] font-medium text-emerald-700/80 dark:text-white/70">
-              auto-fill
-            </span>
-          </label>
 
           <AuthSubmitButton
             isDoctor={isDoctorLogin}
