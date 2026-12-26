@@ -15,7 +15,7 @@
   <b>Production-grade personal health intelligence platform unifying fragmented medical histories, bilingual handwritten prescription OCR, longitudinal biomarker analytics, a 3-portal clinical ecosystem (Patient, BMDC Doctor, Admin), dual-store RAG, and a patient-scoped Model Context Protocol (MCP) server.</b>
 </p>
 
-[Live App](https://chronic-ai.vercel.app) · [API & System Docs](https://chronic-ai.vercel.app/docs) · [Architecture](#-system-architecture) · [MCP & RAG Engine](#-mcp-server--dual-store-rag) · [Quickstart](#-getting-started)
+[Live App](https://chronicaix.vercel.app) · [API & System Docs](https://chronicaix.vercel.app/docs) · [Architecture](#-system-architecture) · [MCP & RAG Engine](#-mcp-server--dual-store-rag) · [Quickstart](#-getting-started)
 
 ---
 

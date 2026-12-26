@@ -6,6 +6,7 @@ import { DesktopNavRail } from "@/components/layout/DesktopNavRail";
 import { MobileTabBar } from "@/components/layout/MobileTabBar";
 import { MobileTopBar } from "@/components/layout/MobileTopBar";
 import { ToastProvider } from "@/components/shared/Toast";
+import { VoiceCommandButton } from "@/components/shared/VoiceCommandButton";
 import { MobileNavProvider } from "@/components/layout/MobileNavContext";
 import { useAuth } from "@/context/AuthContext";
 
@@ -73,6 +74,8 @@ export default function DashboardLayout({
               </div>
             </div>
           </div>
+
+          <VoiceCommandButton />
         </div>
       </MobileNavProvider>
     </ToastProvider>

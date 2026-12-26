@@ -656,3 +656,24 @@ html.theme-transition-reverse::view-transition-old(root) {
 html.theme-transition-reverse::view-transition-new(root) {
   z-index: 1;
 }
+
+/* Android WebView Performance Optimization (eliminates software blur lag inside APK while keeping colors/layout identical) */
+html.native-android .backdrop-blur-2xl,
+html.native-android .backdrop-blur-xl,
+html.native-android .backdrop-blur-md,
+html.native-android .backdrop-blur {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.native-android .glass-card,
+html.native-android .soft-card {
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+html.native-android [class*="blur-[120px]"],
+html.native-android [class*="blur-[140px]"],
+html.native-android [class*="blur-3xl"] {
+  display: none !important;
+}

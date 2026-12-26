@@ -37,3 +37,15 @@ next-env.d.ts
 supabase/.temp/
 
 scratch/
+
+# Android / Capacitor / IDE
+.idea/
+**/local.properties
+**/.gradle/
+android/build/
+android/app/build/
+android/capacitor-cordova-android-plugins/
+native-android/build/
+native-android/app/build/
+*.apk
+*.aab
